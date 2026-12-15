@@ -204,3 +204,50 @@ Version 3:
 This application is an operational monitoring and internal audit tool.
 
 It must not claim to replace statutory records, certified measuring instruments, oil-company systems or legally required inspections.
+
+
+15. Fuel Price Management
+
+- Fuel prices must be entered and updated manually.
+- The application must support separate prices for Petrol (MS) and Diesel (HSD).
+- Owner and authorised Manager can change fuel prices.
+- Employees can view current fuel prices but cannot edit them.
+- Every price update must record:
+  - Previous price
+  - New price
+  - Fuel type
+  - Effective date and time
+  - User who made the change
+- Maintain complete historical price records.
+- Never overwrite previous price records.
+- Sales calculations must use the price applicable at the time of the sale.
+- If a price changes during a duty period, sales must be recorded separately for each applicable price period.
+
+16. Nozzle Reading and Duty Handover
+
+- Nozzle quantity must be configurable during initial setup.
+- Users must be able to add additional nozzles later.
+- Each nozzle must have a unique ID and assigned fuel type.
+- Opening meter reading must automatically carry forward from the previous duty's closing reading.
+- The outgoing employee's closing reading becomes the incoming employee's opening reading.
+- The system must support 24-hour duty arrangements without assuming fixed shift durations or overlapping duties.
+- Record employee name, duty start time and duty end time.
+- Gross litres = Closing reading - Opening reading.
+- Net sale litres = Gross litres - Testing litres.
+- Sales value must be calculated using the applicable fuel price.
+- Any correction to a submitted meter reading must require authorised approval, a reason and an audit record.
+
+17. Access Permissions
+
+- Owner: Full access to business settings, fuel prices, reports and user permissions.
+- Manager: Access according to owner-granted permissions, including authorised fuel price updates.
+- Employee: Enter assigned readings and operational data; view permitted information.
+- Sensitive changes must be protected by authentication or an authorised PIN.
+- Record who made each sensitive change, along with date and time.
+
+18. Price and Audit History
+
+- Maintain a permanent history of fuel price changes.
+- Maintain an audit trail for meter reading corrections, approvals and other sensitive changes.
+- Previous daily reports must retain their original recorded values.
+- Historical reports must not change when current fuel prices are updated.
