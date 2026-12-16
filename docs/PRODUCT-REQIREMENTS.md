@@ -251,3 +251,69 @@ It must not claim to replace statutory records, certified measuring instruments,
 - Maintain an audit trail for meter reading corrections, approvals and other sensitive changes.
 - Previous daily reports must retain their original recorded values.
 - Historical reports must not change when current fuel prices are updated.
+## Employee Duty and Nozzle Allocation
+
+- Each employee is assigned a configurable number of nozzles.
+- Nozzle allocation must be dynamic and must not assume equal allocation.
+- Example: With 12 nozzles and 6 employees, each employee may be assigned 2 nozzles.
+- Each employee is responsible for the readings and sales of their assigned nozzles.
+- Employees record opening meter readings before starting duty and closing readings when leaving duty.
+- Each employee's duty is normally 24 hours, with configurable duty start and end times.
+- The system must preserve historical employee and nozzle assignments.
+- Prevent overlapping assignments of the same nozzle to different employees.
+
+## Station Business-Day Configuration
+
+- Each petrol bunk can configure its own 24-hour business-day start time.
+- Examples: 9 AM to 9 AM, 10 AM to 10 AM, or 8 PM to 8 PM.
+- Do not assume that every station starts its business day at midnight.
+- Employee duty periods and station business-day periods must be tracked separately.
+- Reports must correctly group transactions according to the station's configured business day.
+
+## Employee Reading and Sales Records
+
+- Record opening and closing readings separately for every assigned nozzle.
+- Calculate gross litres as closing reading minus opening reading.
+- Deduct ordinary testing consumption and density-test quantities dispensed through the nozzle when calculating sale litres.
+- Maintain density-test returns separately for tank stock reconciliation.
+- Calculate nozzle sales value using the applicable historical fuel price.
+- Generate employee-wise and station-wise sales reports.
+
+## Accountant Dashboard and Cash Reconciliation
+
+- Provide a dedicated accountant dashboard.
+- Allow the accountant to review employee opening readings, closing readings and nozzle sales.
+- Record actual cash handed over by each employee.
+- Record PhonePe/UPI collections, card payments, fleet card transactions and individual customer credit.
+- Calculate expected cash automatically.
+
+Expected Cash = Total Nozzle Sales Value - UPI/PhonePe - Card Payments - Fleet Card Sales - Individual Customer Credit.
+
+Duty Less = Expected Cash - Actual Cash Handed Over.
+
+- Display expected cash, actual cash, duty less or excess cash separately.
+- Maintain employee-wise daily reconciliation records.
+- Allow authorised corrections with reason and audit history.
+
+## Duty Less and Employee Salary Management
+
+- Maintain an individual Duty Less ledger for every employee.
+- Record cash shortfalls against the responsible employee.
+- Allow duty less to be marked as pending, recovered, waived or adjusted with authorised approval.
+- Support recovery through salary deductions.
+- Allow an authorised accountant to record an expense against an employee when instructed.
+- Link every adjustment to its employee, date, amount and reason.
+- Prevent duplicate recovery when an amount is already accounted for as an expense.
+- Show pending duty less, recovered amounts and remaining salary deductions.
+- Maintain monthly employee salary and deduction history.
+
+## Employee and Accountant Reports
+
+- Daily employee-wise nozzle sales.
+- Employee-wise cash handover reports.
+- Expected cash versus actual cash comparison.
+- Daily and monthly duty less reports.
+- Employee salary deduction statements.
+- Outstanding duty less balances.
+- Accountant correction and audit history.
+- Export reports for accounting and management.
