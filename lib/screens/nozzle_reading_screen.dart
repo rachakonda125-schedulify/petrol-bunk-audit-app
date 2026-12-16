@@ -20,18 +20,20 @@ class NozzleData {
   final opening = TextEditingController();
   final closing = TextEditingController();
   final testing = TextEditingController(text: '0');
-  final densityDispensed = TextEditingController(text: '0');
-  final densityReturned = TextEditingController(text: '0');
   final price = TextEditingController();
 
   double number(TextEditingController controller) {
     return double.tryParse(controller.text.trim()) ?? 0;
   }
 
+  // Both density values automatically follow ordinary testing.
+  double get densityDispensed => number(testing);
+  double get densityReturned => number(testing);
+
   double get gross => number(closing) - number(opening);
 
-  double get netSales =>
-      gross - number(testing) - number(densityDispensed);
+  // Testing fuel is returned to the same underground tank.
+  double get netSales => gross;
 
   double get salesValue => netSales * number(price);
 
@@ -39,9 +41,7 @@ class NozzleData {
     return number(opening) >= 0 &&
         number(closing) >= number(opening) &&
         number(testing) >= 0 &&
-        number(densityDispensed) >= 0 &&
-        number(densityReturned) >= 0 &&
-        number(densityReturned) <= number(densityDispensed) &&
+        number(price) >= 0 &&
         netSales >= 0;
   }
 
@@ -49,8 +49,6 @@ class NozzleData {
     opening.dispose();
     closing.dispose();
     testing.dispose();
-    densityDispensed.dispose();
-    densityReturned.dispose();
     price.dispose();
   }
 }
@@ -103,6 +101,29 @@ class _NozzleReadingScreenState
         decoration: InputDecoration(
           labelText: label,
           border: const OutlineInputBorder(),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 14,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget automaticField(String label, double value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextField(
+        readOnly: true,
+        controller: TextEditingController(
+          text: value.toStringAsFixed(3),
+        ),
+        decoration: InputDecoration(
+          labelText: label,
+          suffixText: 'L',
+          border: const OutlineInputBorder(),
+          filled: true,
+          fillColor: Colors.grey.shade100,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 12,
             vertical: 14,
@@ -191,16 +212,14 @@ class _NozzleReadingScreenState
 
                 const SizedBox(height: 12),
 
-                numberField(
-                  'Density Test Litres Dispensed',
+                automaticField(
+                  'Density Test Litres Dispensed (Auto)',
                   nozzle.densityDispensed,
-                  refresh,
                 ),
 
-                numberField(
-                  'Density Test Litres Returned to Same Tank',
+                automaticField(
+                  'Density Test Litres Returned (Auto)',
                   nozzle.densityReturned,
-                  refresh,
                 ),
 
                 numberField(
