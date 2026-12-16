@@ -34,3 +34,42 @@
 - Combine all employee duty periods into one daily report.
 - Maintain nozzle-wise, fuel-wise, employee-wise and payment-wise records.
 - Support cash denomination entry and automatic denomination totals.
+## Employee-Wise 24-Hour Duty and Nozzle Allocation
+
+- Each employee is responsible for their assigned nozzles during their 24-hour duty.
+- The number of nozzles assigned to each employee is configurable.
+- Employee count and nozzle count must be dynamic.
+- Nozzle allocation may be unequal between employees.
+- A nozzle must not be assigned to two employees for overlapping duty periods.
+- Each employee records the opening meter reading before starting duty and closing meter reading when completing duty.
+- Each employee is responsible only for their assigned nozzles.
+- Preserve historical readings and allocation records if assignments change.
+- Calculate employee-wise sales separately and combine them for station-level reporting.
+
+## Business-Day Configuration
+
+- Each station has a configurable 24-hour business-day start time.
+- Examples: 9 AM to 9 AM, 10 AM to 10 AM, or 8 PM to 8 PM.
+- Do not hardcode a universal business-day start time.
+- Employee duty records and station business-day records are separate.
+- Employee readings and sales must be correctly included in the relevant station business-day report.
+
+## Accountant Workflow and Cash Reconciliation
+
+- Employees submit their opening readings, closing readings and actual cash handover to the accountant.
+- The accountant records and verifies the readings and prepares the daily audit.
+- The accountant records UPI/PhonePe, card swiping, fleet card transactions, individual customer credit and other applicable payment deductions.
+- Expected cash = Total nozzle sales value - UPI/PhonePe - Card payments - Fleet card sales - Individual customer credit.
+- Duty Less = Expected cash - Actual cash handed over.
+- Calculate and maintain employee-wise reconciliation records.
+- The accountant can review and correct entries only with appropriate authorisation and an audit trail.
+
+## Employee Duty Less and Salary Recovery
+
+- Record any shortfall between expected cash and actual cash handed over as Duty Less.
+- Maintain a separate employee-wise Duty Less ledger.
+- Duty Less may be marked as pending salary recovery, recovered, waived or adjusted with authorised approval.
+- If an amount is recorded as an expense against an employee, retain the employee reference and reason.
+- Prevent the same amount from being counted both as an expense and as a salary deduction.
+- Maintain salary deduction history and outstanding balances.
+- Every adjustment must record its date, amount, reason and authorising person.
