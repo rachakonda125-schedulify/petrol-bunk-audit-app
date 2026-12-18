@@ -1,6 +1,8 @@
-
 import 'package:material_ui/material_ui.dart';
-import 'owner_dashboard_screen.dart';
+
+import '../data/database_provider.dart';
+import '../data/outlet_repository.dart';
+import 'dispenser_configuration_screen.dart';
 
 class OutletRegistrationScreen extends StatefulWidget {
   final String ownerName;
@@ -19,8 +21,7 @@ class OutletRegistrationScreen extends StatefulWidget {
       _OutletRegistrationScreenState();
 }
 
-class _OutletRegistrationScreenState
-    extends State<OutletRegistrationScreen> {
+class _OutletRegistrationScreenState extends State<OutletRegistrationScreen> {
   final _formKey = GlobalKey<FormState>();
 
   final _outletNameController = TextEditingController();
@@ -45,8 +46,7 @@ class _OutletRegistrationScreenState
     'Other',
   ];
 
-  int get _totalNozzles =>
-      (_msNozzles ?? 0) + (_hsdNozzles ?? 0);
+  int get _totalNozzles => (_msNozzles ?? 0) + (_hsdNozzles ?? 0);
 
   @override
   void dispose() {
@@ -58,33 +58,52 @@ class _OutletRegistrationScreenState
     super.dispose();
   }
 
-  void _registerOutlet() {
+  Future<void> _registerOutlet() async {
     if (!_formKey.currentState!.validate()) return;
 
-    if (_numberOfPumps == null ||
-        _msNozzles == null ||
-        _hsdNozzles == null ||
-        _totalNozzles == 0) {
+    if (_numberOfPumps == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please complete the pump and nozzle configuration.'),
-        ),
+        const SnackBar(content: Text('Please select the number of pumps.')),
       );
       return;
     }
 
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => OwnerDashboardScreen(
-          ownerName: widget.ownerName,
-          outletName: _outletNameController.text.trim(),
-          numberOfPumps: _numberOfPumps!,
-          msNozzleCount: _msNozzles!,
-          hsdNozzleCount: _hsdNozzles!,
+    final outletId = 'outlet_${DateTime.now().microsecondsSinceEpoch}';
+
+    final repository = OutletRepository(appDatabase);
+
+    try {
+      await repository.saveOutlet(
+        id: outletId,
+        ownerName: widget.ownerName,
+        name: _outletNameController.text.trim(),
+        dealerCode: _dealerCodeController.text.trim(),
+        oilCompany: _oilCompany!,
+        address: _addressController.text.trim(),
+        city: _cityController.text.trim(),
+        state: _state!,
+        pinCode: _pinCodeController.text.trim(),
+        numberOfPumps: _numberOfPumps!,
+      );
+
+      if (!mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => DispenserConfigurationScreen(
+            outletId: outletId,
+            repository: repository,
+          ),
         ),
-      ),
-    );
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not save outlet: $error')));
+    }
   }
 
   Widget _countDropdown({
@@ -100,19 +119,12 @@ class _OutletRegistrationScreenState
         labelText: label,
         border: const OutlineInputBorder(),
       ),
-      items: List.generate(
-        maximum - minimum + 1,
-        (index) {
-          final number = minimum + index;
-          return DropdownMenuItem<int>(
-            value: number,
-            child: Text('$number'),
-          );
-        },
-      ),
+      items: List.generate(maximum - minimum + 1, (index) {
+        final number = minimum + index;
+        return DropdownMenuItem<int>(value: number, child: Text('$number'));
+      }),
       onChanged: onChanged,
-      validator: (value) =>
-          value == null ? 'Select $label' : null,
+      validator: (value) => value == null ? 'Select $label' : null,
     );
   }
 
@@ -156,9 +168,7 @@ class _OutletRegistrationScreenState
 
                     Text(
                       'Owner: ${widget.ownerName}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     Text('Mobile: ${widget.mobileNumber}'),
                     Text('Email: ${widget.email}'),
@@ -173,8 +183,8 @@ class _OutletRegistrationScreenState
                       ),
                       validator: (value) =>
                           value == null || value.trim().isEmpty
-                              ? 'Enter outlet name'
-                              : null,
+                          ? 'Enter outlet name'
+                          : null,
                     ),
                     const SizedBox(height: 16),
 
@@ -208,8 +218,8 @@ class _OutletRegistrationScreenState
                       ),
                       validator: (value) =>
                           value == null || value.trim().isEmpty
-                              ? 'Enter dealer code'
-                              : null,
+                          ? 'Enter dealer code'
+                          : null,
                     ),
                     const SizedBox(height: 16),
 
@@ -222,8 +232,8 @@ class _OutletRegistrationScreenState
                       ),
                       validator: (value) =>
                           value == null || value.trim().isEmpty
-                              ? 'Enter outlet address'
-                              : null,
+                          ? 'Enter outlet address'
+                          : null,
                     ),
                     const SizedBox(height: 16),
 
@@ -235,8 +245,8 @@ class _OutletRegistrationScreenState
                       ),
                       validator: (value) =>
                           value == null || value.trim().isEmpty
-                              ? 'Enter city or town'
-                              : null,
+                          ? 'Enter city or town'
+                          : null,
                     ),
                     const SizedBox(height: 16),
 
@@ -282,7 +292,7 @@ class _OutletRegistrationScreenState
                     const SizedBox(height: 20),
 
                     const Text(
-                      'Outlet Pump & Nozzle Configuration',
+                      'Dispenser Machine Configuration',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -291,14 +301,14 @@ class _OutletRegistrationScreenState
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Enter the pumps and fuel nozzles allocated '
-                      'to this outlet by your oil company.',
+                      'Enter the number of physical dispensing machines. '
+                      'You will configure each machine and its nozzles on the next screen.',
                       style: TextStyle(color: Colors.blueGrey),
                     ),
                     const SizedBox(height: 16),
 
                     _countDropdown(
-                      label: 'Number of Pumps',
+                      label: 'Number of Dispenser Machines',
                       value: _numberOfPumps,
                       maximum: 12,
                       minimum: 1,
@@ -306,7 +316,7 @@ class _OutletRegistrationScreenState
                         setState(() => _numberOfPumps = value);
                       },
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 28),
 
                     _countDropdown(
                       label: 'MS (Petrol) Nozzles',
@@ -364,10 +374,7 @@ class _OutletRegistrationScreenState
                     const Text(
                       'Nozzle configuration can be updated later '
                       'if your oil company allocates additional pumps.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.blueGrey,
-                      ),
+                      style: TextStyle(fontSize: 12, color: Colors.blueGrey),
                     ),
                     const SizedBox(height: 28),
 
@@ -392,11 +399,7 @@ class _OutletRegistrationScreenState
     );
   }
 
-  Widget _summaryRow(
-    String label,
-    String value, {
-    bool bold = false,
-  }) {
+  Widget _summaryRow(String label, String value, {bool bold = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [

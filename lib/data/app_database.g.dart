@@ -647,8 +647,25 @@ class $PumpsTable extends Pumps with TableInfo<$PumpsTable, Pump> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _installationLabelMeta = const VerificationMeta(
+    'installationLabel',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, outletId, pumpNumber];
+  late final GeneratedColumn<String> installationLabel =
+      GeneratedColumn<String>(
+        'installation_label',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    outletId,
+    pumpNumber,
+    installationLabel,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -682,6 +699,15 @@ class $PumpsTable extends Pumps with TableInfo<$PumpsTable, Pump> {
     } else if (isInserting) {
       context.missing(_pumpNumberMeta);
     }
+    if (data.containsKey('installation_label')) {
+      context.handle(
+        _installationLabelMeta,
+        installationLabel.isAcceptableOrUnknown(
+          data['installation_label']!,
+          _installationLabelMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -703,6 +729,10 @@ class $PumpsTable extends Pumps with TableInfo<$PumpsTable, Pump> {
         DriftSqlType.int,
         data['${effectivePrefix}pump_number'],
       )!,
+      installationLabel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}installation_label'],
+      ),
     );
   }
 
@@ -716,10 +746,12 @@ class Pump extends DataClass implements Insertable<Pump> {
   final String id;
   final String outletId;
   final int pumpNumber;
+  final String? installationLabel;
   const Pump({
     required this.id,
     required this.outletId,
     required this.pumpNumber,
+    this.installationLabel,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -727,6 +759,9 @@ class Pump extends DataClass implements Insertable<Pump> {
     map['id'] = Variable<String>(id);
     map['outlet_id'] = Variable<String>(outletId);
     map['pump_number'] = Variable<int>(pumpNumber);
+    if (!nullToAbsent || installationLabel != null) {
+      map['installation_label'] = Variable<String>(installationLabel);
+    }
     return map;
   }
 
@@ -735,6 +770,9 @@ class Pump extends DataClass implements Insertable<Pump> {
       id: Value(id),
       outletId: Value(outletId),
       pumpNumber: Value(pumpNumber),
+      installationLabel: installationLabel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(installationLabel),
     );
   }
 
@@ -747,6 +785,9 @@ class Pump extends DataClass implements Insertable<Pump> {
       id: serializer.fromJson<String>(json['id']),
       outletId: serializer.fromJson<String>(json['outletId']),
       pumpNumber: serializer.fromJson<int>(json['pumpNumber']),
+      installationLabel: serializer.fromJson<String?>(
+        json['installationLabel'],
+      ),
     );
   }
   @override
@@ -756,13 +797,22 @@ class Pump extends DataClass implements Insertable<Pump> {
       'id': serializer.toJson<String>(id),
       'outletId': serializer.toJson<String>(outletId),
       'pumpNumber': serializer.toJson<int>(pumpNumber),
+      'installationLabel': serializer.toJson<String?>(installationLabel),
     };
   }
 
-  Pump copyWith({String? id, String? outletId, int? pumpNumber}) => Pump(
+  Pump copyWith({
+    String? id,
+    String? outletId,
+    int? pumpNumber,
+    Value<String?> installationLabel = const Value.absent(),
+  }) => Pump(
     id: id ?? this.id,
     outletId: outletId ?? this.outletId,
     pumpNumber: pumpNumber ?? this.pumpNumber,
+    installationLabel: installationLabel.present
+        ? installationLabel.value
+        : this.installationLabel,
   );
   Pump copyWithCompanion(PumpsCompanion data) {
     return Pump(
@@ -771,6 +821,9 @@ class Pump extends DataClass implements Insertable<Pump> {
       pumpNumber: data.pumpNumber.present
           ? data.pumpNumber.value
           : this.pumpNumber,
+      installationLabel: data.installationLabel.present
+          ? data.installationLabel.value
+          : this.installationLabel,
     );
   }
 
@@ -779,37 +832,42 @@ class Pump extends DataClass implements Insertable<Pump> {
     return (StringBuffer('Pump(')
           ..write('id: $id, ')
           ..write('outletId: $outletId, ')
-          ..write('pumpNumber: $pumpNumber')
+          ..write('pumpNumber: $pumpNumber, ')
+          ..write('installationLabel: $installationLabel')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, outletId, pumpNumber);
+  int get hashCode => Object.hash(id, outletId, pumpNumber, installationLabel);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Pump &&
           other.id == this.id &&
           other.outletId == this.outletId &&
-          other.pumpNumber == this.pumpNumber);
+          other.pumpNumber == this.pumpNumber &&
+          other.installationLabel == this.installationLabel);
 }
 
 class PumpsCompanion extends UpdateCompanion<Pump> {
   final Value<String> id;
   final Value<String> outletId;
   final Value<int> pumpNumber;
+  final Value<String?> installationLabel;
   final Value<int> rowid;
   const PumpsCompanion({
     this.id = const Value.absent(),
     this.outletId = const Value.absent(),
     this.pumpNumber = const Value.absent(),
+    this.installationLabel = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PumpsCompanion.insert({
     required String id,
     required String outletId,
     required int pumpNumber,
+    this.installationLabel = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        outletId = Value(outletId),
@@ -818,12 +876,14 @@ class PumpsCompanion extends UpdateCompanion<Pump> {
     Expression<String>? id,
     Expression<String>? outletId,
     Expression<int>? pumpNumber,
+    Expression<String>? installationLabel,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (outletId != null) 'outlet_id': outletId,
       if (pumpNumber != null) 'pump_number': pumpNumber,
+      if (installationLabel != null) 'installation_label': installationLabel,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -832,12 +892,14 @@ class PumpsCompanion extends UpdateCompanion<Pump> {
     Value<String>? id,
     Value<String>? outletId,
     Value<int>? pumpNumber,
+    Value<String?>? installationLabel,
     Value<int>? rowid,
   }) {
     return PumpsCompanion(
       id: id ?? this.id,
       outletId: outletId ?? this.outletId,
       pumpNumber: pumpNumber ?? this.pumpNumber,
+      installationLabel: installationLabel ?? this.installationLabel,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -854,6 +916,9 @@ class PumpsCompanion extends UpdateCompanion<Pump> {
     if (pumpNumber.present) {
       map['pump_number'] = Variable<int>(pumpNumber.value);
     }
+    if (installationLabel.present) {
+      map['installation_label'] = Variable<String>(installationLabel.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -866,6 +931,318 @@ class PumpsCompanion extends UpdateCompanion<Pump> {
           ..write('id: $id, ')
           ..write('outletId: $outletId, ')
           ..write('pumpNumber: $pumpNumber, ')
+          ..write('installationLabel: $installationLabel, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PumpFacesTable extends PumpFaces
+    with TableInfo<$PumpFacesTable, PumpFace> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PumpFacesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pumpIdMeta = const VerificationMeta('pumpId');
+  @override
+  late final GeneratedColumn<String> pumpId = GeneratedColumn<String>(
+    'pump_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES pumps (id)',
+    ),
+  );
+  static const VerificationMeta _faceNameMeta = const VerificationMeta(
+    'faceName',
+  );
+  @override
+  late final GeneratedColumn<String> faceName = GeneratedColumn<String>(
+    'face_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _faceOrderMeta = const VerificationMeta(
+    'faceOrder',
+  );
+  @override
+  late final GeneratedColumn<int> faceOrder = GeneratedColumn<int>(
+    'face_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, pumpId, faceName, faceOrder];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pump_faces';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PumpFace> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('pump_id')) {
+      context.handle(
+        _pumpIdMeta,
+        pumpId.isAcceptableOrUnknown(data['pump_id']!, _pumpIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pumpIdMeta);
+    }
+    if (data.containsKey('face_name')) {
+      context.handle(
+        _faceNameMeta,
+        faceName.isAcceptableOrUnknown(data['face_name']!, _faceNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_faceNameMeta);
+    }
+    if (data.containsKey('face_order')) {
+      context.handle(
+        _faceOrderMeta,
+        faceOrder.isAcceptableOrUnknown(data['face_order']!, _faceOrderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_faceOrderMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PumpFace map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PumpFace(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      pumpId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pump_id'],
+      )!,
+      faceName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}face_name'],
+      )!,
+      faceOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}face_order'],
+      )!,
+    );
+  }
+
+  @override
+  $PumpFacesTable createAlias(String alias) {
+    return $PumpFacesTable(attachedDatabase, alias);
+  }
+}
+
+class PumpFace extends DataClass implements Insertable<PumpFace> {
+  final String id;
+  final String pumpId;
+  final String faceName;
+  final int faceOrder;
+  const PumpFace({
+    required this.id,
+    required this.pumpId,
+    required this.faceName,
+    required this.faceOrder,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['pump_id'] = Variable<String>(pumpId);
+    map['face_name'] = Variable<String>(faceName);
+    map['face_order'] = Variable<int>(faceOrder);
+    return map;
+  }
+
+  PumpFacesCompanion toCompanion(bool nullToAbsent) {
+    return PumpFacesCompanion(
+      id: Value(id),
+      pumpId: Value(pumpId),
+      faceName: Value(faceName),
+      faceOrder: Value(faceOrder),
+    );
+  }
+
+  factory PumpFace.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PumpFace(
+      id: serializer.fromJson<String>(json['id']),
+      pumpId: serializer.fromJson<String>(json['pumpId']),
+      faceName: serializer.fromJson<String>(json['faceName']),
+      faceOrder: serializer.fromJson<int>(json['faceOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'pumpId': serializer.toJson<String>(pumpId),
+      'faceName': serializer.toJson<String>(faceName),
+      'faceOrder': serializer.toJson<int>(faceOrder),
+    };
+  }
+
+  PumpFace copyWith({
+    String? id,
+    String? pumpId,
+    String? faceName,
+    int? faceOrder,
+  }) => PumpFace(
+    id: id ?? this.id,
+    pumpId: pumpId ?? this.pumpId,
+    faceName: faceName ?? this.faceName,
+    faceOrder: faceOrder ?? this.faceOrder,
+  );
+  PumpFace copyWithCompanion(PumpFacesCompanion data) {
+    return PumpFace(
+      id: data.id.present ? data.id.value : this.id,
+      pumpId: data.pumpId.present ? data.pumpId.value : this.pumpId,
+      faceName: data.faceName.present ? data.faceName.value : this.faceName,
+      faceOrder: data.faceOrder.present ? data.faceOrder.value : this.faceOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PumpFace(')
+          ..write('id: $id, ')
+          ..write('pumpId: $pumpId, ')
+          ..write('faceName: $faceName, ')
+          ..write('faceOrder: $faceOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, pumpId, faceName, faceOrder);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PumpFace &&
+          other.id == this.id &&
+          other.pumpId == this.pumpId &&
+          other.faceName == this.faceName &&
+          other.faceOrder == this.faceOrder);
+}
+
+class PumpFacesCompanion extends UpdateCompanion<PumpFace> {
+  final Value<String> id;
+  final Value<String> pumpId;
+  final Value<String> faceName;
+  final Value<int> faceOrder;
+  final Value<int> rowid;
+  const PumpFacesCompanion({
+    this.id = const Value.absent(),
+    this.pumpId = const Value.absent(),
+    this.faceName = const Value.absent(),
+    this.faceOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PumpFacesCompanion.insert({
+    required String id,
+    required String pumpId,
+    required String faceName,
+    required int faceOrder,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       pumpId = Value(pumpId),
+       faceName = Value(faceName),
+       faceOrder = Value(faceOrder);
+  static Insertable<PumpFace> custom({
+    Expression<String>? id,
+    Expression<String>? pumpId,
+    Expression<String>? faceName,
+    Expression<int>? faceOrder,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (pumpId != null) 'pump_id': pumpId,
+      if (faceName != null) 'face_name': faceName,
+      if (faceOrder != null) 'face_order': faceOrder,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PumpFacesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? pumpId,
+    Value<String>? faceName,
+    Value<int>? faceOrder,
+    Value<int>? rowid,
+  }) {
+    return PumpFacesCompanion(
+      id: id ?? this.id,
+      pumpId: pumpId ?? this.pumpId,
+      faceName: faceName ?? this.faceName,
+      faceOrder: faceOrder ?? this.faceOrder,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (pumpId.present) {
+      map['pump_id'] = Variable<String>(pumpId.value);
+    }
+    if (faceName.present) {
+      map['face_name'] = Variable<String>(faceName.value);
+    }
+    if (faceOrder.present) {
+      map['face_order'] = Variable<int>(faceOrder.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PumpFacesCompanion(')
+          ..write('id: $id, ')
+          ..write('pumpId: $pumpId, ')
+          ..write('faceName: $faceName, ')
+          ..write('faceOrder: $faceOrder, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -934,6 +1311,56 @@ class $NozzlesTable extends Nozzles with TableInfo<$NozzlesTable, Nozzle> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _faceIdMeta = const VerificationMeta('faceId');
+  @override
+  late final GeneratedColumn<String> faceId = GeneratedColumn<String>(
+    'face_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES pump_faces (id)',
+    ),
+  );
+  static const VerificationMeta _positionNumberMeta = const VerificationMeta(
+    'positionNumber',
+  );
+  @override
+  late final GeneratedColumn<int> positionNumber = GeneratedColumn<int>(
+    'position_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _physicallyVerifiedFuelTypeMeta =
+      const VerificationMeta('physicallyVerifiedFuelType');
+  @override
+  late final GeneratedColumn<String> physicallyVerifiedFuelType =
+      GeneratedColumn<String>(
+        'physically_verified_fuel_type',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _isVerifiedMeta = const VerificationMeta(
+    'isVerified',
+  );
+  @override
+  late final GeneratedColumn<bool> isVerified = GeneratedColumn<bool>(
+    'is_verified',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_verified" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _isActiveMeta = const VerificationMeta(
     'isActive',
   );
@@ -967,6 +1394,10 @@ class $NozzlesTable extends Nozzles with TableInfo<$NozzlesTable, Nozzle> {
     pumpId,
     nozzleNumber,
     fuelType,
+    faceId,
+    positionNumber,
+    physicallyVerifiedFuelType,
+    isVerified,
     isActive,
     createdAt,
   ];
@@ -1022,6 +1453,36 @@ class $NozzlesTable extends Nozzles with TableInfo<$NozzlesTable, Nozzle> {
     } else if (isInserting) {
       context.missing(_fuelTypeMeta);
     }
+    if (data.containsKey('face_id')) {
+      context.handle(
+        _faceIdMeta,
+        faceId.isAcceptableOrUnknown(data['face_id']!, _faceIdMeta),
+      );
+    }
+    if (data.containsKey('position_number')) {
+      context.handle(
+        _positionNumberMeta,
+        positionNumber.isAcceptableOrUnknown(
+          data['position_number']!,
+          _positionNumberMeta,
+        ),
+      );
+    }
+    if (data.containsKey('physically_verified_fuel_type')) {
+      context.handle(
+        _physicallyVerifiedFuelTypeMeta,
+        physicallyVerifiedFuelType.isAcceptableOrUnknown(
+          data['physically_verified_fuel_type']!,
+          _physicallyVerifiedFuelTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_verified')) {
+      context.handle(
+        _isVerifiedMeta,
+        isVerified.isAcceptableOrUnknown(data['is_verified']!, _isVerifiedMeta),
+      );
+    }
     if (data.containsKey('is_active')) {
       context.handle(
         _isActiveMeta,
@@ -1065,6 +1526,22 @@ class $NozzlesTable extends Nozzles with TableInfo<$NozzlesTable, Nozzle> {
         DriftSqlType.string,
         data['${effectivePrefix}fuel_type'],
       )!,
+      faceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}face_id'],
+      ),
+      positionNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position_number'],
+      )!,
+      physicallyVerifiedFuelType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}physically_verified_fuel_type'],
+      ),
+      isVerified: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_verified'],
+      )!,
       isActive: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_active'],
@@ -1088,6 +1565,10 @@ class Nozzle extends DataClass implements Insertable<Nozzle> {
   final String pumpId;
   final String nozzleNumber;
   final String fuelType;
+  final String? faceId;
+  final int positionNumber;
+  final String? physicallyVerifiedFuelType;
+  final bool isVerified;
   final bool isActive;
   final DateTime createdAt;
   const Nozzle({
@@ -1096,6 +1577,10 @@ class Nozzle extends DataClass implements Insertable<Nozzle> {
     required this.pumpId,
     required this.nozzleNumber,
     required this.fuelType,
+    this.faceId,
+    required this.positionNumber,
+    this.physicallyVerifiedFuelType,
+    required this.isVerified,
     required this.isActive,
     required this.createdAt,
   });
@@ -1107,6 +1592,16 @@ class Nozzle extends DataClass implements Insertable<Nozzle> {
     map['pump_id'] = Variable<String>(pumpId);
     map['nozzle_number'] = Variable<String>(nozzleNumber);
     map['fuel_type'] = Variable<String>(fuelType);
+    if (!nullToAbsent || faceId != null) {
+      map['face_id'] = Variable<String>(faceId);
+    }
+    map['position_number'] = Variable<int>(positionNumber);
+    if (!nullToAbsent || physicallyVerifiedFuelType != null) {
+      map['physically_verified_fuel_type'] = Variable<String>(
+        physicallyVerifiedFuelType,
+      );
+    }
+    map['is_verified'] = Variable<bool>(isVerified);
     map['is_active'] = Variable<bool>(isActive);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -1119,6 +1614,15 @@ class Nozzle extends DataClass implements Insertable<Nozzle> {
       pumpId: Value(pumpId),
       nozzleNumber: Value(nozzleNumber),
       fuelType: Value(fuelType),
+      faceId: faceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(faceId),
+      positionNumber: Value(positionNumber),
+      physicallyVerifiedFuelType:
+          physicallyVerifiedFuelType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(physicallyVerifiedFuelType),
+      isVerified: Value(isVerified),
       isActive: Value(isActive),
       createdAt: Value(createdAt),
     );
@@ -1135,6 +1639,12 @@ class Nozzle extends DataClass implements Insertable<Nozzle> {
       pumpId: serializer.fromJson<String>(json['pumpId']),
       nozzleNumber: serializer.fromJson<String>(json['nozzleNumber']),
       fuelType: serializer.fromJson<String>(json['fuelType']),
+      faceId: serializer.fromJson<String?>(json['faceId']),
+      positionNumber: serializer.fromJson<int>(json['positionNumber']),
+      physicallyVerifiedFuelType: serializer.fromJson<String?>(
+        json['physicallyVerifiedFuelType'],
+      ),
+      isVerified: serializer.fromJson<bool>(json['isVerified']),
       isActive: serializer.fromJson<bool>(json['isActive']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
@@ -1148,6 +1658,12 @@ class Nozzle extends DataClass implements Insertable<Nozzle> {
       'pumpId': serializer.toJson<String>(pumpId),
       'nozzleNumber': serializer.toJson<String>(nozzleNumber),
       'fuelType': serializer.toJson<String>(fuelType),
+      'faceId': serializer.toJson<String?>(faceId),
+      'positionNumber': serializer.toJson<int>(positionNumber),
+      'physicallyVerifiedFuelType': serializer.toJson<String?>(
+        physicallyVerifiedFuelType,
+      ),
+      'isVerified': serializer.toJson<bool>(isVerified),
       'isActive': serializer.toJson<bool>(isActive),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
@@ -1159,6 +1675,10 @@ class Nozzle extends DataClass implements Insertable<Nozzle> {
     String? pumpId,
     String? nozzleNumber,
     String? fuelType,
+    Value<String?> faceId = const Value.absent(),
+    int? positionNumber,
+    Value<String?> physicallyVerifiedFuelType = const Value.absent(),
+    bool? isVerified,
     bool? isActive,
     DateTime? createdAt,
   }) => Nozzle(
@@ -1167,6 +1687,12 @@ class Nozzle extends DataClass implements Insertable<Nozzle> {
     pumpId: pumpId ?? this.pumpId,
     nozzleNumber: nozzleNumber ?? this.nozzleNumber,
     fuelType: fuelType ?? this.fuelType,
+    faceId: faceId.present ? faceId.value : this.faceId,
+    positionNumber: positionNumber ?? this.positionNumber,
+    physicallyVerifiedFuelType: physicallyVerifiedFuelType.present
+        ? physicallyVerifiedFuelType.value
+        : this.physicallyVerifiedFuelType,
+    isVerified: isVerified ?? this.isVerified,
     isActive: isActive ?? this.isActive,
     createdAt: createdAt ?? this.createdAt,
   );
@@ -1179,6 +1705,16 @@ class Nozzle extends DataClass implements Insertable<Nozzle> {
           ? data.nozzleNumber.value
           : this.nozzleNumber,
       fuelType: data.fuelType.present ? data.fuelType.value : this.fuelType,
+      faceId: data.faceId.present ? data.faceId.value : this.faceId,
+      positionNumber: data.positionNumber.present
+          ? data.positionNumber.value
+          : this.positionNumber,
+      physicallyVerifiedFuelType: data.physicallyVerifiedFuelType.present
+          ? data.physicallyVerifiedFuelType.value
+          : this.physicallyVerifiedFuelType,
+      isVerified: data.isVerified.present
+          ? data.isVerified.value
+          : this.isVerified,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
@@ -1192,6 +1728,10 @@ class Nozzle extends DataClass implements Insertable<Nozzle> {
           ..write('pumpId: $pumpId, ')
           ..write('nozzleNumber: $nozzleNumber, ')
           ..write('fuelType: $fuelType, ')
+          ..write('faceId: $faceId, ')
+          ..write('positionNumber: $positionNumber, ')
+          ..write('physicallyVerifiedFuelType: $physicallyVerifiedFuelType, ')
+          ..write('isVerified: $isVerified, ')
           ..write('isActive: $isActive, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -1205,6 +1745,10 @@ class Nozzle extends DataClass implements Insertable<Nozzle> {
     pumpId,
     nozzleNumber,
     fuelType,
+    faceId,
+    positionNumber,
+    physicallyVerifiedFuelType,
+    isVerified,
     isActive,
     createdAt,
   );
@@ -1217,6 +1761,10 @@ class Nozzle extends DataClass implements Insertable<Nozzle> {
           other.pumpId == this.pumpId &&
           other.nozzleNumber == this.nozzleNumber &&
           other.fuelType == this.fuelType &&
+          other.faceId == this.faceId &&
+          other.positionNumber == this.positionNumber &&
+          other.physicallyVerifiedFuelType == this.physicallyVerifiedFuelType &&
+          other.isVerified == this.isVerified &&
           other.isActive == this.isActive &&
           other.createdAt == this.createdAt);
 }
@@ -1227,6 +1775,10 @@ class NozzlesCompanion extends UpdateCompanion<Nozzle> {
   final Value<String> pumpId;
   final Value<String> nozzleNumber;
   final Value<String> fuelType;
+  final Value<String?> faceId;
+  final Value<int> positionNumber;
+  final Value<String?> physicallyVerifiedFuelType;
+  final Value<bool> isVerified;
   final Value<bool> isActive;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
@@ -1236,6 +1788,10 @@ class NozzlesCompanion extends UpdateCompanion<Nozzle> {
     this.pumpId = const Value.absent(),
     this.nozzleNumber = const Value.absent(),
     this.fuelType = const Value.absent(),
+    this.faceId = const Value.absent(),
+    this.positionNumber = const Value.absent(),
+    this.physicallyVerifiedFuelType = const Value.absent(),
+    this.isVerified = const Value.absent(),
     this.isActive = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1246,6 +1802,10 @@ class NozzlesCompanion extends UpdateCompanion<Nozzle> {
     required String pumpId,
     required String nozzleNumber,
     required String fuelType,
+    this.faceId = const Value.absent(),
+    this.positionNumber = const Value.absent(),
+    this.physicallyVerifiedFuelType = const Value.absent(),
+    this.isVerified = const Value.absent(),
     this.isActive = const Value.absent(),
     required DateTime createdAt,
     this.rowid = const Value.absent(),
@@ -1261,6 +1821,10 @@ class NozzlesCompanion extends UpdateCompanion<Nozzle> {
     Expression<String>? pumpId,
     Expression<String>? nozzleNumber,
     Expression<String>? fuelType,
+    Expression<String>? faceId,
+    Expression<int>? positionNumber,
+    Expression<String>? physicallyVerifiedFuelType,
+    Expression<bool>? isVerified,
     Expression<bool>? isActive,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
@@ -1271,6 +1835,11 @@ class NozzlesCompanion extends UpdateCompanion<Nozzle> {
       if (pumpId != null) 'pump_id': pumpId,
       if (nozzleNumber != null) 'nozzle_number': nozzleNumber,
       if (fuelType != null) 'fuel_type': fuelType,
+      if (faceId != null) 'face_id': faceId,
+      if (positionNumber != null) 'position_number': positionNumber,
+      if (physicallyVerifiedFuelType != null)
+        'physically_verified_fuel_type': physicallyVerifiedFuelType,
+      if (isVerified != null) 'is_verified': isVerified,
       if (isActive != null) 'is_active': isActive,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
@@ -1283,6 +1852,10 @@ class NozzlesCompanion extends UpdateCompanion<Nozzle> {
     Value<String>? pumpId,
     Value<String>? nozzleNumber,
     Value<String>? fuelType,
+    Value<String?>? faceId,
+    Value<int>? positionNumber,
+    Value<String?>? physicallyVerifiedFuelType,
+    Value<bool>? isVerified,
     Value<bool>? isActive,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
@@ -1293,6 +1866,11 @@ class NozzlesCompanion extends UpdateCompanion<Nozzle> {
       pumpId: pumpId ?? this.pumpId,
       nozzleNumber: nozzleNumber ?? this.nozzleNumber,
       fuelType: fuelType ?? this.fuelType,
+      faceId: faceId ?? this.faceId,
+      positionNumber: positionNumber ?? this.positionNumber,
+      physicallyVerifiedFuelType:
+          physicallyVerifiedFuelType ?? this.physicallyVerifiedFuelType,
+      isVerified: isVerified ?? this.isVerified,
       isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
@@ -1317,6 +1895,20 @@ class NozzlesCompanion extends UpdateCompanion<Nozzle> {
     if (fuelType.present) {
       map['fuel_type'] = Variable<String>(fuelType.value);
     }
+    if (faceId.present) {
+      map['face_id'] = Variable<String>(faceId.value);
+    }
+    if (positionNumber.present) {
+      map['position_number'] = Variable<int>(positionNumber.value);
+    }
+    if (physicallyVerifiedFuelType.present) {
+      map['physically_verified_fuel_type'] = Variable<String>(
+        physicallyVerifiedFuelType.value,
+      );
+    }
+    if (isVerified.present) {
+      map['is_verified'] = Variable<bool>(isVerified.value);
+    }
     if (isActive.present) {
       map['is_active'] = Variable<bool>(isActive.value);
     }
@@ -1337,6 +1929,10 @@ class NozzlesCompanion extends UpdateCompanion<Nozzle> {
           ..write('pumpId: $pumpId, ')
           ..write('nozzleNumber: $nozzleNumber, ')
           ..write('fuelType: $fuelType, ')
+          ..write('faceId: $faceId, ')
+          ..write('positionNumber: $positionNumber, ')
+          ..write('physicallyVerifiedFuelType: $physicallyVerifiedFuelType, ')
+          ..write('isVerified: $isVerified, ')
           ..write('isActive: $isActive, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
@@ -2259,6 +2855,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $OutletsTable outlets = $OutletsTable(this);
   late final $PumpsTable pumps = $PumpsTable(this);
+  late final $PumpFacesTable pumpFaces = $PumpFacesTable(this);
   late final $NozzlesTable nozzles = $NozzlesTable(this);
   late final $NozzleReadingsTable nozzleReadings = $NozzleReadingsTable(this);
   @override
@@ -2268,6 +2865,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     outlets,
     pumps,
+    pumpFaces,
     nozzles,
     nozzleReadings,
   ];
@@ -2867,12 +3465,14 @@ typedef $$PumpsTableCreateCompanionBuilder = PumpsCompanion Function({
   required String id,
   required String outletId,
   required int pumpNumber,
+  Value<String?> installationLabel,
   Value<int> rowid,
 });
 typedef $$PumpsTableUpdateCompanionBuilder = PumpsCompanion Function({
   Value<String> id,
   Value<String> outletId,
   Value<int> pumpNumber,
+  Value<String?> installationLabel,
   Value<int> rowid,
 });
 
@@ -2894,6 +3494,24 @@ final class $$PumpsTableReferences
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$PumpFacesTable, List<PumpFace>>
+  _pumpFacesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.pumpFaces,
+    aliasName: 'pumps__id__pump_faces__pump_id',
+  );
+
+  $$PumpFacesTableProcessedTableManager get pumpFacesRefs {
+    final manager = $$PumpFacesTableTableManager(
+      $_db,
+      $_db.pumpFaces,
+    ).filter((f) => f.pumpId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_pumpFacesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 
@@ -2935,6 +3553,11 @@ class $$PumpsTableFilterComposer extends Composer<_$AppDatabase, $PumpsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get installationLabel => $composableBuilder(
+    column: $table.installationLabel,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$OutletsTableFilterComposer get outletId {
     final $$OutletsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -2956,6 +3579,31 @@ class $$PumpsTableFilterComposer extends Composer<_$AppDatabase, $PumpsTable> {
           ),
     );
     return composer;
+  }
+
+  Expression<bool> pumpFacesRefs(
+    Expression<bool> Function($$PumpFacesTableFilterComposer f) f,
+  ) {
+    final $$PumpFacesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pumpFaces,
+      getReferencedColumn: (t) => t.pumpId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PumpFacesTableFilterComposer(
+            $db: $db,
+            $table: $db.pumpFaces,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 
   Expression<bool> nozzlesRefs(
@@ -3003,6 +3651,11 @@ class $$PumpsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get installationLabel => $composableBuilder(
+    column: $table.installationLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$OutletsTableOrderingComposer get outletId {
     final $$OutletsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3044,6 +3697,11 @@ class $$PumpsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get installationLabel => $composableBuilder(
+    column: $table.installationLabel,
+    builder: (column) => column,
+  );
+
   $$OutletsTableAnnotationComposer get outletId {
     final $$OutletsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -3065,6 +3723,31 @@ class $$PumpsTableAnnotationComposer
           ),
     );
     return composer;
+  }
+
+  Expression<T> pumpFacesRefs<T extends Object>(
+    Expression<T> Function($$PumpFacesTableAnnotationComposer a) f,
+  ) {
+    final $$PumpFacesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pumpFaces,
+      getReferencedColumn: (t) => t.pumpId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PumpFacesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pumpFaces,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 
   Expression<T> nozzlesRefs<T extends Object>(
@@ -3106,7 +3789,11 @@ class $$PumpsTableTableManager
           $$PumpsTableUpdateCompanionBuilder,
           (Pump, $$PumpsTableReferences),
           Pump,
-          PrefetchHooks Function({bool outletId, bool nozzlesRefs})
+          PrefetchHooks Function({
+            bool outletId,
+            bool pumpFacesRefs,
+            bool nozzlesRefs,
+          })
         > {
   $$PumpsTableTableManager(_$AppDatabase db, $PumpsTable table)
     : super(
@@ -3124,11 +3811,13 @@ class $$PumpsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> outletId = const Value.absent(),
                 Value<int> pumpNumber = const Value.absent(),
+                Value<String?> installationLabel = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PumpsCompanion(
                 id: id,
                 outletId: outletId,
                 pumpNumber: pumpNumber,
+                installationLabel: installationLabel,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3136,11 +3825,13 @@ class $$PumpsTableTableManager
                 required String id,
                 required String outletId,
                 required int pumpNumber,
+                Value<String?> installationLabel = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PumpsCompanion.insert(
                 id: id,
                 outletId: outletId,
                 pumpNumber: pumpNumber,
+                installationLabel: installationLabel,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -3151,7 +3842,415 @@ class $$PumpsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({outletId = false, nozzlesRefs = false}) {
+          prefetchHooksCallback:
+              ({outletId = false, pumpFacesRefs = false, nozzlesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (pumpFacesRefs) db.pumpFaces,
+                    if (nozzlesRefs) db.nozzles,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (outletId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.outletId,
+                            referencedTable: $$PumpsTableReferences
+                                ._outletIdTable(db),
+                            referencedColumn: $$PumpsTableReferences
+                                ._outletIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (pumpFacesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Pump,
+                          $PumpsTable,
+                          PumpFace,
+                          $PumpFacesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PumpsTableReferences
+                              ._pumpFacesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PumpsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pumpFacesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'pump_id',
+                          typedResults: items,
+                        ),
+                      if (nozzlesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Pump,
+                          $PumpsTable,
+                          Nozzle,
+                          $NozzlesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PumpsTableReferences
+                              ._nozzlesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PumpsTableReferences(db, table, p0).nozzlesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'pump_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$PumpsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PumpsTable,
+      Pump,
+      $$PumpsTableFilterComposer,
+      $$PumpsTableOrderingComposer,
+      $$PumpsTableAnnotationComposer,
+      $$PumpsTableCreateCompanionBuilder,
+      $$PumpsTableUpdateCompanionBuilder,
+      (Pump, $$PumpsTableReferences),
+      Pump,
+      PrefetchHooks Function({
+        bool outletId,
+        bool pumpFacesRefs,
+        bool nozzlesRefs,
+      })
+    >;
+typedef $$PumpFacesTableCreateCompanionBuilder = PumpFacesCompanion Function({
+  required String id,
+  required String pumpId,
+  required String faceName,
+  required int faceOrder,
+  Value<int> rowid,
+});
+typedef $$PumpFacesTableUpdateCompanionBuilder = PumpFacesCompanion Function({
+  Value<String> id,
+  Value<String> pumpId,
+  Value<String> faceName,
+  Value<int> faceOrder,
+  Value<int> rowid,
+});
+
+final class $$PumpFacesTableReferences
+    extends BaseReferences<_$AppDatabase, $PumpFacesTable, PumpFace> {
+  $$PumpFacesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $PumpsTable _pumpIdTable(_$AppDatabase db) =>
+      db.pumps.createAlias('pump_faces__pump_id__pumps__id');
+
+  $$PumpsTableProcessedTableManager get pumpId {
+    final $_column = $_itemColumn<String>('pump_id')!;
+
+    final manager = $$PumpsTableTableManager(
+      $_db,
+      $_db.pumps,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_pumpIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$NozzlesTable, List<Nozzle>> _nozzlesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.nozzles,
+    aliasName: 'pump_faces__id__nozzles__face_id',
+  );
+
+  $$NozzlesTableProcessedTableManager get nozzlesRefs {
+    final manager = $$NozzlesTableTableManager(
+      $_db,
+      $_db.nozzles,
+    ).filter((f) => f.faceId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_nozzlesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$PumpFacesTableFilterComposer
+    extends Composer<_$AppDatabase, $PumpFacesTable> {
+  $$PumpFacesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get faceName => $composableBuilder(
+    column: $table.faceName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get faceOrder => $composableBuilder(
+    column: $table.faceOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PumpsTableFilterComposer get pumpId {
+    final $$PumpsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pumpId,
+      referencedTable: $db.pumps,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PumpsTableFilterComposer(
+            $db: $db,
+            $table: $db.pumps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> nozzlesRefs(
+    Expression<bool> Function($$NozzlesTableFilterComposer f) f,
+  ) {
+    final $$NozzlesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.nozzles,
+      getReferencedColumn: (t) => t.faceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$NozzlesTableFilterComposer(
+            $db: $db,
+            $table: $db.nozzles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$PumpFacesTableOrderingComposer
+    extends Composer<_$AppDatabase, $PumpFacesTable> {
+  $$PumpFacesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get faceName => $composableBuilder(
+    column: $table.faceName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get faceOrder => $composableBuilder(
+    column: $table.faceOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PumpsTableOrderingComposer get pumpId {
+    final $$PumpsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pumpId,
+      referencedTable: $db.pumps,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PumpsTableOrderingComposer(
+            $db: $db,
+            $table: $db.pumps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PumpFacesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PumpFacesTable> {
+  $$PumpFacesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get faceName =>
+      $composableBuilder(column: $table.faceName, builder: (column) => column);
+
+  GeneratedColumn<int> get faceOrder =>
+      $composableBuilder(column: $table.faceOrder, builder: (column) => column);
+
+  $$PumpsTableAnnotationComposer get pumpId {
+    final $$PumpsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pumpId,
+      referencedTable: $db.pumps,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PumpsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pumps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> nozzlesRefs<T extends Object>(
+    Expression<T> Function($$NozzlesTableAnnotationComposer a) f,
+  ) {
+    final $$NozzlesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.nozzles,
+      getReferencedColumn: (t) => t.faceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$NozzlesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.nozzles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$PumpFacesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PumpFacesTable,
+          PumpFace,
+          $$PumpFacesTableFilterComposer,
+          $$PumpFacesTableOrderingComposer,
+          $$PumpFacesTableAnnotationComposer,
+          $$PumpFacesTableCreateCompanionBuilder,
+          $$PumpFacesTableUpdateCompanionBuilder,
+          (PumpFace, $$PumpFacesTableReferences),
+          PumpFace,
+          PrefetchHooks Function({bool pumpId, bool nozzlesRefs})
+        > {
+  $$PumpFacesTableTableManager(_$AppDatabase db, $PumpFacesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PumpFacesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PumpFacesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PumpFacesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> pumpId = const Value.absent(),
+                Value<String> faceName = const Value.absent(),
+                Value<int> faceOrder = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PumpFacesCompanion(
+                id: id,
+                pumpId: pumpId,
+                faceName: faceName,
+                faceOrder: faceOrder,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String pumpId,
+                required String faceName,
+                required int faceOrder,
+                Value<int> rowid = const Value.absent(),
+              }) => PumpFacesCompanion.insert(
+                id: id,
+                pumpId: pumpId,
+                faceName: faceName,
+                faceOrder: faceOrder,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PumpFacesTable, PumpFace>(table),
+                  $$PumpFacesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({pumpId = false, nozzlesRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [if (nozzlesRefs) db.nozzles],
@@ -3171,15 +4270,14 @@ class $$PumpsTableTableManager
                       dynamic
                     >
                   >(state) {
-                    if (outletId) {
+                    if (pumpId) {
                       state = state.withJoin(
                         currentTable: table,
-                        currentColumn: table.outletId,
-                        referencedTable: $$PumpsTableReferences._outletIdTable(
-                          db,
-                        ),
-                        referencedColumn: $$PumpsTableReferences
-                            ._outletIdTable(db)
+                        currentColumn: table.pumpId,
+                        referencedTable: $$PumpFacesTableReferences
+                            ._pumpIdTable(db),
+                        referencedColumn: $$PumpFacesTableReferences
+                            ._pumpIdTable(db)
                             .id,
                       ) as T;
                     }
@@ -3190,19 +4288,18 @@ class $$PumpsTableTableManager
                 return [
                   if (nozzlesRefs)
                     await $_getPrefetchedDataByColumns<
-                      Pump,
-                      $PumpsTable,
+                      PumpFace,
+                      $PumpFacesTable,
                       Nozzle,
                       $NozzlesTable
                     >(
                       currentTable: table,
-                      referencedTable: $$PumpsTableReferences._nozzlesRefsTable(
-                        db,
-                      ),
+                      referencedTable: $$PumpFacesTableReferences
+                          ._nozzlesRefsTable(db),
                       managerFromTypedResult: (p0) =>
-                          $$PumpsTableReferences(db, table, p0).nozzlesRefs,
+                          $$PumpFacesTableReferences(db, table, p0).nozzlesRefs,
                       currentColumn: 'id',
-                      referencedColumn: 'pump_id',
+                      referencedColumn: 'face_id',
                       typedResults: items,
                     ),
                 ];
@@ -3213,19 +4310,19 @@ class $$PumpsTableTableManager
       );
 }
 
-typedef $$PumpsTableProcessedTableManager =
+typedef $$PumpFacesTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $PumpsTable,
-      Pump,
-      $$PumpsTableFilterComposer,
-      $$PumpsTableOrderingComposer,
-      $$PumpsTableAnnotationComposer,
-      $$PumpsTableCreateCompanionBuilder,
-      $$PumpsTableUpdateCompanionBuilder,
-      (Pump, $$PumpsTableReferences),
-      Pump,
-      PrefetchHooks Function({bool outletId, bool nozzlesRefs})
+      $PumpFacesTable,
+      PumpFace,
+      $$PumpFacesTableFilterComposer,
+      $$PumpFacesTableOrderingComposer,
+      $$PumpFacesTableAnnotationComposer,
+      $$PumpFacesTableCreateCompanionBuilder,
+      $$PumpFacesTableUpdateCompanionBuilder,
+      (PumpFace, $$PumpFacesTableReferences),
+      PumpFace,
+      PrefetchHooks Function({bool pumpId, bool nozzlesRefs})
     >;
 typedef $$NozzlesTableCreateCompanionBuilder = NozzlesCompanion Function({
   required String id,
@@ -3233,6 +4330,10 @@ typedef $$NozzlesTableCreateCompanionBuilder = NozzlesCompanion Function({
   required String pumpId,
   required String nozzleNumber,
   required String fuelType,
+  Value<String?> faceId,
+  Value<int> positionNumber,
+  Value<String?> physicallyVerifiedFuelType,
+  Value<bool> isVerified,
   Value<bool> isActive,
   required DateTime createdAt,
   Value<int> rowid,
@@ -3243,6 +4344,10 @@ typedef $$NozzlesTableUpdateCompanionBuilder = NozzlesCompanion Function({
   Value<String> pumpId,
   Value<String> nozzleNumber,
   Value<String> fuelType,
+  Value<String?> faceId,
+  Value<int> positionNumber,
+  Value<String?> physicallyVerifiedFuelType,
+  Value<bool> isVerified,
   Value<bool> isActive,
   Value<DateTime> createdAt,
   Value<int> rowid,
@@ -3280,6 +4385,23 @@ final class $$NozzlesTableReferences
       $_db.pumps,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_pumpIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PumpFacesTable _faceIdTable(_$AppDatabase db) =>
+      db.pumpFaces.createAlias('nozzles__face_id__pump_faces__id');
+
+  $$PumpFacesTableProcessedTableManager? get faceId {
+    final $_column = $_itemColumn<String>('face_id');
+    if ($_column == null) return null;
+    final manager = $$PumpFacesTableTableManager(
+      $_db,
+      $_db.pumpFaces,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_faceIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -3326,6 +4448,21 @@ class $$NozzlesTableFilterComposer
 
   ColumnFilters<String> get fuelType => $composableBuilder(
     column: $table.fuelType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get positionNumber => $composableBuilder(
+    column: $table.positionNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get physicallyVerifiedFuelType => $composableBuilder(
+    column: $table.physicallyVerifiedFuelType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isVerified => $composableBuilder(
+    column: $table.isVerified,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3385,6 +4522,29 @@ class $$NozzlesTableFilterComposer
     return composer;
   }
 
+  $$PumpFacesTableFilterComposer get faceId {
+    final $$PumpFacesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.faceId,
+      referencedTable: $db.pumpFaces,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PumpFacesTableFilterComposer(
+            $db: $db,
+            $table: $db.pumpFaces,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<bool> nozzleReadingsRefs(
     Expression<bool> Function($$NozzleReadingsTableFilterComposer f) f,
   ) {
@@ -3432,6 +4592,21 @@ class $$NozzlesTableOrderingComposer
 
   ColumnOrderings<String> get fuelType => $composableBuilder(
     column: $table.fuelType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get positionNumber => $composableBuilder(
+    column: $table.positionNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get physicallyVerifiedFuelType => $composableBuilder(
+    column: $table.physicallyVerifiedFuelType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isVerified => $composableBuilder(
+    column: $table.isVerified,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -3490,6 +4665,29 @@ class $$NozzlesTableOrderingComposer
     );
     return composer;
   }
+
+  $$PumpFacesTableOrderingComposer get faceId {
+    final $$PumpFacesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.faceId,
+      referencedTable: $db.pumpFaces,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PumpFacesTableOrderingComposer(
+            $db: $db,
+            $table: $db.pumpFaces,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$NozzlesTableAnnotationComposer
@@ -3511,6 +4709,21 @@ class $$NozzlesTableAnnotationComposer
 
   GeneratedColumn<String> get fuelType =>
       $composableBuilder(column: $table.fuelType, builder: (column) => column);
+
+  GeneratedColumn<int> get positionNumber => $composableBuilder(
+    column: $table.positionNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get physicallyVerifiedFuelType => $composableBuilder(
+    column: $table.physicallyVerifiedFuelType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isVerified => $composableBuilder(
+    column: $table.isVerified,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<bool> get isActive =>
       $composableBuilder(column: $table.isActive, builder: (column) => column);
@@ -3564,6 +4777,29 @@ class $$NozzlesTableAnnotationComposer
     return composer;
   }
 
+  $$PumpFacesTableAnnotationComposer get faceId {
+    final $$PumpFacesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.faceId,
+      referencedTable: $db.pumpFaces,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PumpFacesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pumpFaces,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<T> nozzleReadingsRefs<T extends Object>(
     Expression<T> Function($$NozzleReadingsTableAnnotationComposer a) f,
   ) {
@@ -3606,6 +4842,7 @@ class $$NozzlesTableTableManager
           PrefetchHooks Function({
             bool outletId,
             bool pumpId,
+            bool faceId,
             bool nozzleReadingsRefs,
           })
         > {
@@ -3627,6 +4864,11 @@ class $$NozzlesTableTableManager
                 Value<String> pumpId = const Value.absent(),
                 Value<String> nozzleNumber = const Value.absent(),
                 Value<String> fuelType = const Value.absent(),
+                Value<String?> faceId = const Value.absent(),
+                Value<int> positionNumber = const Value.absent(),
+                Value<String?> physicallyVerifiedFuelType =
+                    const Value.absent(),
+                Value<bool> isVerified = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -3636,6 +4878,10 @@ class $$NozzlesTableTableManager
                 pumpId: pumpId,
                 nozzleNumber: nozzleNumber,
                 fuelType: fuelType,
+                faceId: faceId,
+                positionNumber: positionNumber,
+                physicallyVerifiedFuelType: physicallyVerifiedFuelType,
+                isVerified: isVerified,
                 isActive: isActive,
                 createdAt: createdAt,
                 rowid: rowid,
@@ -3647,6 +4893,11 @@ class $$NozzlesTableTableManager
                 required String pumpId,
                 required String nozzleNumber,
                 required String fuelType,
+                Value<String?> faceId = const Value.absent(),
+                Value<int> positionNumber = const Value.absent(),
+                Value<String?> physicallyVerifiedFuelType =
+                    const Value.absent(),
+                Value<bool> isVerified = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
                 required DateTime createdAt,
                 Value<int> rowid = const Value.absent(),
@@ -3656,6 +4907,10 @@ class $$NozzlesTableTableManager
                 pumpId: pumpId,
                 nozzleNumber: nozzleNumber,
                 fuelType: fuelType,
+                faceId: faceId,
+                positionNumber: positionNumber,
+                physicallyVerifiedFuelType: physicallyVerifiedFuelType,
+                isVerified: isVerified,
                 isActive: isActive,
                 createdAt: createdAt,
                 rowid: rowid,
@@ -3669,7 +4924,12 @@ class $$NozzlesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({outletId = false, pumpId = false, nozzleReadingsRefs = false}) {
+              ({
+                outletId = false,
+                pumpId = false,
+                faceId = false,
+                nozzleReadingsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
@@ -3710,6 +4970,17 @@ class $$NozzlesTableTableManager
                                 ._pumpIdTable(db),
                             referencedColumn: $$NozzlesTableReferences
                                 ._pumpIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (faceId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.faceId,
+                            referencedTable: $$NozzlesTableReferences
+                                ._faceIdTable(db),
+                            referencedColumn: $$NozzlesTableReferences
+                                ._faceIdTable(db)
                                 .id,
                           ) as T;
                         }
@@ -3761,6 +5032,7 @@ typedef $$NozzlesTableProcessedTableManager =
       PrefetchHooks Function({
         bool outletId,
         bool pumpId,
+        bool faceId,
         bool nozzleReadingsRefs,
       })
     >;
@@ -4373,6 +5645,8 @@ class $AppDatabaseManager {
       $$OutletsTableTableManager(_db, _db.outlets);
   $$PumpsTableTableManager get pumps =>
       $$PumpsTableTableManager(_db, _db.pumps);
+  $$PumpFacesTableTableManager get pumpFaces =>
+      $$PumpFacesTableTableManager(_db, _db.pumpFaces);
   $$NozzlesTableTableManager get nozzles =>
       $$NozzlesTableTableManager(_db, _db.nozzles);
   $$NozzleReadingsTableTableManager get nozzleReadings =>
