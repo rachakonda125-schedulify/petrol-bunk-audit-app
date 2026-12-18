@@ -1,5 +1,6 @@
 
 import 'package:material_ui/material_ui.dart';
+import 'owner_dashboard_screen.dart';
 
 class OutletRegistrationScreen extends StatefulWidget {
   final String ownerName;
@@ -51,13 +52,16 @@ class _OutletRegistrationScreenState
     super.dispose();
   }
 
+  // Register outlet and navigate to Owner Dashboard.
   void _registerOutlet() {
     if (!_formKey.currentState!.validate()) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Outlet details validated. Account activation will be connected next.',
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => OwnerDashboardScreen(
+          ownerName: widget.ownerName,
+          outletName: _outletNameController.text.trim(),
         ),
       ),
     );
@@ -90,6 +94,7 @@ class _OutletRegistrationScreenState
                       color: Color(0xFF1746A2),
                     ),
                     const SizedBox(height: 18),
+
                     const Text(
                       'Register Your Fuel Outlet',
                       textAlign: TextAlign.center,
@@ -100,12 +105,16 @@ class _OutletRegistrationScreenState
                       ),
                     ),
                     const SizedBox(height: 12),
+
                     Text(
                       'Owner: ${widget.ownerName}',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     Text('Mobile: ${widget.mobileNumber}'),
                     Text('Email: ${widget.email}'),
+
                     const SizedBox(height: 25),
 
                     TextFormField(
@@ -129,14 +138,17 @@ class _OutletRegistrationScreenState
                       ),
                       items: ['BPCL', 'IOCL', 'HPCL', 'Other']
                           .map(
-                            (company) => DropdownMenuItem(
+                            (company) => DropdownMenuItem<String>(
                               value: company,
                               child: Text(company),
                             ),
                           )
                           .toList(),
-                      onChanged: (value) =>
-                          setState(() => _oilCompany = value),
+                      onChanged: (value) {
+                        setState(() {
+                          _oilCompany = value;
+                        });
+                      },
                       validator: (value) =>
                           value == null ? 'Select oil company' : null,
                     ),
@@ -190,14 +202,17 @@ class _OutletRegistrationScreenState
                       ),
                       items: _states
                           .map(
-                            (state) => DropdownMenuItem(
+                            (state) => DropdownMenuItem<String>(
                               value: state,
                               child: Text(state),
                             ),
                           )
                           .toList(),
-                      onChanged: (value) =>
-                          setState(() => _state = value),
+                      onChanged: (value) {
+                        setState(() {
+                          _state = value;
+                        });
+                      },
                       validator: (value) =>
                           value == null ? 'Select state' : null,
                     ),
@@ -227,19 +242,29 @@ class _OutletRegistrationScreenState
                         labelText: 'Total Nozzles',
                         border: OutlineInputBorder(),
                       ),
-                      items: ['2', '4', '6', '8', '10', '12', 'Other']
-                          .map(
-                            (number) => DropdownMenuItem(
-                              value: number,
-                              child: Text(number),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) =>
-                          setState(() => _nozzles = value),
+                      items: [
+                        '2',
+                        '4',
+                        '6',
+                        '8',
+                        '10',
+                        '12',
+                        'Other',
+                      ].map(
+                        (number) => DropdownMenuItem<String>(
+                          value: number,
+                          child: Text(number),
+                        ),
+                      ).toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          _nozzles = value;
+                        });
+                      },
                       validator: (value) =>
                           value == null ? 'Select total nozzles' : null,
                     ),
+
                     const SizedBox(height: 28),
 
                     SizedBox(

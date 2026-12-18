@@ -1,0 +1,265 @@
+
+import 'package:material_ui/material_ui.dart';
+
+class OwnerDashboardScreen extends StatelessWidget {
+  final String ownerName;
+  final String outletName;
+
+  const OwnerDashboardScreen({
+    super.key,
+    required this.ownerName,
+    required this.outletName,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F7FB),
+      appBar: AppBar(
+        title: const Text('Owner Dashboard'),
+        backgroundColor: const Color(0xFFF5F7FB),
+        foregroundColor: const Color(0xFF173B78),
+        elevation: 0,
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Welcome, $ownerName',
+                style: const TextStyle(
+                  fontSize: 23,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF173B78),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                outletName,
+                style: const TextStyle(
+                  fontSize: 15,
+                  color: Colors.blueGrey,
+                ),
+              ),
+              const SizedBox(height: 25),
+
+              const Text(
+                'Business Overview',
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 15),
+
+              _buildSummaryCard(
+                title: 'Total Fuel Sales',
+                value: '0 L',
+                subtitle: '₹0.00',
+                icon: Icons.local_gas_station,
+              ),
+
+              const SizedBox(height: 18),
+
+              const Text(
+                'Fuel-wise Performance',
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 15),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildFuelCard(
+                      title: 'Petrol (MS)',
+                      litres: '0 L',
+                      amount: '₹0.00',
+                      icon: Icons.local_gas_station,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _buildFuelCard(
+                      title: 'Diesel (HSD)',
+                      litres: '0 L',
+                      amount: '₹0.00',
+                      icon: Icons.local_gas_station,
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 25),
+
+              const Text(
+                'Available Stock',
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 15),
+
+              _buildStockCard(
+                title: 'Petrol Stock (MS)',
+                stock: 'Not entered',
+              ),
+              const SizedBox(height: 12),
+              _buildStockCard(
+                title: 'Diesel Stock (HSD)',
+                stock: 'Not entered',
+              ),
+
+              const SizedBox(height: 25),
+
+              const Text(
+                'Operations',
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 15),
+
+              _buildOperationTile(
+                icon: Icons.speed,
+                title: 'Nozzle Readings',
+                subtitle: 'Record opening and closing readings',
+              ),
+              _buildOperationTile(
+                icon: Icons.swap_horiz,
+                title: 'Duty Handover',
+                subtitle: 'Manage employee shift handover',
+              ),
+              _buildOperationTile(
+                icon: Icons.water_drop_outlined,
+                title: 'Tank Dip Readings',
+                subtitle: 'Monitor fuel stock measurements',
+              ),
+              _buildOperationTile(
+                icon: Icons.bar_chart,
+                title: 'Reports',
+                subtitle: 'View sales and business reports',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSummaryCard({
+    required String title,
+    required String value,
+    required String subtitle,
+    required IconData icon,
+  }) {
+    return Card(
+      elevation: 2,
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
+            Icon(icon, size: 40, color: const Color(0xFF1746A2)),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(color: Colors.blueGrey)),
+                  const SizedBox(height: 7),
+                  Text(
+                    value,
+                    style: const TextStyle(
+                      fontSize: 25,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(subtitle),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFuelCard({
+    required String title,
+    required String litres,
+    required String amount,
+    required IconData icon,
+  }) {
+    return Card(
+      elevation: 2,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 30, color: const Color(0xFF1746A2)),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              litres,
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text(amount, style: const TextStyle(color: Colors.blueGrey)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStockCard({
+    required String title,
+    required String stock,
+  }) {
+    return Card(
+      elevation: 1,
+      child: ListTile(
+        leading: const Icon(
+          Icons.inventory_2_outlined,
+          color: Color(0xFF1746A2),
+        ),
+        title: Text(title),
+        trailing: Text(
+          stock,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Colors.blueGrey,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOperationTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Card(
+      elevation: 1,
+      child: ListTile(
+        leading: Icon(icon, color: const Color(0xFF1746A2)),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+      ),
+    );
+  }
+}
