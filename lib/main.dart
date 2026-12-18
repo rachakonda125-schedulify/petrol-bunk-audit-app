@@ -1,3 +1,4 @@
+
 import 'package:material_ui/material_ui.dart';
 import 'screens/owner_login_screen.dart';
 import 'screens/nozzle_reading_screen.dart';
@@ -23,7 +24,10 @@ class MyApp extends StatelessWidget {
       initialRoute: '/',
       routes: {
         '/': (context) => const OwnerLoginScreen(),
-        '/nozzle-reading': (context) => const NozzleReadingScreen(),
+        '/nozzle-reading': (context) => const NozzleReadingScreen(
+              msNozzleCount: 4,
+              hsdNozzleCount: 4,
+            ),
       },
     );
   }

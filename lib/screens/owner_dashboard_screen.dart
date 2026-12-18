@@ -1,15 +1,24 @@
 
 import 'package:material_ui/material_ui.dart';
+import 'nozzle_reading_screen.dart';
 
 class OwnerDashboardScreen extends StatelessWidget {
   final String ownerName;
   final String outletName;
+  final int numberOfPumps;
+  final int msNozzleCount;
+  final int hsdNozzleCount;
 
   const OwnerDashboardScreen({
     super.key,
     required this.ownerName,
     required this.outletName,
+    required this.numberOfPumps,
+    required this.msNozzleCount,
+    required this.hsdNozzleCount,
   });
+
+  int get totalNozzles => msNozzleCount + hsdNozzleCount;
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +88,6 @@ class OwnerDashboardScreen extends StatelessWidget {
                       title: 'Petrol (MS)',
                       litres: '0 L',
                       amount: '₹0.00',
-                      icon: Icons.local_gas_station,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -88,7 +96,6 @@ class OwnerDashboardScreen extends StatelessWidget {
                       title: 'Diesel (HSD)',
                       litres: '0 L',
                       amount: '₹0.00',
-                      icon: Icons.local_gas_station,
                     ),
                   ),
                 ],
@@ -118,6 +125,47 @@ class OwnerDashboardScreen extends StatelessWidget {
               const SizedBox(height: 25),
 
               const Text(
+                'Outlet Configuration',
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 15),
+
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      _configurationRow(
+                        'Number of Pumps',
+                        numberOfPumps,
+                      ),
+                      const Divider(),
+                      _configurationRow(
+                        'MS (Petrol) Nozzles',
+                        msNozzleCount,
+                      ),
+                      const Divider(),
+                      _configurationRow(
+                        'HSD (Diesel) Nozzles',
+                        hsdNozzleCount,
+                      ),
+                      const Divider(),
+                      _configurationRow(
+                        'Total Nozzles',
+                        totalNozzles,
+                        bold: true,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 25),
+
+              const Text(
                 'Operations',
                 style: TextStyle(
                   fontSize: 19,
@@ -129,8 +177,20 @@ class OwnerDashboardScreen extends StatelessWidget {
               _buildOperationTile(
                 icon: Icons.speed,
                 title: 'Nozzle Readings',
-                subtitle: 'Record opening and closing readings',
+                subtitle: 'Record readings for $totalNozzles nozzles',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => NozzleReadingScreen(
+                        msNozzleCount: msNozzleCount,
+                        hsdNozzleCount: hsdNozzleCount,
+                      ),
+                    ),
+                  );
+                },
               ),
+
               _buildOperationTile(
                 icon: Icons.swap_horiz,
                 title: 'Duty Handover',
@@ -150,6 +210,32 @@ class OwnerDashboardScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _configurationRow(
+    String label,
+    int count, {
+    bool bold = false,
+  }) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontWeight: bold ? FontWeight.bold : FontWeight.w500,
+          ),
+        ),
+        Text(
+          '$count',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: bold ? 20 : 17,
+            color: const Color(0xFF1746A2),
+          ),
+        ),
+      ],
     );
   }
 
@@ -194,7 +280,6 @@ class OwnerDashboardScreen extends StatelessWidget {
     required String title,
     required String litres,
     required String amount,
-    required IconData icon,
   }) {
     return Card(
       elevation: 2,
@@ -203,12 +288,13 @@ class OwnerDashboardScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 30, color: const Color(0xFF1746A2)),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+            const Icon(
+              Icons.local_gas_station,
+              size: 30,
+              color: Color(0xFF1746A2),
             ),
+            const SizedBox(height: 12),
+            Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 10),
             Text(
               litres,
@@ -251,10 +337,12 @@ class OwnerDashboardScreen extends StatelessWidget {
     required IconData icon,
     required String title,
     required String subtitle,
+    VoidCallback? onTap,
   }) {
     return Card(
       elevation: 1,
       child: ListTile(
+        onTap: onTap,
         leading: Icon(icon, color: const Color(0xFF1746A2)),
         title: Text(title),
         subtitle: Text(subtitle),

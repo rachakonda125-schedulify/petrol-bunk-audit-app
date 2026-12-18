@@ -31,7 +31,10 @@ class _OutletRegistrationScreenState
 
   String? _oilCompany;
   String? _state;
-  String? _nozzles;
+
+  int? _numberOfPumps;
+  int? _msNozzles;
+  int? _hsdNozzles;
 
   final List<String> _states = [
     'Andhra Pradesh',
@@ -41,6 +44,9 @@ class _OutletRegistrationScreenState
     'Kerala',
     'Other',
   ];
+
+  int get _totalNozzles =>
+      (_msNozzles ?? 0) + (_hsdNozzles ?? 0);
 
   @override
   void dispose() {
@@ -52,9 +58,20 @@ class _OutletRegistrationScreenState
     super.dispose();
   }
 
-  // Register outlet and navigate to Owner Dashboard.
   void _registerOutlet() {
     if (!_formKey.currentState!.validate()) return;
+
+    if (_numberOfPumps == null ||
+        _msNozzles == null ||
+        _hsdNozzles == null ||
+        _totalNozzles == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please complete the pump and nozzle configuration.'),
+        ),
+      );
+      return;
+    }
 
     Navigator.pushReplacement(
       context,
@@ -62,8 +79,40 @@ class _OutletRegistrationScreenState
         builder: (context) => OwnerDashboardScreen(
           ownerName: widget.ownerName,
           outletName: _outletNameController.text.trim(),
+          numberOfPumps: _numberOfPumps!,
+          msNozzleCount: _msNozzles!,
+          hsdNozzleCount: _hsdNozzles!,
         ),
       ),
+    );
+  }
+
+  Widget _countDropdown({
+    required String label,
+    required int? value,
+    required ValueChanged<int?> onChanged,
+    required int maximum,
+    int minimum = 0,
+  }) {
+    return DropdownButtonFormField<int>(
+      initialValue: value,
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+      ),
+      items: List.generate(
+        maximum - minimum + 1,
+        (index) {
+          final number = minimum + index;
+          return DropdownMenuItem<int>(
+            value: number,
+            child: Text('$number'),
+          );
+        },
+      ),
+      onChanged: onChanged,
+      validator: (value) =>
+          value == null ? 'Select $label' : null,
     );
   }
 
@@ -94,7 +143,6 @@ class _OutletRegistrationScreenState
                       color: Color(0xFF1746A2),
                     ),
                     const SizedBox(height: 18),
-
                     const Text(
                       'Register Your Fuel Outlet',
                       textAlign: TextAlign.center,
@@ -145,9 +193,7 @@ class _OutletRegistrationScreenState
                           )
                           .toList(),
                       onChanged: (value) {
-                        setState(() {
-                          _oilCompany = value;
-                        });
+                        setState(() => _oilCompany = value);
                       },
                       validator: (value) =>
                           value == null ? 'Select oil company' : null,
@@ -209,9 +255,7 @@ class _OutletRegistrationScreenState
                           )
                           .toList(),
                       onChanged: (value) {
-                        setState(() {
-                          _state = value;
-                        });
+                        setState(() => _state = value);
                       },
                       validator: (value) =>
                           value == null ? 'Select state' : null,
@@ -234,37 +278,97 @@ class _OutletRegistrationScreenState
                         return null;
                       },
                     ),
-                    const SizedBox(height: 8),
 
-                    DropdownButtonFormField<String>(
-                      initialValue: _nozzles,
-                      decoration: const InputDecoration(
-                        labelText: 'Total Nozzles',
-                        border: OutlineInputBorder(),
+                    const SizedBox(height: 20),
+
+                    const Text(
+                      'Outlet Pump & Nozzle Configuration',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF173B78),
                       ),
-                      items: [
-                        '2',
-                        '4',
-                        '6',
-                        '8',
-                        '10',
-                        '12',
-                        'Other',
-                      ].map(
-                        (number) => DropdownMenuItem<String>(
-                          value: number,
-                          child: Text(number),
-                        ),
-                      ).toList(),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Enter the pumps and fuel nozzles allocated '
+                      'to this outlet by your oil company.',
+                      style: TextStyle(color: Colors.blueGrey),
+                    ),
+                    const SizedBox(height: 16),
+
+                    _countDropdown(
+                      label: 'Number of Pumps',
+                      value: _numberOfPumps,
+                      maximum: 12,
+                      minimum: 1,
                       onChanged: (value) {
-                        setState(() {
-                          _nozzles = value;
-                        });
+                        setState(() => _numberOfPumps = value);
                       },
-                      validator: (value) =>
-                          value == null ? 'Select total nozzles' : null,
+                    ),
+                    const SizedBox(height: 16),
+
+                    _countDropdown(
+                      label: 'MS (Petrol) Nozzles',
+                      value: _msNozzles,
+                      maximum: 24,
+                      onChanged: (value) {
+                        setState(() => _msNozzles = value);
+                      },
+                    ),
+                    const SizedBox(height: 16),
+
+                    _countDropdown(
+                      label: 'HSD (Diesel) Nozzles',
+                      value: _hsdNozzles,
+                      maximum: 24,
+                      onChanged: (value) {
+                        setState(() => _hsdNozzles = value);
+                      },
+                    ),
+                    const SizedBox(height: 16),
+
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEAF0FF),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        children: [
+                          _summaryRow(
+                            'Number of Pumps',
+                            '${_numberOfPumps ?? 0}',
+                          ),
+                          const Divider(),
+                          _summaryRow(
+                            'MS (Petrol) Nozzles',
+                            '${_msNozzles ?? 0}',
+                          ),
+                          const Divider(),
+                          _summaryRow(
+                            'HSD (Diesel) Nozzles',
+                            '${_hsdNozzles ?? 0}',
+                          ),
+                          const Divider(),
+                          _summaryRow(
+                            'Total Nozzles',
+                            '$_totalNozzles',
+                            bold: true,
+                          ),
+                        ],
+                      ),
                     ),
 
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Nozzle configuration can be updated later '
+                      'if your oil company allocates additional pumps.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.blueGrey,
+                      ),
+                    ),
                     const SizedBox(height: 28),
 
                     SizedBox(
@@ -285,6 +389,32 @@ class _OutletRegistrationScreenState
           ),
         ),
       ),
+    );
+  }
+
+  Widget _summaryRow(
+    String label,
+    String value, {
+    bool bold = false,
+  }) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: bold ? 20 : 16,
+            fontWeight: FontWeight.bold,
+            color: const Color(0xFF1746A2),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,7 +1,15 @@
+
 import 'package:material_ui/material_ui.dart';
 
 class NozzleReadingScreen extends StatefulWidget {
-  const NozzleReadingScreen({super.key});
+  final int msNozzleCount;
+  final int hsdNozzleCount;
+
+  const NozzleReadingScreen({
+    super.key,
+    required this.msNozzleCount,
+    required this.hsdNozzleCount,
+  });
 
   @override
   State<NozzleReadingScreen> createState() =>
@@ -9,121 +17,169 @@ class NozzleReadingScreen extends StatefulWidget {
 }
 
 class NozzleData {
+  final int id;
+  final String fuel;
+
+  final TextEditingController opening = TextEditingController();
+  final TextEditingController closing = TextEditingController();
+  final TextEditingController ordinaryDispensed =
+      TextEditingController(text: '0');
+  final TextEditingController ordinaryReturned =
+      TextEditingController(text: '0');
+  final TextEditingController densityDispensed =
+      TextEditingController(text: '0');
+  final TextEditingController densityReturned =
+      TextEditingController(text: '0');
+  final TextEditingController price = TextEditingController();
+
   NozzleData({
     required this.id,
     required this.fuel,
   });
 
-  final int id;
-  String fuel;
+  double get openingValue => _number(opening);
+  double get closingValue => _number(closing);
+  double get ordinaryDispensedValue => _number(ordinaryDispensed);
+  double get ordinaryReturnedValue => _number(ordinaryReturned);
+  double get densityDispensedValue => _number(densityDispensed);
+  double get densityReturnedValue => _number(densityReturned);
+  double get priceValue => _number(price);
 
-  final opening = TextEditingController();
-  final closing = TextEditingController();
-  final testing = TextEditingController(text: '0');
-  final price = TextEditingController();
+  double get grossSales => closingValue - openingValue;
 
-  double number(TextEditingController controller) {
+  double get netSales =>
+      grossSales -
+      ordinaryDispensedValue -
+      densityDispensedValue;
+
+  double get salesAmount => netSales * priceValue;
+
+  static double _number(TextEditingController controller) {
     return double.tryParse(controller.text.trim()) ?? 0;
-  }
-
-  // Both density values automatically follow ordinary testing.
-  double get densityDispensed => number(testing);
-  double get densityReturned => number(testing);
-
-  double get gross => number(closing) - number(opening);
-
-  // Testing fuel is returned to the same underground tank.
-  double get netSales => gross;
-
-  double get salesValue => netSales * number(price);
-
-  bool get valid {
-    return number(opening) >= 0 &&
-        number(closing) >= number(opening) &&
-        number(testing) >= 0 &&
-        number(price) >= 0 &&
-        netSales >= 0;
   }
 
   void dispose() {
     opening.dispose();
     closing.dispose();
-    testing.dispose();
+    ordinaryDispensed.dispose();
+    ordinaryReturned.dispose();
+    densityDispensed.dispose();
+    densityReturned.dispose();
     price.dispose();
   }
 }
 
-class _NozzleReadingScreenState
-    extends State<NozzleReadingScreen> {
-  final List<NozzleData> nozzles = List.generate(
-    8,
-    (index) => NozzleData(
-      id: index + 1,
-      fuel: index < 4 ? 'MS' : 'HSD',
+class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
+  late final List<NozzleData> _nozzles = [
+    ...List.generate(
+      widget.msNozzleCount,
+      (index) => NozzleData(
+        id: index + 1,
+        fuel: 'MS',
+      ),
     ),
-  );
-
-  static const Color darkGreen = Color(0xFF145A32);
-  static const Color lightGreen = Color(0xFFE8F5E9);
-
-  void addNozzle() {
-    setState(() {
-      nozzles.add(
-        NozzleData(
-          id: nozzles.length + 1,
-          fuel: 'MS',
-        ),
-      );
-    });
-  }
+    ...List.generate(
+      widget.hsdNozzleCount,
+      (index) => NozzleData(
+        id: widget.msNozzleCount + index + 1,
+        fuel: 'HSD',
+      ),
+    ),
+  ];
 
   @override
   void dispose() {
-    for (final nozzle in nozzles) {
+    for (final nozzle in _nozzles) {
       nozzle.dispose();
     }
     super.dispose();
   }
 
-  Widget numberField(
+  double get _totalMSLitres => _nozzles
+      .where((n) => n.fuel == 'MS')
+      .fold(0.0, (sum, n) => sum + n.netSales);
+
+  double get _totalHSDLitres => _nozzles
+      .where((n) => n.fuel == 'HSD')
+      .fold(0.0, (sum, n) => sum + n.netSales);
+
+  double get _totalMSAmount => _nozzles
+      .where((n) => n.fuel == 'MS')
+      .fold(0.0, (sum, n) => sum + n.salesAmount);
+
+  double get _totalHSDAmount => _nozzles
+      .where((n) => n.fuel == 'HSD')
+      .fold(0.0, (sum, n) => sum + n.salesAmount);
+
+  void _refresh() {
+    setState(() {});
+  }
+
+  bool _validateNozzle(NozzleData nozzle) {
+    if (nozzle.opening.text.trim().isEmpty ||
+        nozzle.closing.text.trim().isEmpty ||
+        nozzle.price.text.trim().isEmpty) {
+      return false;
+    }
+
+    if (nozzle.closingValue < nozzle.openingValue ||
+        nozzle.ordinaryDispensedValue < 0 ||
+        nozzle.ordinaryReturnedValue < 0 ||
+        nozzle.densityDispensedValue < 0 ||
+        nozzle.densityReturnedValue < 0 ||
+        nozzle.priceValue < 0 ||
+        nozzle.netSales < 0) {
+      return false;
+    }
+
+    return true;
+  }
+
+  void _saveReadings() {
+    final invalid = _nozzles.where((n) => !_validateNozzle(n)).toList();
+
+    if (invalid.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Check all readings. Closing must not be less than opening, '
+            'and net sales cannot be negative.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Readings calculated successfully. Permanent database saving '
+          'will be connected later.',
+        ),
+      ),
+    );
+  }
+
+  Widget _numberField(
     String label,
-    TextEditingController controller,
-    VoidCallback onChanged,
-  ) {
+    TextEditingController controller, {
+    bool required = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: TextField(
+      child: TextFormField(
         controller: controller,
         keyboardType: const TextInputType.numberWithOptions(
           decimal: true,
         ),
-        onChanged: (_) => onChanged(),
+        onChanged: (_) => _refresh(),
         decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 14,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget automaticField(String label, double value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextField(
-        readOnly: true,
-        controller: TextEditingController(
-          text: value.toStringAsFixed(3),
-        ),
-        decoration: InputDecoration(
-          labelText: label,
-          suffixText: 'L',
-          border: const OutlineInputBorder(),
+          labelText: required ? '$label *' : label,
           filled: true,
-          fillColor: Colors.grey.shade100,
+          fillColor: Colors.white,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 12,
             vertical: 14,
@@ -133,154 +189,175 @@ class _NozzleReadingScreenState
     );
   }
 
-  Widget nozzleCard(NozzleData nozzle) {
+  Widget _summaryCard(
+    String title,
+    String litres,
+    String amount,
+    Color color,
+  ) {
+    return Expanded(
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  color: color,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text('Sales: $litres L'),
+              const SizedBox(height: 5),
+              Text(
+                'Amount: ₹$amount',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _resultRow(
+    String label,
+    String value, {
+    bool bold = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Expanded(child: Text(label)),
+          Text(
+            value,
+            style: TextStyle(
+              fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _nozzleCard(NozzleData nozzle) {
+    final fuelColor =
+        nozzle.fuel == 'MS' ? Colors.blue : Colors.orange;
+
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       elevation: 2,
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: StatefulBuilder(
-          builder: (context, refreshCard) {
-            void refresh() {
-              setState(() {});
-              refreshCard(() {});
-            }
-
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    Text(
-                      'Nozzle N-${nozzle.id}',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const Spacer(),
-                    DropdownButton<String>(
-                      value: nozzle.fuel,
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'MS',
-                          child: Text('Petrol (MS)'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'HSD',
-                          child: Text('Diesel (HSD)'),
-                        ),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) {
-                          setState(() {
-                            nozzle.fuel = value;
-                          });
-                        }
-                      },
-                    ),
-                  ],
-                ),
-
-                const Divider(height: 24),
-
-                numberField(
-                  'Opening Meter Reading (L)',
-                  nozzle.opening,
-                  refresh,
-                ),
-
-                numberField(
-                  'Closing Meter Reading (L)',
-                  nozzle.closing,
-                  refresh,
-                ),
-
-                numberField(
-                  'Ordinary Testing Litres',
-                  nozzle.testing,
-                  refresh,
-                ),
-
-                const Text(
-                  'Density / One-Litre Measure Test',
-                  style: TextStyle(
+                Text(
+                  'Nozzle ${nozzle.id}',
+                  style: const TextStyle(
+                    fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: darkGreen,
                   ),
                 ),
-
-                const SizedBox(height: 12),
-
-                automaticField(
-                  'Density Test Litres Dispensed (Auto)',
-                  nozzle.densityDispensed,
-                ),
-
-                automaticField(
-                  'Density Test Litres Returned (Auto)',
-                  nozzle.densityReturned,
-                ),
-
-                numberField(
-                  'Fuel Price per Litre (₹)',
-                  nozzle.price,
-                  refresh,
-                ),
-
-                const Divider(height: 24),
-
-                if (!nozzle.valid)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 12),
-                    child: Text(
-                      'Please check your readings and test quantities.',
-                      style: TextStyle(
-                        color: Colors.red,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-
+                const Spacer(),
                 Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: lightGreen,
-                    borderRadius: BorderRadius.circular(10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Gross Meter Difference: '
-                        '${nozzle.gross.toStringAsFixed(3)} L',
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Net Sales: '
-                        '${nozzle.valid ? nozzle.netSales.toStringAsFixed(3) : 'Invalid'} L',
-                        style: const TextStyle(
-                          color: darkGreen,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Sales Value: ₹'
-                        '${nozzle.valid ? nozzle.salesValue.toStringAsFixed(2) : 'Invalid'}',
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
+                  decoration: BoxDecoration(
+                    color: fuelColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    nozzle.fuel,
+                    style: TextStyle(
+                      color: fuelColor,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
-            );
-          },
+            ),
+            const Divider(height: 25),
+
+            const Text(
+              'Meter Readings',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+
+            _numberField(
+              'Closing Meter Reading',
+              nozzle.closing,
+              required: true,
+            ),
+            _numberField(
+              'Opening Meter Reading',
+              nozzle.opening,
+              required: true,
+            ),
+
+            const Divider(height: 25),
+            const Text(
+              'Testing Details (Litres)',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+
+            _numberField(
+              'Ordinary Testing Dispensed (L)',
+              nozzle.ordinaryDispensed,
+            ),
+            _numberField(
+              'Ordinary Testing Returned (L)',
+              nozzle.ordinaryReturned,
+            ),
+            _numberField(
+              'Density Test Dispensed (L)',
+              nozzle.densityDispensed,
+            ),
+            _numberField(
+              'Density Test Returned (L)',
+              nozzle.densityReturned,
+            ),
+
+            const Divider(height: 25),
+            _numberField(
+              'Fuel Price per Litre (₹)',
+              nozzle.price,
+              required: true,
+            ),
+
+            const Divider(height: 25),
+            const Text(
+              'Sales Calculation',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+
+            _resultRow(
+              'Gross Meter Difference',
+              '${nozzle.grossSales.toStringAsFixed(3)} L',
+            ),
+            _resultRow(
+              'Net Customer Sales',
+              '${nozzle.netSales.toStringAsFixed(3)} L',
+              bold: true,
+            ),
+            _resultRow(
+              'Sales Amount',
+              '₹${nozzle.salesAmount.toStringAsFixed(2)}',
+              bold: true,
+            ),
+          ],
         ),
       ),
     );
@@ -289,40 +366,77 @@ class _NozzleReadingScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF5F7FB),
       appBar: AppBar(
         title: const Text('Nozzle Readings'),
-        backgroundColor: darkGreen,
+        backgroundColor: const Color(0xFF1746A2),
         foregroundColor: Colors.white,
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const Text(
-            'Daily Meter Reading Entry',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            const Text(
+              'Daily Fuel Sales Summary',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Total Nozzles: ${nozzles.length}',
-            style: const TextStyle(color: Colors.grey),
-          ),
-          const SizedBox(height: 16),
+            const SizedBox(height: 10),
 
-          ...nozzles.map(nozzleCard),
-
-          OutlinedButton.icon(
-            onPressed: addNozzle,
-            icon: const Icon(Icons.add),
-            label: const Text('Add Nozzle'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: darkGreen,
-              padding: const EdgeInsets.all(16),
+            Row(
+              children: [
+                _summaryCard(
+                  'Petrol (MS)',
+                  _totalMSLitres.toStringAsFixed(3),
+                  _totalMSAmount.toStringAsFixed(2),
+                  Colors.blue,
+                ),
+                _summaryCard(
+                  'Diesel (HSD)',
+                  _totalHSDLitres.toStringAsFixed(3),
+                  _totalHSDAmount.toStringAsFixed(2),
+                  Colors.orange,
+                ),
+              ],
             ),
-          ),
-        ],
+
+            const SizedBox(height: 20),
+            const Text(
+              'Configured Nozzles',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'MS: ${widget.msNozzleCount}  |  '
+              'HSD: ${widget.hsdNozzleCount}  |  '
+              'Total: ${_nozzles.length}',
+            ),
+            const SizedBox(height: 12),
+
+            ..._nozzles.map(_nozzleCard),
+
+            SizedBox(
+              height: 52,
+              child: ElevatedButton(
+                onPressed: _saveReadings,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF1746A2),
+                  foregroundColor: Colors.white,
+                ),
+                child: const Text(
+                  'CALCULATE & SAVE READINGS',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+            const SizedBox(height: 25),
+          ],
+        ),
       ),
     );
   }
