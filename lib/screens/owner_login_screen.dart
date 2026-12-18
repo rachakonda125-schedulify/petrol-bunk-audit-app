@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
+import 'owner_registration_screen.dart';
 
 class OwnerLoginScreen extends StatefulWidget {
   const OwnerLoginScreen({super.key});
@@ -29,8 +31,19 @@ class _OwnerLoginScreenState extends State<OwnerLoginScreen> {
 
   void _login() {
     if (_formKey.currentState!.validate()) {
-      _showMessage('Login authentication will be connected later.');
+      _showMessage(
+        'Login authentication will be connected later.',
+      );
     }
+  }
+
+  void _openRegistration() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const OwnerRegistrationScreen(),
+      ),
+    );
   }
 
   @override
@@ -229,11 +242,7 @@ class _OwnerLoginScreenState extends State<OwnerLoginScreen> {
                       children: [
                         const Text("Don't have an account? "),
                         TextButton(
-                          onPressed: () {
-                            _showMessage(
-                              'Owner Registration screen will be added next.',
-                            );
-                          },
+                          onPressed: _openRegistration,
                           child: const Text('Create Account'),
                         ),
                       ],
