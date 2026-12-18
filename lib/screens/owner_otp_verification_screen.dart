@@ -1,5 +1,6 @@
 
 import 'package:material_ui/material_ui.dart';
+import 'owner_email_registration_screen.dart';
 
 class OwnerOtpVerificationScreen extends StatefulWidget {
   final String mobileNumber;
@@ -21,8 +22,6 @@ class _OwnerOtpVerificationScreenState
   final _formKey = GlobalKey<FormState>();
   final _otpController = TextEditingController();
 
-  bool _isVerified = false;
-
   static const String _testOtp = '123456';
 
   @override
@@ -35,13 +34,13 @@ class _OwnerOtpVerificationScreenState
     if (!_formKey.currentState!.validate()) return;
 
     if (_otpController.text.trim() == _testOtp) {
-      setState(() {
-        _isVerified = true;
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Mobile number verified successfully!'),
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => OwnerEmailRegistrationScreen(
+            ownerName: widget.ownerName,
+            mobileNumber: widget.mobileNumber,
+          ),
         ),
       );
     } else {
@@ -55,10 +54,6 @@ class _OwnerOtpVerificationScreenState
 
   void _resendOtp() {
     _otpController.clear();
-
-    setState(() {
-      _isVerified = false;
-    });
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -153,14 +148,12 @@ class _OwnerOtpVerificationScreenState
                     SizedBox(
                       height: 54,
                       child: ElevatedButton(
-                        onPressed: _isVerified ? null : _verifyOtp,
+                        onPressed: _verifyOtp,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF1746A2),
                           foregroundColor: Colors.white,
                         ),
-                        child: Text(
-                          _isVerified ? 'MOBILE VERIFIED' : 'VERIFY OTP',
-                        ),
+                        child: const Text('VERIFY OTP'),
                       ),
                     ),
                     const SizedBox(height: 16),
