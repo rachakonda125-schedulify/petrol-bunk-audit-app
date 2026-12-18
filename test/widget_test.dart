@@ -1,30 +1,117 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
-import 'package:petrol_bunk_audit_app/main.dart';
+import 'package:petrol_bunk_audit_app/domain/fuel_type.dart';
+import 'package:petrol_bunk_audit_app/domain/nozzle.dart';
+import 'package:petrol_bunk_audit_app/domain/nozzle_sales_calculator.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('Nozzle sales calculator', () {
+    test('calculates gross and net sales correctly', () {
+      const input = NozzleReadingInput(
+        openingReading: '1000',
+        closingReading: '1500',
+        ordinaryTestingDispensed: '2',
+        ordinaryTestingReturned: '0.5',
+        densityTestingDispensed: '1',
+        densityTestingReturned: '1',
+        fuelPricePerLitre: '105.50',
+      );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+      final result = NozzleSalesCalculator.calculate(input);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+      expect(result.grossMeterDifferenceLitres, 500);
+      expect(result.netCustomerSalesLitres, 497);
+      expect(result.salesAmountRupees, 52433.50);
+    });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    test('returned testing quantities are recorded separately', () {
+      const input = NozzleReadingInput(
+        openingReading: '100',
+        closingReading: '110',
+        ordinaryTestingDispensed: '1',
+        ordinaryTestingReturned: '0.5',
+        densityTestingDispensed: '1',
+        densityTestingReturned: '1',
+        fuelPricePerLitre: '100',
+      );
+
+      final result = NozzleSalesCalculator.calculate(input);
+
+      expect(result.netCustomerSalesLitres, 8);
+      expect(result.ordinaryTestingReturnedMilliLitres, 500);
+      expect(result.densityTestingReturnedMilliLitres, 1000);
+    });
+
+    test('calculates decimal readings correctly', () {
+      const input = NozzleReadingInput(
+        openingReading: '100.125',
+        closingReading: '110.500',
+        ordinaryTestingDispensed: '0.125',
+        ordinaryTestingReturned: '0',
+        densityTestingDispensed: '0.250',
+        densityTestingReturned: '0',
+        fuelPricePerLitre: '100.00',
+      );
+
+      final result = NozzleSalesCalculator.calculate(input);
+
+      expect(result.grossMeterDifferenceLitres, 10.375);
+      expect(result.netCustomerSalesLitres, 10);
+      expect(result.salesAmountRupees, 1000);
+    });
+
+    test('rejects closing reading below opening reading', () {
+      const input = NozzleReadingInput(
+        openingReading: '200',
+        closingReading: '100',
+        ordinaryTestingDispensed: '0',
+        ordinaryTestingReturned: '0',
+        densityTestingDispensed: '0',
+        densityTestingReturned: '0',
+        fuelPricePerLitre: '100',
+      );
+
+      expect(
+        () => NozzleSalesCalculator.calculate(input),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects negative net sales', () {
+      const input = NozzleReadingInput(
+        openingReading: '100',
+        closingReading: '101',
+        ordinaryTestingDispensed: '2',
+        ordinaryTestingReturned: '0',
+        densityTestingDispensed: '0',
+        densityTestingReturned: '0',
+        fuelPricePerLitre: '100',
+      );
+
+      expect(
+        () => NozzleSalesCalculator.calculate(input),
+        throwsFormatException,
+      );
+    });
+  });
+
+  group('Nozzle identity', () {
+    test('deactivates a nozzle without changing its identity', () {
+      const nozzle = Nozzle(
+        id: 'outlet-001-pump-01-nozzle-01',
+        outletId: 'outlet-001',
+        pumpId: 'pump-01',
+        nozzleNumber: '01',
+        fuelType: FuelType.ms,
+      );
+
+      final inactiveNozzle = nozzle.copyWith(isActive: false);
+
+      expect(inactiveNozzle.id, nozzle.id);
+      expect(inactiveNozzle.outletId, nozzle.outletId);
+      expect(inactiveNozzle.fuelType, FuelType.ms);
+      expect(inactiveNozzle.isActive, false);
+      expect(nozzle.isActive, true);
+    });
   });
 }

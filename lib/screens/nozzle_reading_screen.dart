@@ -1,5 +1,6 @@
-
 import 'package:material_ui/material_ui.dart';
+
+import '../domain/nozzle_sales_calculator.dart';
 
 class NozzleReadingScreen extends StatefulWidget {
   final int msNozzleCount;
@@ -12,8 +13,7 @@ class NozzleReadingScreen extends StatefulWidget {
   });
 
   @override
-  State<NozzleReadingScreen> createState() =>
-      _NozzleReadingScreenState();
+  State<NozzleReadingScreen> createState() => _NozzleReadingScreenState();
 }
 
 class NozzleData {
@@ -22,41 +22,48 @@ class NozzleData {
 
   final TextEditingController opening = TextEditingController();
   final TextEditingController closing = TextEditingController();
-  final TextEditingController ordinaryDispensed =
-      TextEditingController(text: '0');
-  final TextEditingController ordinaryReturned =
-      TextEditingController(text: '0');
-  final TextEditingController densityDispensed =
-      TextEditingController(text: '0');
-  final TextEditingController densityReturned =
-      TextEditingController(text: '0');
+
+  final TextEditingController ordinaryDispensed = TextEditingController(
+    text: '0',
+  );
+  final TextEditingController ordinaryReturned = TextEditingController(
+    text: '0',
+  );
+
+  final TextEditingController densityDispensed = TextEditingController(
+    text: '0',
+  );
+  final TextEditingController densityReturned = TextEditingController(
+    text: '0',
+  );
+
   final TextEditingController price = TextEditingController();
 
-  NozzleData({
-    required this.id,
-    required this.fuel,
-  });
+  NozzleData({required this.id, required this.fuel});
 
-  double get openingValue => _number(opening);
-  double get closingValue => _number(closing);
-  double get ordinaryDispensedValue => _number(ordinaryDispensed);
-  double get ordinaryReturnedValue => _number(ordinaryReturned);
-  double get densityDispensedValue => _number(densityDispensed);
-  double get densityReturnedValue => _number(densityReturned);
-  double get priceValue => _number(price);
-
-  double get grossSales => closingValue - openingValue;
-
-  double get netSales =>
-      grossSales -
-      ordinaryDispensedValue -
-      densityDispensedValue;
-
-  double get salesAmount => netSales * priceValue;
-
-  static double _number(TextEditingController controller) {
-    return double.tryParse(controller.text.trim()) ?? 0;
+  NozzleSalesResult get calculation {
+    return NozzleSalesCalculator.calculate(
+      NozzleReadingInput(
+        openingReading: _value(opening),
+        closingReading: _value(closing),
+        ordinaryTestingDispensed: _value(ordinaryDispensed),
+        ordinaryTestingReturned: _value(ordinaryReturned),
+        densityTestingDispensed: _value(densityDispensed),
+        densityTestingReturned: _value(densityReturned),
+        fuelPricePerLitre: _value(price),
+      ),
+    );
   }
+
+  String _value(TextEditingController controller) {
+    return controller.text.trim().isEmpty ? '0' : controller.text.trim();
+  }
+
+  double get grossSales => calculation.grossMeterDifferenceLitres;
+
+  double get netSales => calculation.netCustomerSalesLitres;
+
+  double get salesAmount => calculation.salesAmountRupees;
 
   void dispose() {
     opening.dispose();
@@ -73,17 +80,11 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
   late final List<NozzleData> _nozzles = [
     ...List.generate(
       widget.msNozzleCount,
-      (index) => NozzleData(
-        id: index + 1,
-        fuel: 'MS',
-      ),
+      (index) => NozzleData(id: index + 1, fuel: 'MS'),
     ),
     ...List.generate(
       widget.hsdNozzleCount,
-      (index) => NozzleData(
-        id: widget.msNozzleCount + index + 1,
-        fuel: 'HSD',
-      ),
+      (index) => NozzleData(id: widget.msNozzleCount + index + 1, fuel: 'HSD'),
     ),
   ];
 
@@ -97,19 +98,27 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
 
   double get _totalMSLitres => _nozzles
       .where((n) => n.fuel == 'MS')
-      .fold(0.0, (sum, n) => sum + n.netSales);
+      .fold(0.0, (sum, n) => sum + _safeSales(n, true));
 
   double get _totalHSDLitres => _nozzles
       .where((n) => n.fuel == 'HSD')
-      .fold(0.0, (sum, n) => sum + n.netSales);
+      .fold(0.0, (sum, n) => sum + _safeSales(n, true));
 
   double get _totalMSAmount => _nozzles
       .where((n) => n.fuel == 'MS')
-      .fold(0.0, (sum, n) => sum + n.salesAmount);
+      .fold(0.0, (sum, n) => sum + _safeSales(n, false));
 
   double get _totalHSDAmount => _nozzles
       .where((n) => n.fuel == 'HSD')
-      .fold(0.0, (sum, n) => sum + n.salesAmount);
+      .fold(0.0, (sum, n) => sum + _safeSales(n, false));
+
+  double _safeSales(NozzleData nozzle, bool litres) {
+    try {
+      return litres ? nozzle.netSales : nozzle.salesAmount;
+    } on FormatException {
+      return 0;
+    }
+  }
 
   void _refresh() {
     setState(() {});
@@ -122,17 +131,12 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
       return false;
     }
 
-    if (nozzle.closingValue < nozzle.openingValue ||
-        nozzle.ordinaryDispensedValue < 0 ||
-        nozzle.ordinaryReturnedValue < 0 ||
-        nozzle.densityDispensedValue < 0 ||
-        nozzle.densityReturnedValue < 0 ||
-        nozzle.priceValue < 0 ||
-        nozzle.netSales < 0) {
+    try {
+      nozzle.calculation;
+      return true;
+    } on FormatException {
       return false;
     }
-
-    return true;
   }
 
   void _saveReadings() {
@@ -142,8 +146,7 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Check all readings. Closing must not be less than opening, '
-            'and net sales cannot be negative.',
+            'Please check the readings, testing quantities and fuel price.',
           ),
         ),
       );
@@ -153,8 +156,7 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(
-          'Readings calculated successfully. Permanent database saving '
-          'will be connected later.',
+          'Calculations completed successfully. Permanent saving will be connected in the database stage.',
         ),
       ),
     );
@@ -169,17 +171,13 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
         controller: controller,
-        keyboardType: const TextInputType.numberWithOptions(
-          decimal: true,
-        ),
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
         onChanged: (_) => _refresh(),
         decoration: InputDecoration(
           labelText: required ? '$label *' : label,
           filled: true,
           fillColor: Colors.white,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 12,
             vertical: 14,
@@ -189,12 +187,7 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
     );
   }
 
-  Widget _summaryCard(
-    String title,
-    String litres,
-    String amount,
-    Color color,
-  ) {
+  Widget _summaryCard(String title, String litres, String amount, Color color) {
     return Expanded(
       child: Card(
         child: Padding(
@@ -224,11 +217,7 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
     );
   }
 
-  Widget _resultRow(
-    String label,
-    String value, {
-    bool bold = false,
-  }) {
+  Widget _resultRow(String label, String value, {bool bold = false}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
@@ -246,8 +235,19 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
   }
 
   Widget _nozzleCard(NozzleData nozzle) {
-    final fuelColor =
-        nozzle.fuel == 'MS' ? Colors.blue : Colors.orange;
+    final fuelColor = nozzle.fuel == 'MS' ? Colors.blue : Colors.orange;
+
+    double gross = 0;
+    double net = 0;
+    double amount = 0;
+
+    try {
+      gross = nozzle.grossSales;
+      net = nozzle.netSales;
+      amount = nozzle.salesAmount;
+    } on FormatException {
+      // Invalid partial input is corrected by the user.
+    }
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
@@ -286,6 +286,7 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
                 ),
               ],
             ),
+
             const Divider(height: 25),
 
             const Text(
@@ -306,6 +307,7 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
             ),
 
             const Divider(height: 25),
+
             const Text(
               'Testing Details (Litres)',
               style: TextStyle(fontWeight: FontWeight.bold),
@@ -320,16 +322,11 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
               'Ordinary Testing Returned (L)',
               nozzle.ordinaryReturned,
             ),
-            _numberField(
-              'Density Test Dispensed (L)',
-              nozzle.densityDispensed,
-            ),
-            _numberField(
-              'Density Test Returned (L)',
-              nozzle.densityReturned,
-            ),
+            _numberField('Density Test Dispensed (L)', nozzle.densityDispensed),
+            _numberField('Density Test Returned (L)', nozzle.densityReturned),
 
             const Divider(height: 25),
+
             _numberField(
               'Fuel Price per Litre (₹)',
               nozzle.price,
@@ -337,6 +334,7 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
             ),
 
             const Divider(height: 25),
+
             const Text(
               'Sales Calculation',
               style: TextStyle(fontWeight: FontWeight.bold),
@@ -345,16 +343,16 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
 
             _resultRow(
               'Gross Meter Difference',
-              '${nozzle.grossSales.toStringAsFixed(3)} L',
+              '${gross.toStringAsFixed(3)} L',
             ),
             _resultRow(
               'Net Customer Sales',
-              '${nozzle.netSales.toStringAsFixed(3)} L',
+              '${net.toStringAsFixed(3)} L',
               bold: true,
             ),
             _resultRow(
               'Sales Amount',
-              '₹${nozzle.salesAmount.toStringAsFixed(2)}',
+              '₹${amount.toStringAsFixed(2)}',
               bold: true,
             ),
           ],
@@ -378,10 +376,7 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
           children: [
             const Text(
               'Daily Fuel Sales Summary',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
 
@@ -403,19 +398,19 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
             ),
 
             const SizedBox(height: 20),
+
             const Text(
               'Configured Nozzles',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
+
             Text(
               'MS: ${widget.msNozzleCount}  |  '
               'HSD: ${widget.hsdNozzleCount}  |  '
               'Total: ${_nozzles.length}',
             ),
+
             const SizedBox(height: 12),
 
             ..._nozzles.map(_nozzleCard),
@@ -434,6 +429,7 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
                 ),
               ),
             ),
+
             const SizedBox(height: 25),
           ],
         ),
