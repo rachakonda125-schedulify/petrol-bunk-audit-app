@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'screens/owner_login_screen.dart';
 import 'screens/nozzle_reading_screen.dart';
 
 void main() {
@@ -12,14 +13,18 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Petrol Bunk Audit',
+      title: 'Schedulify',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.blue,
+          seedColor: const Color(0xFF1746A2),
         ),
         useMaterial3: true,
       ),
-      home: const NozzleReadingScreen(),
+      initialRoute: '/',
+      routes: {
+        '/': (context) => const OwnerLoginScreen(),
+        '/nozzle-reading': (context) => const NozzleReadingScreen(),
+      },
     );
   }
 }
