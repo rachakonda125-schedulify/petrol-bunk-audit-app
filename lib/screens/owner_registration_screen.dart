@@ -1,5 +1,6 @@
 
 import 'package:material_ui/material_ui.dart';
+import 'owner_otp_verification_screen.dart';
 
 class OwnerRegistrationScreen extends StatefulWidget {
   const OwnerRegistrationScreen({super.key});
@@ -15,65 +16,34 @@ class _OwnerRegistrationScreenState
 
   final _nameController = TextEditingController();
   final _mobileController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
 
-  bool _obscurePassword = true;
-  bool _obscureConfirmPassword = true;
   bool _acceptedTerms = false;
 
   @override
   void dispose() {
     _nameController.dispose();
     _mobileController.dispose();
-    _emailController.dispose();
-    _passwordController.dispose();
-    _confirmPasswordController.dispose();
     super.dispose();
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
-  }
-
-  void _register() {
+  void _continueToOtp() {
     if (!_formKey.currentState!.validate()) return;
 
     if (!_acceptedTerms) {
-      _showMessage('Please accept the Terms and Conditions.');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please accept the Terms and Conditions.'),
+        ),
+      );
       return;
     }
 
-    _showMessage(
-      'Registration UI completed. OTP verification will be connected next.',
-    );
-  }
-
-  InputDecoration _decoration(String hint, IconData icon) {
-    return InputDecoration(
-      hintText: hint,
-      prefixIcon: Icon(icon),
-      filled: true,
-      fillColor: Colors.white,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFDCE3ED)),
-      ),
-    );
-  }
-
-  Widget _fieldLabel(String label) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
-        label,
-        style: const TextStyle(fontWeight: FontWeight.w600),
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => OwnerOtpVerificationScreen(
+          mobileNumber: _mobileController.text.trim(),
+        ),
       ),
     );
   }
@@ -84,8 +54,8 @@ class _OwnerRegistrationScreenState
       backgroundColor: const Color(0xFFF5F7FB),
       appBar: AppBar(
         backgroundColor: const Color(0xFFF5F7FB),
-        elevation: 0,
         foregroundColor: const Color(0xFF173B78),
+        elevation: 0,
         title: const Text('Owner Registration'),
       ),
       body: SafeArea(
@@ -102,33 +72,42 @@ class _OwnerRegistrationScreenState
                     const Icon(
                       Icons.local_gas_station_rounded,
                       color: Color(0xFF1746A2),
-                      size: 55,
+                      size: 58,
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
                     const Text(
                       'Create Your Account',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 25,
+                        fontSize: 26,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF173B78),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     const Text(
-                      'Register to manage your petrol bunk with Schedulify.',
+                      'Start by entering your name and mobile number.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.blueGrey),
                     ),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 36),
 
-                    _fieldLabel('Owner Full Name'),
+                    const Text(
+                      'Owner Full Name',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 8),
                     TextFormField(
                       controller: _nameController,
                       textCapitalization: TextCapitalization.words,
-                      decoration: _decoration(
-                        'Enter your full name',
-                        Icons.person_outline,
+                      decoration: InputDecoration(
+                        hintText: 'Enter your full name',
+                        prefixIcon: const Icon(Icons.person_outline),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
@@ -138,17 +117,27 @@ class _OwnerRegistrationScreenState
                       },
                     ),
 
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 22),
 
-                    _fieldLabel('Mobile Number'),
+                    const Text(
+                      'Mobile Number',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 8),
                     TextFormField(
                       controller: _mobileController,
                       keyboardType: TextInputType.phone,
                       maxLength: 10,
-                      decoration: _decoration(
-                        'Enter 10-digit mobile number',
-                        Icons.phone_outlined,
-                      ).copyWith(counterText: ''),
+                      decoration: InputDecoration(
+                        hintText: 'Enter 10-digit mobile number',
+                        prefixIcon: const Icon(Icons.phone_outlined),
+                        counterText: '',
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
                       validator: (value) {
                         if (value == null ||
                             !RegExp(r'^[6-9][0-9]{9}$')
@@ -161,89 +150,6 @@ class _OwnerRegistrationScreenState
 
                     const SizedBox(height: 20),
 
-                    _fieldLabel('Email Address'),
-                    TextFormField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: _decoration(
-                        'Enter your email address',
-                        Icons.email_outlined,
-                      ),
-                      validator: (value) {
-                        if (value == null ||
-                            !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                                .hasMatch(value.trim())) {
-                          return 'Enter a valid email address';
-                        }
-                        return null;
-                      },
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    _fieldLabel('Password'),
-                    TextFormField(
-                      controller: _passwordController,
-                      obscureText: _obscurePassword,
-                      decoration: _decoration(
-                        'Create a password',
-                        Icons.lock_outline,
-                      ).copyWith(
-                        suffixIcon: IconButton(
-                          onPressed: () {
-                            setState(() {
-                              _obscurePassword = !_obscurePassword;
-                            });
-                          },
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                        ),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.length < 8) {
-                          return 'Password must be at least 8 characters';
-                        }
-                        return null;
-                      },
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    _fieldLabel('Confirm Password'),
-                    TextFormField(
-                      controller: _confirmPasswordController,
-                      obscureText: _obscureConfirmPassword,
-                      decoration: _decoration(
-                        'Re-enter your password',
-                        Icons.lock_outline,
-                      ).copyWith(
-                        suffixIcon: IconButton(
-                          onPressed: () {
-                            setState(() {
-                              _obscureConfirmPassword =
-                                  !_obscureConfirmPassword;
-                            });
-                          },
-                          icon: Icon(
-                            _obscureConfirmPassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                        ),
-                      ),
-                      validator: (value) {
-                        if (value != _passwordController.text) {
-                          return 'Passwords do not match';
-                        }
-                        return null;
-                      },
-                    ),
-
-                    const SizedBox(height: 16),
-
                     CheckboxListTile(
                       value: _acceptedTerms,
                       onChanged: (value) {
@@ -252,19 +158,20 @@ class _OwnerRegistrationScreenState
                         });
                       },
                       contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
+                      controlAffinity:
+                          ListTileControlAffinity.leading,
                       title: const Text(
                         'I agree to the Terms and Conditions.',
                         style: TextStyle(fontSize: 13),
                       ),
                     ),
 
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 22),
 
                     SizedBox(
                       height: 54,
                       child: ElevatedButton(
-                        onPressed: _register,
+                        onPressed: _continueToOtp,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF1746A2),
                           foregroundColor: Colors.white,
@@ -273,21 +180,12 @@ class _OwnerRegistrationScreenState
                           ),
                         ),
                         child: const Text(
-                          'CREATE ACCOUNT',
+                          'CONTINUE',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    Center(
-                      child: TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Already have an account? Login'),
                       ),
                     ),
                   ],
