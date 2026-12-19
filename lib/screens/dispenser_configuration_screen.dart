@@ -40,8 +40,7 @@ class DispenserConfigurationScreen extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             children: [
               const Text(
-                'Configure each physical dispensing machine '
-                'separately.',
+                'Configure each physical dispensing machine separately.',
                 style: TextStyle(fontSize: 15),
               ),
               const SizedBox(height: 16),
@@ -106,7 +105,9 @@ class _PumpConfigurationCardState extends State<_PumpConfigurationCard> {
         _showMessage('Machine label saved.');
       }
     } catch (error) {
-      if (mounted) _showMessage(error.toString());
+      if (mounted) {
+        _showMessage(error.toString());
+      }
     } finally {
       if (mounted) {
         setState(() => _savingLabel = false);
@@ -115,47 +116,51 @@ class _PumpConfigurationCardState extends State<_PumpConfigurationCard> {
   }
 
   Future<void> _addFace() async {
-    final controller = TextEditingController();
-
-    final faceName = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Add Machine Face'),
-          content: TextField(
-            controller: controller,
-            decoration: const InputDecoration(
-              labelText: 'Face name',
-              hintText: 'Example: Front, Back, Left, Right',
-              border: OutlineInputBorder(),
-            ),
-            autofocus: true,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('CANCEL'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final value = controller.text.trim();
-
-                if (value.isNotEmpty) {
-                  Navigator.pop(dialogContext, value);
-                }
-              },
-              child: const Text('ADD FACE'),
-            ),
-          ],
-        );
-      },
-    );
-
-    controller.dispose();
-
-    if (faceName == null) return;
+    String enteredFaceName = '';
 
     try {
+      final faceName = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            title: const Text('Add Machine Face'),
+            content: TextFormField(
+              autofocus: true,
+              onChanged: (value) {
+                enteredFaceName = value;
+              },
+              decoration: const InputDecoration(
+                labelText: 'Face name',
+                hintText: 'Example: Front, Back, Left, Right',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  FocusScope.of(dialogContext).unfocus();
+                  Navigator.of(dialogContext).pop();
+                },
+                child: const Text('CANCEL'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  final value = enteredFaceName.trim();
+
+                  if (value.isNotEmpty) {
+                    FocusScope.of(dialogContext).unfocus();
+                    Navigator.of(dialogContext).pop(value);
+                  }
+                },
+                child: const Text('ADD FACE'),
+              ),
+            ],
+          );
+        },
+      );
+
+      if (!mounted || faceName == null) return;
+
       final faces = await widget.repository.getPumpFaces(widget.pump.id);
 
       await widget.repository.addPumpFace(
@@ -165,12 +170,14 @@ class _PumpConfigurationCardState extends State<_PumpConfigurationCard> {
         faceOrder: faces.length + 1,
       );
 
-      if (mounted) {
-        setState(() {});
-        _showMessage('$faceName face added.');
-      }
+      if (!mounted) return;
+
+      setState(() {});
+      _showMessage('$faceName face added.');
     } catch (error) {
-      if (mounted) _showMessage(error.toString());
+      if (mounted) {
+        _showMessage('Could not add face: $error');
+      }
     }
   }
 
@@ -237,8 +244,8 @@ class _PumpConfigurationCardState extends State<_PumpConfigurationCard> {
                   children: [
                     if (faces.isEmpty)
                       const Text(
-                        'No faces added yet. Add the actual '
-                        'faces of this machine.',
+                        'No faces added yet. Add the actual faces '
+                        'of this machine.',
                         style: TextStyle(color: Colors.blueGrey),
                       ),
                     ...faces.map(
@@ -286,136 +293,140 @@ class _FaceConfigurationCardState extends State<_FaceConfigurationCard> {
   }
 
   Future<void> _addNozzle(List<Nozzle> existingNozzles) async {
-    final numberController = TextEditingController(
-      text: 'N-${existingNozzles.length + 1}',
-    );
-
-    final positionController = TextEditingController(
-      text: '${existingNozzles.length + 1}',
-    );
-
+    String nozzleName = 'N-${existingNozzles.length + 1}';
+    String positionText = '${existingNozzles.length + 1}';
     String officialFuel = 'MS';
     String physicalFuel = 'MS';
 
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, updateDialog) {
-            return AlertDialog(
-              title: const Text('Add Nozzle'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: numberController,
-                      decoration: const InputDecoration(
-                        labelText: 'Nozzle identification',
-                        hintText: 'Example: N-1',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: positionController,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Position number',
-                        hintText: 'Example: 1',
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
-  initialValue: officialFuel,
-                      decoration: const InputDecoration(
-                        labelText: 'Official fuel type',
-                      ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'MS',
-                          child: Text('MS - Petrol'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'HSD',
-                          child: Text('HSD - Diesel'),
-                        ),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) {
-                          updateDialog(() => officialFuel = value);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-  initialValue: physicalFuel,
-                      decoration: const InputDecoration(
-                        labelText: 'Physically checked fuel type',
-                      ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'MS',
-                          child: Text('MS - Petrol'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'HSD',
-                          child: Text('HSD - Diesel'),
-                        ),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) {
-                          updateDialog(() => physicalFuel = value);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Check the physical nozzle against '
-                      'the official hard-copy record before saving.',
-                      style: TextStyle(color: Colors.blueGrey, fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext, false),
-                  child: const Text('CANCEL'),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    final number = int.tryParse(positionController.text);
-
-                    if (numberController.text.trim().isEmpty ||
-                        number == null ||
-                        number < 1) {
-                      return;
-                    }
-
-                    Navigator.pop(dialogContext, true);
-                  },
-                  child: const Text('SAVE NOZZLE'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    if (result != true) {
-      numberController.dispose();
-      positionController.dispose();
-      return;
-    }
-
-    final position = int.parse(positionController.text.trim());
-
     try {
+      final result = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) {
+          return StatefulBuilder(
+            builder: (context, updateDialog) {
+              return AlertDialog(
+                title: const Text('Add Nozzle'),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextFormField(
+                        initialValue: nozzleName,
+                        decoration: const InputDecoration(
+                          labelText: 'Nozzle identification',
+                          hintText: 'Example: N-1',
+                        ),
+                        onChanged: (value) {
+                          nozzleName = value;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        initialValue: positionText,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Position number',
+                          hintText: 'Example: 1',
+                        ),
+                        onChanged: (value) {
+                          positionText = value;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<String>(
+                        initialValue: officialFuel,
+                        decoration: const InputDecoration(
+                          labelText: 'Official fuel type',
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'MS',
+                            child: Text('MS - Petrol'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'HSD',
+                            child: Text('HSD - Diesel'),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) {
+                            updateDialog(() {
+                              officialFuel = value;
+                            });
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: physicalFuel,
+                        decoration: const InputDecoration(
+                          labelText: 'Physically checked fuel type',
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'MS',
+                            child: Text('MS - Petrol'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'HSD',
+                            child: Text('HSD - Diesel'),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) {
+                            updateDialog(() {
+                              physicalFuel = value;
+                            });
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Check the physical nozzle against the official '
+                        'hard-copy record before saving.',
+                        style: TextStyle(color: Colors.blueGrey, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      FocusScope.of(dialogContext).unfocus();
+                      Navigator.of(dialogContext).pop(false);
+                    },
+                    child: const Text('CANCEL'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () {
+                      final position = int.tryParse(positionText.trim());
+
+                      if (nozzleName.trim().isEmpty ||
+                          position == null ||
+                          position < 1) {
+                        return;
+                      }
+
+                      FocusScope.of(dialogContext).unfocus();
+                      Navigator.of(dialogContext).pop(true);
+                    },
+                    child: const Text('SAVE NOZZLE'),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+
+      if (!mounted || result != true) return;
+
+      final position = int.parse(positionText.trim());
+
       if (officialFuel != physicalFuel) {
         throw StateError(
-          'Fuel type mismatch. Official record says '
-          '$officialFuel but physical check says $physicalFuel. '
+          'Fuel type mismatch. Official record says $officialFuel '
+          'but physical check says $physicalFuel. '
           'Correct the selection before saving.',
         );
       }
@@ -425,7 +436,7 @@ class _FaceConfigurationCardState extends State<_FaceConfigurationCard> {
         outletId: widget.pump.outletId,
         pumpId: widget.pump.id,
         faceId: widget.face.id,
-        nozzleNumber: numberController.text.trim(),
+        nozzleNumber: nozzleName.trim(),
         positionNumber: position,
         fuelType: officialFuel,
       );
@@ -443,15 +454,14 @@ class _FaceConfigurationCardState extends State<_FaceConfigurationCard> {
         physicallyCheckedFuelType: physicalFuel,
       );
 
-      if (mounted) {
-        setState(() {});
-        _showMessage('Nozzle saved and verified.');
-      }
+      if (!mounted) return;
+
+      setState(() {});
+      _showMessage('Nozzle saved and verified.');
     } catch (error) {
-      if (mounted) _showMessage(error.toString());
-    } finally {
-      numberController.dispose();
-      positionController.dispose();
+      if (mounted) {
+        _showMessage('Could not save nozzle: $error');
+      }
     }
   }
 
