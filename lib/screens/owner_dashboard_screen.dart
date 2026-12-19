@@ -2,6 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'nozzle_reading_screen.dart';
 import 'shift_management_screen.dart';
+import '../data/authentication_repository.dart';
+import '../domain/app_role.dart';
+import 'manager_accounts_screen.dart';
+import '../widgets/authenticated_session_guard.dart';
 
 class OwnerDashboardScreen extends StatelessWidget {
   final String? outletId;
@@ -10,6 +14,7 @@ class OwnerDashboardScreen extends StatelessWidget {
   final int numberOfPumps;
   final int msNozzleCount;
   final int hsdNozzleCount;
+  final AuthenticatedSession? session;
 
   const OwnerDashboardScreen({
     super.key,
@@ -19,16 +24,21 @@ class OwnerDashboardScreen extends StatelessWidget {
     required this.numberOfPumps,
     required this.msNozzleCount,
     required this.hsdNozzleCount,
+    this.session,
   });
 
   int get totalNozzles => msNozzleCount + hsdNozzleCount;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final dashboard = Scaffold(
       backgroundColor: const Color(0xFFF5F7FB),
       appBar: AppBar(
-        title: const Text('Owner Dashboard'),
+        title: Text(
+          session?.role == AppRole.manager
+              ? 'Manager Dashboard'
+              : 'Owner Dashboard',
+        ),
         backgroundColor: const Color(0xFFF5F7FB),
         foregroundColor: const Color(0xFF173B78),
         elevation: 0,
@@ -50,18 +60,12 @@ class OwnerDashboardScreen extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 outletName,
-                style: const TextStyle(
-                  fontSize: 15,
-                  color: Colors.blueGrey,
-                ),
+                style: const TextStyle(fontSize: 15, color: Colors.blueGrey),
               ),
               const SizedBox(height: 25),
               const Text(
                 'Business Overview',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 15),
               _buildSummaryCard(
@@ -73,10 +77,7 @@ class OwnerDashboardScreen extends StatelessWidget {
               const SizedBox(height: 18),
               const Text(
                 'Fuel-wise Performance',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 15),
               Row(
@@ -103,16 +104,10 @@ class OwnerDashboardScreen extends StatelessWidget {
               const SizedBox(height: 25),
               const Text(
                 'Available Stock',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 15),
-              _buildStockCard(
-                title: 'Petrol Stock (MS)',
-                stock: 'Not entered',
-              ),
+              _buildStockCard(title: 'Petrol Stock (MS)', stock: 'Not entered'),
               const SizedBox(height: 12),
               _buildStockCard(
                 title: 'Diesel Stock (HSD)',
@@ -121,10 +116,7 @@ class OwnerDashboardScreen extends StatelessWidget {
               const SizedBox(height: 25),
               const Text(
                 'Outlet Configuration',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 15),
               Card(
@@ -132,20 +124,11 @@ class OwnerDashboardScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     children: [
-                      _configurationRow(
-                        'Number of Pumps',
-                        numberOfPumps,
-                      ),
+                      _configurationRow('Number of Pumps', numberOfPumps),
                       const Divider(),
-                      _configurationRow(
-                        'MS (Petrol) Nozzles',
-                        msNozzleCount,
-                      ),
+                      _configurationRow('MS (Petrol) Nozzles', msNozzleCount),
                       const Divider(),
-                      _configurationRow(
-                        'HSD (Diesel) Nozzles',
-                        hsdNozzleCount,
-                      ),
+                      _configurationRow('HSD (Diesel) Nozzles', hsdNozzleCount),
                       const Divider(),
                       _configurationRow(
                         'Total Nozzles',
@@ -159,10 +142,7 @@ class OwnerDashboardScreen extends StatelessWidget {
               const SizedBox(height: 25),
               const Text(
                 'Operations',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 15),
               _buildOperationTile(
@@ -177,6 +157,7 @@ class OwnerDashboardScreen extends StatelessWidget {
                         outletId: outletId,
                         msNozzleCount: msNozzleCount,
                         hsdNozzleCount: hsdNozzleCount,
+                        session: session,
                       ),
                     ),
                   );
@@ -203,11 +184,24 @@ class OwnerDashboardScreen extends StatelessWidget {
                     MaterialPageRoute(
                       builder: (context) => ShiftManagementScreen(
                         outletId: outletId!,
+                        session: session,
                       ),
                     ),
                   );
                 },
               ),
+              if (session?.role == AppRole.owner)
+                _buildOperationTile(
+                  icon: Icons.manage_accounts_outlined,
+                  title: 'Manager Accounts',
+                  subtitle: 'Create, reset or deactivate Managers',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ManagerAccountsScreen(session: session!),
+                    ),
+                  ),
+                ),
               _buildOperationTile(
                 icon: Icons.water_drop_outlined,
                 title: 'Tank Dip Readings',
@@ -223,13 +217,12 @@ class OwnerDashboardScreen extends StatelessWidget {
         ),
       ),
     );
+    final activeSession = session;
+    if (activeSession == null) return dashboard;
+    return AuthenticatedSessionGuard(session: activeSession, child: dashboard);
   }
 
-  Widget _configurationRow(
-    String label,
-    int count, {
-    bool bold = false,
-  }) {
+  Widget _configurationRow(String label, int count, {bool bold = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -263,20 +256,13 @@ class OwnerDashboardScreen extends StatelessWidget {
         padding: const EdgeInsets.all(18),
         child: Row(
           children: [
-            Icon(
-              icon,
-              size: 40,
-              color: const Color(0xFF1746A2),
-            ),
+            Icon(icon, size: 40, color: const Color(0xFF1746A2)),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(color: Colors.blueGrey),
-                  ),
+                  Text(title, style: const TextStyle(color: Colors.blueGrey)),
                   const SizedBox(height: 7),
                   Text(
                     value,
@@ -314,29 +300,17 @@ class OwnerDashboardScreen extends StatelessWidget {
               color: Color(0xFF1746A2),
             ),
             const SizedBox(height: 12),
-            Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
+            Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 10),
             Text(
               litres,
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
-            Text(
-              amount,
-              style: const TextStyle(color: Colors.blueGrey),
-            ),
+            Text(amount, style: const TextStyle(color: Colors.blueGrey)),
             const SizedBox(height: 6),
             Text(
               'Rate: ₹$rate/L',
-              style: const TextStyle(
-                color: Colors.blueGrey,
-                fontSize: 12,
-              ),
+              style: const TextStyle(color: Colors.blueGrey, fontSize: 12),
             ),
           ],
         ),
@@ -344,10 +318,7 @@ class OwnerDashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildStockCard({
-    required String title,
-    required String stock,
-  }) {
+  Widget _buildStockCard({required String title, required String stock}) {
     return Card(
       elevation: 1,
       child: ListTile(
@@ -377,16 +348,10 @@ class OwnerDashboardScreen extends StatelessWidget {
       elevation: 1,
       child: ListTile(
         onTap: onTap,
-        leading: Icon(
-          icon,
-          color: const Color(0xFF1746A2),
-        ),
+        leading: Icon(icon, color: const Color(0xFF1746A2)),
         title: Text(title),
         subtitle: Text(subtitle),
-        trailing: const Icon(
-          Icons.arrow_forward_ios,
-          size: 16,
-        ),
+        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
       ),
     );
   }

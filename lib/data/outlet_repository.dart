@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import 'app_database.dart';
+import 'authentication_repository.dart';
 
 class OutletRepository {
   final AppDatabase database;
@@ -18,6 +19,7 @@ class OutletRepository {
     required String state,
     required String pinCode,
     required int numberOfPumps,
+    OwnerAccountSetup? ownerAccount,
   }) async {
     if (numberOfPumps < 1 || numberOfPumps > 12) {
       throw ArgumentError('Number of pumps must be between 1 and 12.');
@@ -40,6 +42,35 @@ class OutletRepository {
               createdAt: DateTime.now(),
             ),
           );
+
+      if (ownerAccount != null) {
+        await database
+            .into(database.accounts)
+            .insert(
+              AccountsCompanion.insert(
+                id: ownerAccount.accountId,
+                outletId: Value(id),
+                displayName: ownerAccount.displayName,
+                mobileNumber: ownerAccount.mobileNumber,
+                email: Value(ownerAccount.email),
+                role: 'owner',
+                credentialHash: ownerAccount.credential.hash,
+                credentialSalt: ownerAccount.credential.salt,
+                createdAt: DateTime.now(),
+              ),
+            );
+        await database
+            .into(database.accountAuditEvents)
+            .insert(
+              AccountAuditEventsCompanion.insert(
+                id: 'account_event_${ownerAccount.accountId}_created',
+                accountId: ownerAccount.accountId,
+                actorAccountId: ownerAccount.accountId,
+                eventType: 'OWNER_ACCOUNT_CREATED',
+                occurredAt: DateTime.now(),
+              ),
+            );
+      }
 
       for (int i = 1; i <= numberOfPumps; i++) {
         await database

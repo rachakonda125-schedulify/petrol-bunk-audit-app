@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/authentication_repository.dart';
 import '../data/database_provider.dart';
 import '../data/outlet_repository.dart';
+import '../data/registration_credential_draft.dart';
 import 'dispenser_configuration_screen.dart';
 
 class OutletRegistrationScreen extends StatefulWidget {
@@ -71,8 +73,26 @@ class _OutletRegistrationScreenState extends State<OutletRegistrationScreen> {
     final outletId = 'outlet_${DateTime.now().microsecondsSinceEpoch}';
 
     final repository = OutletRepository(appDatabase);
+    final password = RegistrationCredentialDraft.instance.passwordFor(
+      ownerName: widget.ownerName,
+      mobileNumber: widget.mobileNumber,
+      email: widget.email,
+    );
+
+    if (password == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Registration expired. Please start again.'),
+        ),
+      );
+      return;
+    }
 
     try {
+      final credential = await authenticationRepository.hashCredential(
+        password,
+      );
+      final accountId = 'owner_${DateTime.now().microsecondsSinceEpoch}';
       await repository.saveOutlet(
         id: outletId,
         ownerName: widget.ownerName,
@@ -84,7 +104,20 @@ class _OutletRegistrationScreenState extends State<OutletRegistrationScreen> {
         state: _state!,
         pinCode: _pinCodeController.text.trim(),
         numberOfPumps: _numberOfPumps!,
+        ownerAccount: OwnerAccountSetup(
+          accountId: accountId,
+          displayName: widget.ownerName,
+          mobileNumber: widget.mobileNumber,
+          email: widget.email,
+          credential: credential,
+        ),
       );
+
+      final session = await authenticationRepository.signInOwner(
+        mobileNumber: widget.mobileNumber,
+        password: password,
+      );
+      RegistrationCredentialDraft.instance.clear();
 
       if (!mounted) return;
 
@@ -94,15 +127,20 @@ class _OutletRegistrationScreenState extends State<OutletRegistrationScreen> {
           builder: (context) => DispenserConfigurationScreen(
             outletId: outletId,
             repository: repository,
+            session: session,
           ),
         ),
       );
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Could not save outlet: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not complete registration. Check the details and try again.',
+          ),
+        ),
+      );
     }
   }
 

@@ -1,5 +1,5 @@
-
 import 'package:material_ui/material_ui.dart';
+
 import 'owner_otp_verification_screen.dart';
 
 class OwnerRegistrationScreen extends StatefulWidget {
@@ -10,8 +10,7 @@ class OwnerRegistrationScreen extends StatefulWidget {
       _OwnerRegistrationScreenState();
 }
 
-class _OwnerRegistrationScreenState
-    extends State<OwnerRegistrationScreen> {
+class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
   final _formKey = GlobalKey<FormState>();
 
   final _nameController = TextEditingController();
@@ -43,6 +42,7 @@ class _OwnerRegistrationScreenState
       MaterialPageRoute(
         builder: (context) => OwnerOtpVerificationScreen(
           mobileNumber: _mobileController.text.trim(),
+          ownerName: _nameController.text.trim(),
         ),
       ),
     );
@@ -158,8 +158,7 @@ class _OwnerRegistrationScreenState
                         });
                       },
                       contentPadding: EdgeInsets.zero,
-                      controlAffinity:
-                          ListTileControlAffinity.leading,
+                      controlAffinity: ListTileControlAffinity.leading,
                       title: const Text(
                         'I agree to the Terms and Conditions.',
                         style: TextStyle(fontSize: 13),

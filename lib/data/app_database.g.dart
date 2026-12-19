@@ -3700,6 +3700,1293 @@ class NozzleReadingsCompanion extends UpdateCompanion<NozzleReading> {
   }
 }
 
+class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AccountsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _outletIdMeta = const VerificationMeta(
+    'outletId',
+  );
+  @override
+  late final GeneratedColumn<String> outletId = GeneratedColumn<String>(
+    'outlet_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES outlets (id)',
+    ),
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mobileNumberMeta = const VerificationMeta(
+    'mobileNumber',
+  );
+  @override
+  late final GeneratedColumn<String> mobileNumber = GeneratedColumn<String>(
+    'mobile_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _emailMeta = const VerificationMeta('email');
+  @override
+  late final GeneratedColumn<String> email = GeneratedColumn<String>(
+    'email',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _roleMeta = const VerificationMeta('role');
+  @override
+  late final GeneratedColumn<String> role = GeneratedColumn<String>(
+    'role',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _credentialHashMeta = const VerificationMeta(
+    'credentialHash',
+  );
+  @override
+  late final GeneratedColumn<String> credentialHash = GeneratedColumn<String>(
+    'credential_hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _credentialSaltMeta = const VerificationMeta(
+    'credentialSalt',
+  );
+  @override
+  late final GeneratedColumn<String> credentialSalt = GeneratedColumn<String>(
+    'credential_salt',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isActiveMeta = const VerificationMeta(
+    'isActive',
+  );
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+    'is_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _failedLoginAttemptsMeta =
+      const VerificationMeta('failedLoginAttempts');
+  @override
+  late final GeneratedColumn<int> failedLoginAttempts = GeneratedColumn<int>(
+    'failed_login_attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lockedUntilMeta = const VerificationMeta(
+    'lockedUntil',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lockedUntil = GeneratedColumn<DateTime>(
+    'locked_until',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdByAccountIdMeta =
+      const VerificationMeta('createdByAccountId');
+  @override
+  late final GeneratedColumn<String> createdByAccountId =
+      GeneratedColumn<String>(
+        'created_by_account_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deactivatedAtMeta = const VerificationMeta(
+    'deactivatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deactivatedAt =
+      GeneratedColumn<DateTime>(
+        'deactivated_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    outletId,
+    displayName,
+    mobileNumber,
+    email,
+    role,
+    credentialHash,
+    credentialSalt,
+    isActive,
+    failedLoginAttempts,
+    lockedUntil,
+    createdByAccountId,
+    createdAt,
+    deactivatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'accounts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Account> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('outlet_id')) {
+      context.handle(
+        _outletIdMeta,
+        outletId.isAcceptableOrUnknown(data['outlet_id']!, _outletIdMeta),
+      );
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_displayNameMeta);
+    }
+    if (data.containsKey('mobile_number')) {
+      context.handle(
+        _mobileNumberMeta,
+        mobileNumber.isAcceptableOrUnknown(
+          data['mobile_number']!,
+          _mobileNumberMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_mobileNumberMeta);
+    }
+    if (data.containsKey('email')) {
+      context.handle(
+        _emailMeta,
+        email.isAcceptableOrUnknown(data['email']!, _emailMeta),
+      );
+    }
+    if (data.containsKey('role')) {
+      context.handle(
+        _roleMeta,
+        role.isAcceptableOrUnknown(data['role']!, _roleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_roleMeta);
+    }
+    if (data.containsKey('credential_hash')) {
+      context.handle(
+        _credentialHashMeta,
+        credentialHash.isAcceptableOrUnknown(
+          data['credential_hash']!,
+          _credentialHashMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_credentialHashMeta);
+    }
+    if (data.containsKey('credential_salt')) {
+      context.handle(
+        _credentialSaltMeta,
+        credentialSalt.isAcceptableOrUnknown(
+          data['credential_salt']!,
+          _credentialSaltMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_credentialSaltMeta);
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(
+        _isActiveMeta,
+        isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
+      );
+    }
+    if (data.containsKey('failed_login_attempts')) {
+      context.handle(
+        _failedLoginAttemptsMeta,
+        failedLoginAttempts.isAcceptableOrUnknown(
+          data['failed_login_attempts']!,
+          _failedLoginAttemptsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('locked_until')) {
+      context.handle(
+        _lockedUntilMeta,
+        lockedUntil.isAcceptableOrUnknown(
+          data['locked_until']!,
+          _lockedUntilMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_by_account_id')) {
+      context.handle(
+        _createdByAccountIdMeta,
+        createdByAccountId.isAcceptableOrUnknown(
+          data['created_by_account_id']!,
+          _createdByAccountIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('deactivated_at')) {
+      context.handle(
+        _deactivatedAtMeta,
+        deactivatedAt.isAcceptableOrUnknown(
+          data['deactivated_at']!,
+          _deactivatedAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {mobileNumber},
+  ];
+  @override
+  Account map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Account(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      outletId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}outlet_id'],
+      ),
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      )!,
+      mobileNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mobile_number'],
+      )!,
+      email: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}email'],
+      ),
+      role: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}role'],
+      )!,
+      credentialHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}credential_hash'],
+      )!,
+      credentialSalt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}credential_salt'],
+      )!,
+      isActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_active'],
+      )!,
+      failedLoginAttempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}failed_login_attempts'],
+      )!,
+      lockedUntil: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}locked_until'],
+      ),
+      createdByAccountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_by_account_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      deactivatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deactivated_at'],
+      ),
+    );
+  }
+
+  @override
+  $AccountsTable createAlias(String alias) {
+    return $AccountsTable(attachedDatabase, alias);
+  }
+}
+
+class Account extends DataClass implements Insertable<Account> {
+  final String id;
+  final String? outletId;
+  final String displayName;
+  final String mobileNumber;
+  final String? email;
+  final String role;
+  final String credentialHash;
+  final String credentialSalt;
+  final bool isActive;
+  final int failedLoginAttempts;
+  final DateTime? lockedUntil;
+  final String? createdByAccountId;
+  final DateTime createdAt;
+  final DateTime? deactivatedAt;
+  const Account({
+    required this.id,
+    this.outletId,
+    required this.displayName,
+    required this.mobileNumber,
+    this.email,
+    required this.role,
+    required this.credentialHash,
+    required this.credentialSalt,
+    required this.isActive,
+    required this.failedLoginAttempts,
+    this.lockedUntil,
+    this.createdByAccountId,
+    required this.createdAt,
+    this.deactivatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || outletId != null) {
+      map['outlet_id'] = Variable<String>(outletId);
+    }
+    map['display_name'] = Variable<String>(displayName);
+    map['mobile_number'] = Variable<String>(mobileNumber);
+    if (!nullToAbsent || email != null) {
+      map['email'] = Variable<String>(email);
+    }
+    map['role'] = Variable<String>(role);
+    map['credential_hash'] = Variable<String>(credentialHash);
+    map['credential_salt'] = Variable<String>(credentialSalt);
+    map['is_active'] = Variable<bool>(isActive);
+    map['failed_login_attempts'] = Variable<int>(failedLoginAttempts);
+    if (!nullToAbsent || lockedUntil != null) {
+      map['locked_until'] = Variable<DateTime>(lockedUntil);
+    }
+    if (!nullToAbsent || createdByAccountId != null) {
+      map['created_by_account_id'] = Variable<String>(createdByAccountId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || deactivatedAt != null) {
+      map['deactivated_at'] = Variable<DateTime>(deactivatedAt);
+    }
+    return map;
+  }
+
+  AccountsCompanion toCompanion(bool nullToAbsent) {
+    return AccountsCompanion(
+      id: Value(id),
+      outletId: outletId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(outletId),
+      displayName: Value(displayName),
+      mobileNumber: Value(mobileNumber),
+      email: email == null && nullToAbsent
+          ? const Value.absent()
+          : Value(email),
+      role: Value(role),
+      credentialHash: Value(credentialHash),
+      credentialSalt: Value(credentialSalt),
+      isActive: Value(isActive),
+      failedLoginAttempts: Value(failedLoginAttempts),
+      lockedUntil: lockedUntil == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lockedUntil),
+      createdByAccountId: createdByAccountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdByAccountId),
+      createdAt: Value(createdAt),
+      deactivatedAt: deactivatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deactivatedAt),
+    );
+  }
+
+  factory Account.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Account(
+      id: serializer.fromJson<String>(json['id']),
+      outletId: serializer.fromJson<String?>(json['outletId']),
+      displayName: serializer.fromJson<String>(json['displayName']),
+      mobileNumber: serializer.fromJson<String>(json['mobileNumber']),
+      email: serializer.fromJson<String?>(json['email']),
+      role: serializer.fromJson<String>(json['role']),
+      credentialHash: serializer.fromJson<String>(json['credentialHash']),
+      credentialSalt: serializer.fromJson<String>(json['credentialSalt']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+      failedLoginAttempts: serializer.fromJson<int>(
+        json['failedLoginAttempts'],
+      ),
+      lockedUntil: serializer.fromJson<DateTime?>(json['lockedUntil']),
+      createdByAccountId: serializer.fromJson<String?>(
+        json['createdByAccountId'],
+      ),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      deactivatedAt: serializer.fromJson<DateTime?>(json['deactivatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'outletId': serializer.toJson<String?>(outletId),
+      'displayName': serializer.toJson<String>(displayName),
+      'mobileNumber': serializer.toJson<String>(mobileNumber),
+      'email': serializer.toJson<String?>(email),
+      'role': serializer.toJson<String>(role),
+      'credentialHash': serializer.toJson<String>(credentialHash),
+      'credentialSalt': serializer.toJson<String>(credentialSalt),
+      'isActive': serializer.toJson<bool>(isActive),
+      'failedLoginAttempts': serializer.toJson<int>(failedLoginAttempts),
+      'lockedUntil': serializer.toJson<DateTime?>(lockedUntil),
+      'createdByAccountId': serializer.toJson<String?>(createdByAccountId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'deactivatedAt': serializer.toJson<DateTime?>(deactivatedAt),
+    };
+  }
+
+  Account copyWith({
+    String? id,
+    Value<String?> outletId = const Value.absent(),
+    String? displayName,
+    String? mobileNumber,
+    Value<String?> email = const Value.absent(),
+    String? role,
+    String? credentialHash,
+    String? credentialSalt,
+    bool? isActive,
+    int? failedLoginAttempts,
+    Value<DateTime?> lockedUntil = const Value.absent(),
+    Value<String?> createdByAccountId = const Value.absent(),
+    DateTime? createdAt,
+    Value<DateTime?> deactivatedAt = const Value.absent(),
+  }) => Account(
+    id: id ?? this.id,
+    outletId: outletId.present ? outletId.value : this.outletId,
+    displayName: displayName ?? this.displayName,
+    mobileNumber: mobileNumber ?? this.mobileNumber,
+    email: email.present ? email.value : this.email,
+    role: role ?? this.role,
+    credentialHash: credentialHash ?? this.credentialHash,
+    credentialSalt: credentialSalt ?? this.credentialSalt,
+    isActive: isActive ?? this.isActive,
+    failedLoginAttempts: failedLoginAttempts ?? this.failedLoginAttempts,
+    lockedUntil: lockedUntil.present ? lockedUntil.value : this.lockedUntil,
+    createdByAccountId: createdByAccountId.present
+        ? createdByAccountId.value
+        : this.createdByAccountId,
+    createdAt: createdAt ?? this.createdAt,
+    deactivatedAt: deactivatedAt.present
+        ? deactivatedAt.value
+        : this.deactivatedAt,
+  );
+  Account copyWithCompanion(AccountsCompanion data) {
+    return Account(
+      id: data.id.present ? data.id.value : this.id,
+      outletId: data.outletId.present ? data.outletId.value : this.outletId,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      mobileNumber: data.mobileNumber.present
+          ? data.mobileNumber.value
+          : this.mobileNumber,
+      email: data.email.present ? data.email.value : this.email,
+      role: data.role.present ? data.role.value : this.role,
+      credentialHash: data.credentialHash.present
+          ? data.credentialHash.value
+          : this.credentialHash,
+      credentialSalt: data.credentialSalt.present
+          ? data.credentialSalt.value
+          : this.credentialSalt,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+      failedLoginAttempts: data.failedLoginAttempts.present
+          ? data.failedLoginAttempts.value
+          : this.failedLoginAttempts,
+      lockedUntil: data.lockedUntil.present
+          ? data.lockedUntil.value
+          : this.lockedUntil,
+      createdByAccountId: data.createdByAccountId.present
+          ? data.createdByAccountId.value
+          : this.createdByAccountId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      deactivatedAt: data.deactivatedAt.present
+          ? data.deactivatedAt.value
+          : this.deactivatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Account(')
+          ..write('id: $id, ')
+          ..write('outletId: $outletId, ')
+          ..write('displayName: $displayName, ')
+          ..write('mobileNumber: $mobileNumber, ')
+          ..write('email: $email, ')
+          ..write('role: $role, ')
+          ..write('credentialHash: $credentialHash, ')
+          ..write('credentialSalt: $credentialSalt, ')
+          ..write('isActive: $isActive, ')
+          ..write('failedLoginAttempts: $failedLoginAttempts, ')
+          ..write('lockedUntil: $lockedUntil, ')
+          ..write('createdByAccountId: $createdByAccountId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('deactivatedAt: $deactivatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    outletId,
+    displayName,
+    mobileNumber,
+    email,
+    role,
+    credentialHash,
+    credentialSalt,
+    isActive,
+    failedLoginAttempts,
+    lockedUntil,
+    createdByAccountId,
+    createdAt,
+    deactivatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Account &&
+          other.id == this.id &&
+          other.outletId == this.outletId &&
+          other.displayName == this.displayName &&
+          other.mobileNumber == this.mobileNumber &&
+          other.email == this.email &&
+          other.role == this.role &&
+          other.credentialHash == this.credentialHash &&
+          other.credentialSalt == this.credentialSalt &&
+          other.isActive == this.isActive &&
+          other.failedLoginAttempts == this.failedLoginAttempts &&
+          other.lockedUntil == this.lockedUntil &&
+          other.createdByAccountId == this.createdByAccountId &&
+          other.createdAt == this.createdAt &&
+          other.deactivatedAt == this.deactivatedAt);
+}
+
+class AccountsCompanion extends UpdateCompanion<Account> {
+  final Value<String> id;
+  final Value<String?> outletId;
+  final Value<String> displayName;
+  final Value<String> mobileNumber;
+  final Value<String?> email;
+  final Value<String> role;
+  final Value<String> credentialHash;
+  final Value<String> credentialSalt;
+  final Value<bool> isActive;
+  final Value<int> failedLoginAttempts;
+  final Value<DateTime?> lockedUntil;
+  final Value<String?> createdByAccountId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime?> deactivatedAt;
+  final Value<int> rowid;
+  const AccountsCompanion({
+    this.id = const Value.absent(),
+    this.outletId = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.mobileNumber = const Value.absent(),
+    this.email = const Value.absent(),
+    this.role = const Value.absent(),
+    this.credentialHash = const Value.absent(),
+    this.credentialSalt = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.failedLoginAttempts = const Value.absent(),
+    this.lockedUntil = const Value.absent(),
+    this.createdByAccountId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.deactivatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AccountsCompanion.insert({
+    required String id,
+    this.outletId = const Value.absent(),
+    required String displayName,
+    required String mobileNumber,
+    this.email = const Value.absent(),
+    required String role,
+    required String credentialHash,
+    required String credentialSalt,
+    this.isActive = const Value.absent(),
+    this.failedLoginAttempts = const Value.absent(),
+    this.lockedUntil = const Value.absent(),
+    this.createdByAccountId = const Value.absent(),
+    required DateTime createdAt,
+    this.deactivatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       displayName = Value(displayName),
+       mobileNumber = Value(mobileNumber),
+       role = Value(role),
+       credentialHash = Value(credentialHash),
+       credentialSalt = Value(credentialSalt),
+       createdAt = Value(createdAt);
+  static Insertable<Account> custom({
+    Expression<String>? id,
+    Expression<String>? outletId,
+    Expression<String>? displayName,
+    Expression<String>? mobileNumber,
+    Expression<String>? email,
+    Expression<String>? role,
+    Expression<String>? credentialHash,
+    Expression<String>? credentialSalt,
+    Expression<bool>? isActive,
+    Expression<int>? failedLoginAttempts,
+    Expression<DateTime>? lockedUntil,
+    Expression<String>? createdByAccountId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? deactivatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (outletId != null) 'outlet_id': outletId,
+      if (displayName != null) 'display_name': displayName,
+      if (mobileNumber != null) 'mobile_number': mobileNumber,
+      if (email != null) 'email': email,
+      if (role != null) 'role': role,
+      if (credentialHash != null) 'credential_hash': credentialHash,
+      if (credentialSalt != null) 'credential_salt': credentialSalt,
+      if (isActive != null) 'is_active': isActive,
+      if (failedLoginAttempts != null)
+        'failed_login_attempts': failedLoginAttempts,
+      if (lockedUntil != null) 'locked_until': lockedUntil,
+      if (createdByAccountId != null)
+        'created_by_account_id': createdByAccountId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (deactivatedAt != null) 'deactivated_at': deactivatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AccountsCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? outletId,
+    Value<String>? displayName,
+    Value<String>? mobileNumber,
+    Value<String?>? email,
+    Value<String>? role,
+    Value<String>? credentialHash,
+    Value<String>? credentialSalt,
+    Value<bool>? isActive,
+    Value<int>? failedLoginAttempts,
+    Value<DateTime?>? lockedUntil,
+    Value<String?>? createdByAccountId,
+    Value<DateTime>? createdAt,
+    Value<DateTime?>? deactivatedAt,
+    Value<int>? rowid,
+  }) {
+    return AccountsCompanion(
+      id: id ?? this.id,
+      outletId: outletId ?? this.outletId,
+      displayName: displayName ?? this.displayName,
+      mobileNumber: mobileNumber ?? this.mobileNumber,
+      email: email ?? this.email,
+      role: role ?? this.role,
+      credentialHash: credentialHash ?? this.credentialHash,
+      credentialSalt: credentialSalt ?? this.credentialSalt,
+      isActive: isActive ?? this.isActive,
+      failedLoginAttempts: failedLoginAttempts ?? this.failedLoginAttempts,
+      lockedUntil: lockedUntil ?? this.lockedUntil,
+      createdByAccountId: createdByAccountId ?? this.createdByAccountId,
+      createdAt: createdAt ?? this.createdAt,
+      deactivatedAt: deactivatedAt ?? this.deactivatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (outletId.present) {
+      map['outlet_id'] = Variable<String>(outletId.value);
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (mobileNumber.present) {
+      map['mobile_number'] = Variable<String>(mobileNumber.value);
+    }
+    if (email.present) {
+      map['email'] = Variable<String>(email.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(role.value);
+    }
+    if (credentialHash.present) {
+      map['credential_hash'] = Variable<String>(credentialHash.value);
+    }
+    if (credentialSalt.present) {
+      map['credential_salt'] = Variable<String>(credentialSalt.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    if (failedLoginAttempts.present) {
+      map['failed_login_attempts'] = Variable<int>(failedLoginAttempts.value);
+    }
+    if (lockedUntil.present) {
+      map['locked_until'] = Variable<DateTime>(lockedUntil.value);
+    }
+    if (createdByAccountId.present) {
+      map['created_by_account_id'] = Variable<String>(createdByAccountId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (deactivatedAt.present) {
+      map['deactivated_at'] = Variable<DateTime>(deactivatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AccountsCompanion(')
+          ..write('id: $id, ')
+          ..write('outletId: $outletId, ')
+          ..write('displayName: $displayName, ')
+          ..write('mobileNumber: $mobileNumber, ')
+          ..write('email: $email, ')
+          ..write('role: $role, ')
+          ..write('credentialHash: $credentialHash, ')
+          ..write('credentialSalt: $credentialSalt, ')
+          ..write('isActive: $isActive, ')
+          ..write('failedLoginAttempts: $failedLoginAttempts, ')
+          ..write('lockedUntil: $lockedUntil, ')
+          ..write('createdByAccountId: $createdByAccountId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('deactivatedAt: $deactivatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AccountAuditEventsTable extends AccountAuditEvents
+    with TableInfo<$AccountAuditEventsTable, AccountAuditEvent> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AccountAuditEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES accounts (id)',
+    ),
+  );
+  static const VerificationMeta _actorAccountIdMeta = const VerificationMeta(
+    'actorAccountId',
+  );
+  @override
+  late final GeneratedColumn<String> actorAccountId = GeneratedColumn<String>(
+    'actor_account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES accounts (id)',
+    ),
+  );
+  static const VerificationMeta _eventTypeMeta = const VerificationMeta(
+    'eventType',
+  );
+  @override
+  late final GeneratedColumn<String> eventType = GeneratedColumn<String>(
+    'event_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _occurredAtMeta = const VerificationMeta(
+    'occurredAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> occurredAt = GeneratedColumn<DateTime>(
+    'occurred_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _detailsMeta = const VerificationMeta(
+    'details',
+  );
+  @override
+  late final GeneratedColumn<String> details = GeneratedColumn<String>(
+    'details',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    accountId,
+    actorAccountId,
+    eventType,
+    occurredAt,
+    details,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'account_audit_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AccountAuditEvent> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('actor_account_id')) {
+      context.handle(
+        _actorAccountIdMeta,
+        actorAccountId.isAcceptableOrUnknown(
+          data['actor_account_id']!,
+          _actorAccountIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_actorAccountIdMeta);
+    }
+    if (data.containsKey('event_type')) {
+      context.handle(
+        _eventTypeMeta,
+        eventType.isAcceptableOrUnknown(data['event_type']!, _eventTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_eventTypeMeta);
+    }
+    if (data.containsKey('occurred_at')) {
+      context.handle(
+        _occurredAtMeta,
+        occurredAt.isAcceptableOrUnknown(data['occurred_at']!, _occurredAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_occurredAtMeta);
+    }
+    if (data.containsKey('details')) {
+      context.handle(
+        _detailsMeta,
+        details.isAcceptableOrUnknown(data['details']!, _detailsMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AccountAuditEvent map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AccountAuditEvent(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      actorAccountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}actor_account_id'],
+      )!,
+      eventType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_type'],
+      )!,
+      occurredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}occurred_at'],
+      )!,
+      details: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}details'],
+      ),
+    );
+  }
+
+  @override
+  $AccountAuditEventsTable createAlias(String alias) {
+    return $AccountAuditEventsTable(attachedDatabase, alias);
+  }
+}
+
+class AccountAuditEvent extends DataClass
+    implements Insertable<AccountAuditEvent> {
+  final String id;
+  final String accountId;
+  final String actorAccountId;
+  final String eventType;
+  final DateTime occurredAt;
+  final String? details;
+  const AccountAuditEvent({
+    required this.id,
+    required this.accountId,
+    required this.actorAccountId,
+    required this.eventType,
+    required this.occurredAt,
+    this.details,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['account_id'] = Variable<String>(accountId);
+    map['actor_account_id'] = Variable<String>(actorAccountId);
+    map['event_type'] = Variable<String>(eventType);
+    map['occurred_at'] = Variable<DateTime>(occurredAt);
+    if (!nullToAbsent || details != null) {
+      map['details'] = Variable<String>(details);
+    }
+    return map;
+  }
+
+  AccountAuditEventsCompanion toCompanion(bool nullToAbsent) {
+    return AccountAuditEventsCompanion(
+      id: Value(id),
+      accountId: Value(accountId),
+      actorAccountId: Value(actorAccountId),
+      eventType: Value(eventType),
+      occurredAt: Value(occurredAt),
+      details: details == null && nullToAbsent
+          ? const Value.absent()
+          : Value(details),
+    );
+  }
+
+  factory AccountAuditEvent.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AccountAuditEvent(
+      id: serializer.fromJson<String>(json['id']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      actorAccountId: serializer.fromJson<String>(json['actorAccountId']),
+      eventType: serializer.fromJson<String>(json['eventType']),
+      occurredAt: serializer.fromJson<DateTime>(json['occurredAt']),
+      details: serializer.fromJson<String?>(json['details']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'accountId': serializer.toJson<String>(accountId),
+      'actorAccountId': serializer.toJson<String>(actorAccountId),
+      'eventType': serializer.toJson<String>(eventType),
+      'occurredAt': serializer.toJson<DateTime>(occurredAt),
+      'details': serializer.toJson<String?>(details),
+    };
+  }
+
+  AccountAuditEvent copyWith({
+    String? id,
+    String? accountId,
+    String? actorAccountId,
+    String? eventType,
+    DateTime? occurredAt,
+    Value<String?> details = const Value.absent(),
+  }) => AccountAuditEvent(
+    id: id ?? this.id,
+    accountId: accountId ?? this.accountId,
+    actorAccountId: actorAccountId ?? this.actorAccountId,
+    eventType: eventType ?? this.eventType,
+    occurredAt: occurredAt ?? this.occurredAt,
+    details: details.present ? details.value : this.details,
+  );
+  AccountAuditEvent copyWithCompanion(AccountAuditEventsCompanion data) {
+    return AccountAuditEvent(
+      id: data.id.present ? data.id.value : this.id,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      actorAccountId: data.actorAccountId.present
+          ? data.actorAccountId.value
+          : this.actorAccountId,
+      eventType: data.eventType.present ? data.eventType.value : this.eventType,
+      occurredAt: data.occurredAt.present
+          ? data.occurredAt.value
+          : this.occurredAt,
+      details: data.details.present ? data.details.value : this.details,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AccountAuditEvent(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('actorAccountId: $actorAccountId, ')
+          ..write('eventType: $eventType, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('details: $details')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    accountId,
+    actorAccountId,
+    eventType,
+    occurredAt,
+    details,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AccountAuditEvent &&
+          other.id == this.id &&
+          other.accountId == this.accountId &&
+          other.actorAccountId == this.actorAccountId &&
+          other.eventType == this.eventType &&
+          other.occurredAt == this.occurredAt &&
+          other.details == this.details);
+}
+
+class AccountAuditEventsCompanion extends UpdateCompanion<AccountAuditEvent> {
+  final Value<String> id;
+  final Value<String> accountId;
+  final Value<String> actorAccountId;
+  final Value<String> eventType;
+  final Value<DateTime> occurredAt;
+  final Value<String?> details;
+  final Value<int> rowid;
+  const AccountAuditEventsCompanion({
+    this.id = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.actorAccountId = const Value.absent(),
+    this.eventType = const Value.absent(),
+    this.occurredAt = const Value.absent(),
+    this.details = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AccountAuditEventsCompanion.insert({
+    required String id,
+    required String accountId,
+    required String actorAccountId,
+    required String eventType,
+    required DateTime occurredAt,
+    this.details = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       accountId = Value(accountId),
+       actorAccountId = Value(actorAccountId),
+       eventType = Value(eventType),
+       occurredAt = Value(occurredAt);
+  static Insertable<AccountAuditEvent> custom({
+    Expression<String>? id,
+    Expression<String>? accountId,
+    Expression<String>? actorAccountId,
+    Expression<String>? eventType,
+    Expression<DateTime>? occurredAt,
+    Expression<String>? details,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (accountId != null) 'account_id': accountId,
+      if (actorAccountId != null) 'actor_account_id': actorAccountId,
+      if (eventType != null) 'event_type': eventType,
+      if (occurredAt != null) 'occurred_at': occurredAt,
+      if (details != null) 'details': details,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AccountAuditEventsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? accountId,
+    Value<String>? actorAccountId,
+    Value<String>? eventType,
+    Value<DateTime>? occurredAt,
+    Value<String?>? details,
+    Value<int>? rowid,
+  }) {
+    return AccountAuditEventsCompanion(
+      id: id ?? this.id,
+      accountId: accountId ?? this.accountId,
+      actorAccountId: actorAccountId ?? this.actorAccountId,
+      eventType: eventType ?? this.eventType,
+      occurredAt: occurredAt ?? this.occurredAt,
+      details: details ?? this.details,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (actorAccountId.present) {
+      map['actor_account_id'] = Variable<String>(actorAccountId.value);
+    }
+    if (eventType.present) {
+      map['event_type'] = Variable<String>(eventType.value);
+    }
+    if (occurredAt.present) {
+      map['occurred_at'] = Variable<DateTime>(occurredAt.value);
+    }
+    if (details.present) {
+      map['details'] = Variable<String>(details.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AccountAuditEventsCompanion(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('actorAccountId: $actorAccountId, ')
+          ..write('eventType: $eventType, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('details: $details, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3711,6 +4998,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ShiftNozzleAssignmentsTable shiftNozzleAssignments =
       $ShiftNozzleAssignmentsTable(this);
   late final $NozzleReadingsTable nozzleReadings = $NozzleReadingsTable(this);
+  late final $AccountsTable accounts = $AccountsTable(this);
+  late final $AccountAuditEventsTable accountAuditEvents =
+      $AccountAuditEventsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3723,6 +5013,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     shifts,
     shiftNozzleAssignments,
     nozzleReadings,
+    accounts,
+    accountAuditEvents,
   ];
 }
 
@@ -3827,6 +5119,25 @@ final class $$OutletsTableReferences
     ).filter((f) => f.outletId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_nozzleReadingsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$AccountsTable, List<Account>> _accountsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.accounts,
+    aliasName: 'outlets__id__accounts__outlet_id',
+  );
+
+  $$AccountsTableProcessedTableManager get accountsRefs {
+    final manager = $$AccountsTableTableManager(
+      $_db,
+      $_db.accounts,
+    ).filter((f) => f.outletId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_accountsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -3983,6 +5294,31 @@ class $$OutletsTableFilterComposer
           }) => $$NozzleReadingsTableFilterComposer(
             $db: $db,
             $table: $db.nozzleReadings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> accountsRefs(
+    Expression<bool> Function($$AccountsTableFilterComposer f) f,
+  ) {
+    final $$AccountsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.outletId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableFilterComposer(
+            $db: $db,
+            $table: $db.accounts,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -4195,6 +5531,31 @@ class $$OutletsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> accountsRefs<T extends Object>(
+    Expression<T> Function($$AccountsTableAnnotationComposer a) f,
+  ) {
+    final $$AccountsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.outletId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$OutletsTableTableManager
@@ -4215,6 +5576,7 @@ class $$OutletsTableTableManager
             bool nozzlesRefs,
             bool shiftsRefs,
             bool nozzleReadingsRefs,
+            bool accountsRefs,
           })
         > {
   $$OutletsTableTableManager(_$AppDatabase db, $OutletsTable table)
@@ -4294,6 +5656,7 @@ class $$OutletsTableTableManager
                 nozzlesRefs = false,
                 shiftsRefs = false,
                 nozzleReadingsRefs = false,
+                accountsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -4302,6 +5665,7 @@ class $$OutletsTableTableManager
                     if (nozzlesRefs) db.nozzles,
                     if (shiftsRefs) db.shifts,
                     if (nozzleReadingsRefs) db.nozzleReadings,
+                    if (accountsRefs) db.accounts,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -4382,6 +5746,26 @@ class $$OutletsTableTableManager
                           referencedColumn: 'outlet_id',
                           typedResults: items,
                         ),
+                      if (accountsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Outlet,
+                          $OutletsTable,
+                          Account,
+                          $AccountsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OutletsTableReferences
+                              ._accountsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OutletsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).accountsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'outlet_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -4407,6 +5791,7 @@ typedef $$OutletsTableProcessedTableManager =
         bool nozzlesRefs,
         bool shiftsRefs,
         bool nozzleReadingsRefs,
+        bool accountsRefs,
       })
     >;
 typedef $$PumpsTableCreateCompanionBuilder = PumpsCompanion Function({
@@ -7752,6 +9137,1140 @@ typedef $$NozzleReadingsTableProcessedTableManager =
       NozzleReading,
       PrefetchHooks Function({bool outletId, bool nozzleId, bool shiftId})
     >;
+typedef $$AccountsTableCreateCompanionBuilder = AccountsCompanion Function({
+  required String id,
+  Value<String?> outletId,
+  required String displayName,
+  required String mobileNumber,
+  Value<String?> email,
+  required String role,
+  required String credentialHash,
+  required String credentialSalt,
+  Value<bool> isActive,
+  Value<int> failedLoginAttempts,
+  Value<DateTime?> lockedUntil,
+  Value<String?> createdByAccountId,
+  required DateTime createdAt,
+  Value<DateTime?> deactivatedAt,
+  Value<int> rowid,
+});
+typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
+  Value<String> id,
+  Value<String?> outletId,
+  Value<String> displayName,
+  Value<String> mobileNumber,
+  Value<String?> email,
+  Value<String> role,
+  Value<String> credentialHash,
+  Value<String> credentialSalt,
+  Value<bool> isActive,
+  Value<int> failedLoginAttempts,
+  Value<DateTime?> lockedUntil,
+  Value<String?> createdByAccountId,
+  Value<DateTime> createdAt,
+  Value<DateTime?> deactivatedAt,
+  Value<int> rowid,
+});
+
+final class $$AccountsTableReferences
+    extends BaseReferences<_$AppDatabase, $AccountsTable, Account> {
+  $$AccountsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $OutletsTable _outletIdTable(_$AppDatabase db) =>
+      db.outlets.createAlias('accounts__outlet_id__outlets__id');
+
+  $$OutletsTableProcessedTableManager? get outletId {
+    final $_column = $_itemColumn<String>('outlet_id');
+    if ($_column == null) return null;
+    final manager = $$OutletsTableTableManager(
+      $_db,
+      $_db.outlets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_outletIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$AccountAuditEventsTable, List<AccountAuditEvent>>
+  _accountAuditEventsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.accountAuditEvents,
+        aliasName: 'accounts__id__account_audit_events__account_id',
+      );
+
+  $$AccountAuditEventsTableProcessedTableManager get accountAuditEventsRefs {
+    final manager = $$AccountAuditEventsTableTableManager(
+      $_db,
+      $_db.accountAuditEvents,
+    ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _accountAuditEventsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$AccountAuditEventsTable, List<AccountAuditEvent>>
+  _actorAccountTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.accountAuditEvents,
+    aliasName: 'accounts__id__account_audit_events__actor_account_id',
+  );
+
+  $$AccountAuditEventsTableProcessedTableManager get actorAccount {
+    final manager = $$AccountAuditEventsTableTableManager(
+      $_db,
+      $_db.accountAuditEvents,
+    ).filter((f) => f.actorAccountId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_actorAccountTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$AccountsTableFilterComposer
+    extends Composer<_$AppDatabase, $AccountsTable> {
+  $$AccountsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mobileNumber => $composableBuilder(
+    column: $table.mobileNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get credentialHash => $composableBuilder(
+    column: $table.credentialHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get credentialSalt => $composableBuilder(
+    column: $table.credentialSalt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get failedLoginAttempts => $composableBuilder(
+    column: $table.failedLoginAttempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lockedUntil => $composableBuilder(
+    column: $table.lockedUntil,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdByAccountId => $composableBuilder(
+    column: $table.createdByAccountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deactivatedAt => $composableBuilder(
+    column: $table.deactivatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OutletsTableFilterComposer get outletId {
+    final $$OutletsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableFilterComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> accountAuditEventsRefs(
+    Expression<bool> Function($$AccountAuditEventsTableFilterComposer f) f,
+  ) {
+    final $$AccountAuditEventsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.accountAuditEvents,
+      getReferencedColumn: (t) => t.accountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountAuditEventsTableFilterComposer(
+            $db: $db,
+            $table: $db.accountAuditEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> actorAccount(
+    Expression<bool> Function($$AccountAuditEventsTableFilterComposer f) f,
+  ) {
+    final $$AccountAuditEventsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.accountAuditEvents,
+      getReferencedColumn: (t) => t.actorAccountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountAuditEventsTableFilterComposer(
+            $db: $db,
+            $table: $db.accountAuditEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$AccountsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AccountsTable> {
+  $$AccountsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mobileNumber => $composableBuilder(
+    column: $table.mobileNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get credentialHash => $composableBuilder(
+    column: $table.credentialHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get credentialSalt => $composableBuilder(
+    column: $table.credentialSalt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get failedLoginAttempts => $composableBuilder(
+    column: $table.failedLoginAttempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lockedUntil => $composableBuilder(
+    column: $table.lockedUntil,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdByAccountId => $composableBuilder(
+    column: $table.createdByAccountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deactivatedAt => $composableBuilder(
+    column: $table.deactivatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OutletsTableOrderingComposer get outletId {
+    final $$OutletsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableOrderingComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AccountsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AccountsTable> {
+  $$AccountsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get mobileNumber => $composableBuilder(
+    column: $table.mobileNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get email =>
+      $composableBuilder(column: $table.email, builder: (column) => column);
+
+  GeneratedColumn<String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<String> get credentialHash => $composableBuilder(
+    column: $table.credentialHash,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get credentialSalt => $composableBuilder(
+    column: $table.credentialSalt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  GeneratedColumn<int> get failedLoginAttempts => $composableBuilder(
+    column: $table.failedLoginAttempts,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lockedUntil => $composableBuilder(
+    column: $table.lockedUntil,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get createdByAccountId => $composableBuilder(
+    column: $table.createdByAccountId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deactivatedAt => $composableBuilder(
+    column: $table.deactivatedAt,
+    builder: (column) => column,
+  );
+
+  $$OutletsTableAnnotationComposer get outletId {
+    final $$OutletsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> accountAuditEventsRefs<T extends Object>(
+    Expression<T> Function($$AccountAuditEventsTableAnnotationComposer a) f,
+  ) {
+    final $$AccountAuditEventsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.accountAuditEvents,
+          getReferencedColumn: (t) => t.accountId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$AccountAuditEventsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.accountAuditEvents,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> actorAccount<T extends Object>(
+    Expression<T> Function($$AccountAuditEventsTableAnnotationComposer a) f,
+  ) {
+    final $$AccountAuditEventsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.accountAuditEvents,
+          getReferencedColumn: (t) => t.actorAccountId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$AccountAuditEventsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.accountAuditEvents,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$AccountsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AccountsTable,
+          Account,
+          $$AccountsTableFilterComposer,
+          $$AccountsTableOrderingComposer,
+          $$AccountsTableAnnotationComposer,
+          $$AccountsTableCreateCompanionBuilder,
+          $$AccountsTableUpdateCompanionBuilder,
+          (Account, $$AccountsTableReferences),
+          Account,
+          PrefetchHooks Function({
+            bool outletId,
+            bool accountAuditEventsRefs,
+            bool actorAccount,
+          })
+        > {
+  $$AccountsTableTableManager(_$AppDatabase db, $AccountsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AccountsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AccountsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AccountsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> outletId = const Value.absent(),
+                Value<String> displayName = const Value.absent(),
+                Value<String> mobileNumber = const Value.absent(),
+                Value<String?> email = const Value.absent(),
+                Value<String> role = const Value.absent(),
+                Value<String> credentialHash = const Value.absent(),
+                Value<String> credentialSalt = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+                Value<int> failedLoginAttempts = const Value.absent(),
+                Value<DateTime?> lockedUntil = const Value.absent(),
+                Value<String?> createdByAccountId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> deactivatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AccountsCompanion(
+                id: id,
+                outletId: outletId,
+                displayName: displayName,
+                mobileNumber: mobileNumber,
+                email: email,
+                role: role,
+                credentialHash: credentialHash,
+                credentialSalt: credentialSalt,
+                isActive: isActive,
+                failedLoginAttempts: failedLoginAttempts,
+                lockedUntil: lockedUntil,
+                createdByAccountId: createdByAccountId,
+                createdAt: createdAt,
+                deactivatedAt: deactivatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> outletId = const Value.absent(),
+                required String displayName,
+                required String mobileNumber,
+                Value<String?> email = const Value.absent(),
+                required String role,
+                required String credentialHash,
+                required String credentialSalt,
+                Value<bool> isActive = const Value.absent(),
+                Value<int> failedLoginAttempts = const Value.absent(),
+                Value<DateTime?> lockedUntil = const Value.absent(),
+                Value<String?> createdByAccountId = const Value.absent(),
+                required DateTime createdAt,
+                Value<DateTime?> deactivatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AccountsCompanion.insert(
+                id: id,
+                outletId: outletId,
+                displayName: displayName,
+                mobileNumber: mobileNumber,
+                email: email,
+                role: role,
+                credentialHash: credentialHash,
+                credentialSalt: credentialSalt,
+                isActive: isActive,
+                failedLoginAttempts: failedLoginAttempts,
+                lockedUntil: lockedUntil,
+                createdByAccountId: createdByAccountId,
+                createdAt: createdAt,
+                deactivatedAt: deactivatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AccountsTable, Account>(table),
+                  $$AccountsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                outletId = false,
+                accountAuditEventsRefs = false,
+                actorAccount = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (accountAuditEventsRefs) db.accountAuditEvents,
+                    if (actorAccount) db.accountAuditEvents,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (outletId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.outletId,
+                            referencedTable: $$AccountsTableReferences
+                                ._outletIdTable(db),
+                            referencedColumn: $$AccountsTableReferences
+                                ._outletIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (accountAuditEventsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Account,
+                          $AccountsTable,
+                          AccountAuditEvent,
+                          $AccountAuditEventsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AccountsTableReferences
+                              ._accountAuditEventsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AccountsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).accountAuditEventsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'account_id',
+                          typedResults: items,
+                        ),
+                      if (actorAccount)
+                        await $_getPrefetchedDataByColumns<
+                          Account,
+                          $AccountsTable,
+                          AccountAuditEvent,
+                          $AccountAuditEventsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AccountsTableReferences
+                              ._actorAccountTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AccountsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).actorAccount,
+                          currentColumn: 'id',
+                          referencedColumn: 'actor_account_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$AccountsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AccountsTable,
+      Account,
+      $$AccountsTableFilterComposer,
+      $$AccountsTableOrderingComposer,
+      $$AccountsTableAnnotationComposer,
+      $$AccountsTableCreateCompanionBuilder,
+      $$AccountsTableUpdateCompanionBuilder,
+      (Account, $$AccountsTableReferences),
+      Account,
+      PrefetchHooks Function({
+        bool outletId,
+        bool accountAuditEventsRefs,
+        bool actorAccount,
+      })
+    >;
+typedef $$AccountAuditEventsTableCreateCompanionBuilder =
+    AccountAuditEventsCompanion Function({
+      required String id,
+      required String accountId,
+      required String actorAccountId,
+      required String eventType,
+      required DateTime occurredAt,
+      Value<String?> details,
+      Value<int> rowid,
+    });
+typedef $$AccountAuditEventsTableUpdateCompanionBuilder =
+    AccountAuditEventsCompanion Function({
+      Value<String> id,
+      Value<String> accountId,
+      Value<String> actorAccountId,
+      Value<String> eventType,
+      Value<DateTime> occurredAt,
+      Value<String?> details,
+      Value<int> rowid,
+    });
+
+final class $$AccountAuditEventsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $AccountAuditEventsTable,
+          AccountAuditEvent
+        > {
+  $$AccountAuditEventsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $AccountsTable _accountIdTable(_$AppDatabase db) =>
+      db.accounts.createAlias('account_audit_events__account_id__accounts__id');
+
+  $$AccountsTableProcessedTableManager get accountId {
+    final $_column = $_itemColumn<String>('account_id')!;
+
+    final manager = $$AccountsTableTableManager(
+      $_db,
+      $_db.accounts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_accountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $AccountsTable _actorAccountIdTable(_$AppDatabase db) => db.accounts
+      .createAlias('account_audit_events__actor_account_id__accounts__id');
+
+  $$AccountsTableProcessedTableManager get actorAccountId {
+    final $_column = $_itemColumn<String>('actor_account_id')!;
+
+    final manager = $$AccountsTableTableManager(
+      $_db,
+      $_db.accounts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_actorAccountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$AccountAuditEventsTableFilterComposer
+    extends Composer<_$AppDatabase, $AccountAuditEventsTable> {
+  $$AccountAuditEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eventType => $composableBuilder(
+    column: $table.eventType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get details => $composableBuilder(
+    column: $table.details,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$AccountsTableFilterComposer get accountId {
+    final $$AccountsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableFilterComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AccountsTableFilterComposer get actorAccountId {
+    final $$AccountsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.actorAccountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableFilterComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AccountAuditEventsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AccountAuditEventsTable> {
+  $$AccountAuditEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get eventType => $composableBuilder(
+    column: $table.eventType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get details => $composableBuilder(
+    column: $table.details,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$AccountsTableOrderingComposer get accountId {
+    final $$AccountsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableOrderingComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AccountsTableOrderingComposer get actorAccountId {
+    final $$AccountsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.actorAccountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableOrderingComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AccountAuditEventsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AccountAuditEventsTable> {
+  $$AccountAuditEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get eventType =>
+      $composableBuilder(column: $table.eventType, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get details =>
+      $composableBuilder(column: $table.details, builder: (column) => column);
+
+  $$AccountsTableAnnotationComposer get accountId {
+    final $$AccountsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AccountsTableAnnotationComposer get actorAccountId {
+    final $$AccountsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.actorAccountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AccountAuditEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AccountAuditEventsTable,
+          AccountAuditEvent,
+          $$AccountAuditEventsTableFilterComposer,
+          $$AccountAuditEventsTableOrderingComposer,
+          $$AccountAuditEventsTableAnnotationComposer,
+          $$AccountAuditEventsTableCreateCompanionBuilder,
+          $$AccountAuditEventsTableUpdateCompanionBuilder,
+          (AccountAuditEvent, $$AccountAuditEventsTableReferences),
+          AccountAuditEvent,
+          PrefetchHooks Function({bool accountId, bool actorAccountId})
+        > {
+  $$AccountAuditEventsTableTableManager(
+    _$AppDatabase db,
+    $AccountAuditEventsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AccountAuditEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AccountAuditEventsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AccountAuditEventsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> accountId = const Value.absent(),
+                Value<String> actorAccountId = const Value.absent(),
+                Value<String> eventType = const Value.absent(),
+                Value<DateTime> occurredAt = const Value.absent(),
+                Value<String?> details = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AccountAuditEventsCompanion(
+                id: id,
+                accountId: accountId,
+                actorAccountId: actorAccountId,
+                eventType: eventType,
+                occurredAt: occurredAt,
+                details: details,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String accountId,
+                required String actorAccountId,
+                required String eventType,
+                required DateTime occurredAt,
+                Value<String?> details = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AccountAuditEventsCompanion.insert(
+                id: id,
+                accountId: accountId,
+                actorAccountId: actorAccountId,
+                eventType: eventType,
+                occurredAt: occurredAt,
+                details: details,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AccountAuditEventsTable, AccountAuditEvent>(
+                    table,
+                  ),
+                  $$AccountAuditEventsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({accountId = false, actorAccountId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (accountId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.accountId,
+                        referencedTable: $$AccountAuditEventsTableReferences
+                            ._accountIdTable(db),
+                        referencedColumn: $$AccountAuditEventsTableReferences
+                            ._accountIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (actorAccountId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.actorAccountId,
+                        referencedTable: $$AccountAuditEventsTableReferences
+                            ._actorAccountIdTable(db),
+                        referencedColumn: $$AccountAuditEventsTableReferences
+                            ._actorAccountIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AccountAuditEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AccountAuditEventsTable,
+      AccountAuditEvent,
+      $$AccountAuditEventsTableFilterComposer,
+      $$AccountAuditEventsTableOrderingComposer,
+      $$AccountAuditEventsTableAnnotationComposer,
+      $$AccountAuditEventsTableCreateCompanionBuilder,
+      $$AccountAuditEventsTableUpdateCompanionBuilder,
+      (AccountAuditEvent, $$AccountAuditEventsTableReferences),
+      AccountAuditEvent,
+      PrefetchHooks Function({bool accountId, bool actorAccountId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7773,4 +10292,8 @@ class $AppDatabaseManager {
       );
   $$NozzleReadingsTableTableManager get nozzleReadings =>
       $$NozzleReadingsTableTableManager(_db, _db.nozzleReadings);
+  $$AccountsTableTableManager get accounts =>
+      $$AccountsTableTableManager(_db, _db.accounts);
+  $$AccountAuditEventsTableTableManager get accountAuditEvents =>
+      $$AccountAuditEventsTableTableManager(_db, _db.accountAuditEvents);
 }

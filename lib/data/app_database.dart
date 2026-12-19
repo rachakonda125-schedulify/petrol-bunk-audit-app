@@ -1,4 +1,3 @@
-
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
@@ -62,15 +61,11 @@ class Nozzles extends Table {
   TextColumn get pumpId => text().references(Pumps, #id)();
   TextColumn get nozzleNumber => text()();
   TextColumn get fuelType => text()();
-  TextColumn get faceId =>
-      text().nullable().references(PumpFaces, #id)();
-  IntColumn get positionNumber =>
-      integer().withDefault(const Constant(1))();
+  TextColumn get faceId => text().nullable().references(PumpFaces, #id)();
+  IntColumn get positionNumber => integer().withDefault(const Constant(1))();
   TextColumn get physicallyVerifiedFuelType => text().nullable()();
-  BoolColumn get isVerified =>
-      boolean().withDefault(const Constant(false))();
-  BoolColumn get isActive =>
-      boolean().withDefault(const Constant(true))();
+  BoolColumn get isVerified => boolean().withDefault(const Constant(false))();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
   DateTimeColumn get createdAt => dateTime()();
 
   @override
@@ -92,8 +87,7 @@ class Shifts extends Table {
   DateTimeColumn get endedAt => dateTime().nullable()();
 
   // OPEN, CLOSED
-  TextColumn get status =>
-      text().withDefault(const Constant('OPEN'))();
+  TextColumn get status => text().withDefault(const Constant('OPEN'))();
 
   DateTimeColumn get createdAt => dateTime()();
 
@@ -118,8 +112,8 @@ class ShiftNozzleAssignments extends Table {
 
   @override
   List<Set<Column>> get uniqueKeys => [
-        {shiftId, nozzleId},
-      ];
+    {shiftId, nozzleId},
+  ];
 }
 
 // --------------------------------------------------
@@ -134,29 +128,22 @@ class ShiftNozzleAssignments extends Table {
 class NozzleReadings extends Table {
   TextColumn get id => text()();
 
-  TextColumn get outletId =>
-      text().references(Outlets, #id)();
+  TextColumn get outletId => text().references(Outlets, #id)();
 
-  TextColumn get nozzleId =>
-      text().references(Nozzles, #id)();
+  TextColumn get nozzleId => text().references(Nozzles, #id)();
 
-  TextColumn get shiftId =>
-      text().nullable().references(Shifts, #id)();
+  TextColumn get shiftId => text().nullable().references(Shifts, #id)();
 
   IntColumn get openingMilliLitres => integer()();
   IntColumn get closingMilliLitres => integer()();
 
-  IntColumn get ordinaryTestingDispensedMilliLitres =>
-      integer()();
+  IntColumn get ordinaryTestingDispensedMilliLitres => integer()();
 
-  IntColumn get ordinaryTestingReturnedMilliLitres =>
-      integer()();
+  IntColumn get ordinaryTestingReturnedMilliLitres => integer()();
 
-  IntColumn get densityTestingDispensedMilliLitres =>
-      integer()();
+  IntColumn get densityTestingDispensedMilliLitres => integer()();
 
-  IntColumn get densityTestingReturnedMilliLitres =>
-      integer()();
+  IntColumn get densityTestingReturnedMilliLitres => integer()();
 
   IntColumn get fuelPricePaisePerLitre => integer()();
   IntColumn get netSalesMilliLitres => integer()();
@@ -169,8 +156,52 @@ class NozzleReadings extends Table {
 
   @override
   List<Set<Column>> get uniqueKeys => [
-        {shiftId, nozzleId},
-      ];
+    {shiftId, nozzleId},
+  ];
+}
+
+// --------------------------------------------------
+// AUTHENTICATED ACCOUNTS
+// Credentials are salted PBKDF2 hashes; plaintext secrets are never stored.
+// --------------------------------------------------
+
+class Accounts extends Table {
+  TextColumn get id => text()();
+  TextColumn get outletId => text().nullable().references(Outlets, #id)();
+  TextColumn get displayName => text()();
+  TextColumn get mobileNumber => text()();
+  TextColumn get email => text().nullable()();
+  TextColumn get role => text()();
+  TextColumn get credentialHash => text()();
+  TextColumn get credentialSalt => text()();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  IntColumn get failedLoginAttempts =>
+      integer().withDefault(const Constant(0))();
+  DateTimeColumn get lockedUntil => dateTime().nullable()();
+  TextColumn get createdByAccountId => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get deactivatedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {mobileNumber},
+  ];
+}
+
+class AccountAuditEvents extends Table {
+  TextColumn get id => text()();
+  TextColumn get accountId => text().references(Accounts, #id)();
+  @ReferenceName('actorAccount')
+  TextColumn get actorAccountId => text().references(Accounts, #id)();
+  TextColumn get eventType => text()();
+  DateTimeColumn get occurredAt => dateTime()();
+  TextColumn get details => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
 }
 
 // --------------------------------------------------
@@ -186,62 +217,45 @@ class NozzleReadings extends Table {
     Shifts,
     ShiftNozzleAssignments,
     NozzleReadings,
+    Accounts,
+    AccountAuditEvents,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
-      : super(
-          executor ??
-              driftDatabase(
-                name: 'schedulify_ultra_pro',
-              ),
-        );
+    : super(executor ?? driftDatabase(name: 'schedulify_ultra_pro'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.createTable(pumpFaces);
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(pumpFaces);
 
-            await m.addColumn(
-              pumps,
-              pumps.installationLabel,
-            );
+        await m.addColumn(pumps, pumps.installationLabel);
 
-            await m.addColumn(
-              nozzles,
-              nozzles.faceId,
-            );
+        await m.addColumn(nozzles, nozzles.faceId);
 
-            await m.addColumn(
-              nozzles,
-              nozzles.positionNumber,
-            );
+        await m.addColumn(nozzles, nozzles.positionNumber);
 
-            await m.addColumn(
-              nozzles,
-              nozzles.physicallyVerifiedFuelType,
-            );
+        await m.addColumn(nozzles, nozzles.physicallyVerifiedFuelType);
 
-            await m.addColumn(
-              nozzles,
-              nozzles.isVerified,
-            );
-          }
+        await m.addColumn(nozzles, nozzles.isVerified);
+      }
 
-          if (from < 3) {
-            await m.createTable(shifts);
-            await m.createTable(shiftNozzleAssignments);
+      if (from < 3) {
+        await m.createTable(shifts);
+        await m.createTable(shiftNozzleAssignments);
 
-            await m.addColumn(
-              nozzleReadings,
-              nozzleReadings.shiftId,
-            );
-          }
-        },
-      );
+        await m.addColumn(nozzleReadings, nozzleReadings.shiftId);
+      }
+
+      if (from < 4) {
+        await m.createTable(accounts);
+        await m.createTable(accountAuditEvents);
+      }
+    },
+  );
 }
-

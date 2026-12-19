@@ -1,14 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/app_database.dart';
+import '../data/authentication_repository.dart';
 import '../data/database_provider.dart';
 import '../data/outlet_repository.dart';
 import '../data/shift_repository.dart';
+import '../widgets/authenticated_session_guard.dart';
 
 class ShiftManagementScreen extends StatefulWidget {
   final String outletId;
+  final AuthenticatedSession? session;
 
-  const ShiftManagementScreen({super.key, required this.outletId});
+  const ShiftManagementScreen({
+    super.key,
+    required this.outletId,
+    this.session,
+  });
 
   @override
   State<ShiftManagementScreen> createState() => _ShiftManagementScreenState();
@@ -35,6 +42,11 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
       widget.outletId,
     );
     _openShiftsFuture = _shiftRepository.getOpenShifts(widget.outletId);
+    if (widget.session != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        AuthenticatedSessionGuard.ensureActive(context, widget.session);
+      });
+    }
   }
 
   @override
@@ -50,6 +62,12 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
   }
 
   Future<void> _createShift(List<Nozzle> availableNozzles) async {
+    if (!await AuthenticatedSessionGuard.ensureActive(
+      context,
+      widget.session,
+    )) {
+      return;
+    }
     final employeeName = _employeeNameController.text.trim();
 
     if (employeeName.isEmpty) {
@@ -125,6 +143,12 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
     );
 
     if (shouldClose != true || !mounted) return;
+    if (!await AuthenticatedSessionGuard.ensureActive(
+      context,
+      widget.session,
+    )) {
+      return;
+    }
 
     setState(() {
       _closingShiftId = shift.id;

@@ -2,19 +2,23 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/app_database.dart';
 import '../data/database_provider.dart';
+import '../data/authentication_repository.dart';
 import '../data/nozzle_reading_repository.dart';
 import '../data/shift_repository.dart';
+import '../widgets/authenticated_session_guard.dart';
 
 class NozzleReadingScreen extends StatefulWidget {
   final String? outletId;
   final int msNozzleCount;
   final int hsdNozzleCount;
+  final AuthenticatedSession? session;
 
   const NozzleReadingScreen({
     super.key,
     this.outletId,
     required this.msNozzleCount,
     required this.hsdNozzleCount,
+    this.session,
   });
 
   @override
@@ -39,6 +43,11 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
     _repository = NozzleReadingRepository(appDatabase);
     _shiftRepository = ShiftRepository(appDatabase);
     _shiftsFuture = _loadShifts();
+    if (widget.session != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        AuthenticatedSessionGuard.ensureActive(context, widget.session);
+      });
+    }
   }
 
   Future<List<Shift>> _loadShifts() {
@@ -51,6 +60,12 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
 
   Future<void> _selectShift(Shift? shift) async {
     if (shift == null) return;
+    if (!await AuthenticatedSessionGuard.ensureActive(
+      context,
+      widget.session,
+    )) {
+      return;
+    }
 
     setState(() {
       _selectedShift = shift;
@@ -140,6 +155,12 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
   }
 
   Future<void> _saveReadings() async {
+    if (!await AuthenticatedSessionGuard.ensureActive(
+      context,
+      widget.session,
+    )) {
+      return;
+    }
     final shift = _selectedShift;
     if (shift == null) {
       _showMessage('Select an open employee shift first.');
@@ -160,6 +181,13 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
 
     try {
       for (final nozzle in pending) {
+        if (!mounted) return;
+        if (!await AuthenticatedSessionGuard.ensureActive(
+          context,
+          widget.session,
+        )) {
+          return;
+        }
         final fields = _fields[nozzle.id]!;
         final opening = _toMilliLitres(fields.opening.text, 'opening reading');
         final closing = _toMilliLitres(fields.closing.text, 'closing reading');

@@ -1,5 +1,8 @@
-
 import 'package:material_ui/material_ui.dart';
+
+import '../data/database_provider.dart';
+import 'authenticated_dashboard_screen.dart';
+import 'manager_login_screen.dart';
 import 'owner_registration_screen.dart';
 
 class OwnerLoginScreen extends StatefulWidget {
@@ -15,6 +18,7 @@ class _OwnerLoginScreenState extends State<OwnerLoginScreen> {
   final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
+  bool _isLoggingIn = false;
 
   @override
   void dispose() {
@@ -24,25 +28,40 @@ class _OwnerLoginScreenState extends State<OwnerLoginScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _login() {
-    if (_formKey.currentState!.validate()) {
-      _showMessage(
-        'Login authentication will be connected later.',
+  Future<void> _login() async {
+    if (_isLoggingIn || !_formKey.currentState!.validate()) return;
+    setState(() => _isLoggingIn = true);
+    try {
+      final session = await authenticationRepository.signInOwner(
+        mobileNumber: _mobileController.text,
+        password: _passwordController.text,
       );
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => AuthenticatedDashboardScreen(session: session),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        _showMessage(
+          'Unable to sign in. Check your credentials or try again later.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoggingIn = false);
     }
   }
 
   void _openRegistration() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const OwnerRegistrationScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const OwnerRegistrationScreen()),
     );
   }
 
@@ -118,10 +137,7 @@ class _OwnerLoginScreenState extends State<OwnerLoginScreen> {
 
                     const Text(
                       'Sign in to manage your petrol bunk.',
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: Colors.blueGrey,
-                      ),
+                      style: TextStyle(fontSize: 15, color: Colors.blueGrey),
                     ),
 
                     const SizedBox(height: 28),
@@ -217,7 +233,7 @@ class _OwnerLoginScreenState extends State<OwnerLoginScreen> {
                     SizedBox(
                       height: 54,
                       child: ElevatedButton(
-                        onPressed: _login,
+                        onPressed: _isLoggingIn ? null : _login,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF1746A2),
                           foregroundColor: Colors.white,
@@ -225,8 +241,8 @@ class _OwnerLoginScreenState extends State<OwnerLoginScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text(
-                          'LOGIN',
+                        child: Text(
+                          _isLoggingIn ? 'SIGNING IN…' : 'LOGIN',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -247,16 +263,22 @@ class _OwnerLoginScreenState extends State<OwnerLoginScreen> {
                         ),
                       ],
                     ),
+                    TextButton(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ManagerLoginScreen(),
+                        ),
+                      ),
+                      child: const Text('Manager sign in'),
+                    ),
 
                     const SizedBox(height: 30),
 
                     const Text(
                       'Secure access for petrol bunk owners',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.blueGrey,
-                      ),
+                      style: TextStyle(fontSize: 12, color: Colors.blueGrey),
                     ),
                   ],
                 ),

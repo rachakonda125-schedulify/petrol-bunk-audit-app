@@ -1,17 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/app_database.dart';
+import '../data/authentication_repository.dart';
 import '../data/outlet_repository.dart';
 import 'owner_dashboard_screen.dart';
 
 class DispenserConfigurationScreen extends StatelessWidget {
   final String outletId;
   final OutletRepository repository;
+  final AuthenticatedSession? session;
 
   const DispenserConfigurationScreen({
     super.key,
     required this.outletId,
     required this.repository,
+    this.session,
   });
 
   Future<void> _continueToDashboard(BuildContext context) async {
@@ -55,6 +58,7 @@ class DispenserConfigurationScreen extends StatelessWidget {
             numberOfPumps: pumps.length,
             msNozzleCount: msCount,
             hsdNozzleCount: hsdCount,
+            session: session,
           ),
         ),
       );
@@ -62,9 +66,7 @@ class DispenserConfigurationScreen extends StatelessWidget {
       if (!context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Could not continue to dashboard: $e'),
-        ),
+        SnackBar(content: Text('Could not continue to dashboard: $e')),
       );
     }
   }
@@ -135,8 +137,7 @@ class _PumpConfigurationCard extends StatefulWidget {
   });
 
   @override
-  State<_PumpConfigurationCard> createState() =>
-      _PumpConfigurationCardState();
+  State<_PumpConfigurationCard> createState() => _PumpConfigurationCardState();
 }
 
 class _PumpConfigurationCardState extends State<_PumpConfigurationCard> {
@@ -377,8 +378,7 @@ class _FaceConfigurationCard extends StatefulWidget {
   });
 
   @override
-  State<_FaceConfigurationCard> createState() =>
-      _FaceConfigurationCardState();
+  State<_FaceConfigurationCard> createState() => _FaceConfigurationCardState();
 }
 
 class _FaceConfigurationCardState extends State<_FaceConfigurationCard> {

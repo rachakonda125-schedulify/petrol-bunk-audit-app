@@ -1,7 +1,9 @@
-
 import 'package:material_ui/material_ui.dart';
+
+import '../data/registration_credential_draft.dart';
 import 'outlet_registration_screen.dart';
-class OwnerPasswordCreationScreen extends StatefulWidget { 
+
+class OwnerPasswordCreationScreen extends StatefulWidget {
   final String ownerName;
   final String mobileNumber;
   final String email;
@@ -57,19 +59,26 @@ class _OwnerPasswordCreationScreenState
   }
 
   void _createPassword() {
-  if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) return;
 
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => OutletRegistrationScreen(
-        ownerName: widget.ownerName,
-        mobileNumber: widget.mobileNumber,
-        email: widget.email,
+    RegistrationCredentialDraft.instance.set(
+      ownerName: widget.ownerName,
+      mobileNumber: widget.mobileNumber,
+      email: widget.email,
+      password: _passwordController.text,
+    );
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => OutletRegistrationScreen(
+          ownerName: widget.ownerName,
+          mobileNumber: widget.mobileNumber,
+          email: widget.email,
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -112,24 +121,17 @@ class _OwnerPasswordCreationScreenState
                     const Text(
                       'Create a strong password to secure your owner account.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.blueGrey,
-                        height: 1.5,
-                      ),
+                      style: TextStyle(color: Colors.blueGrey, height: 1.5),
                     ),
                     const SizedBox(height: 28),
                     Text(
                       'Owner: ${widget.ownerName}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'Email: ${widget.email}',
-                      style: const TextStyle(
-                        color: Colors.blueGrey,
-                      ),
+                      style: const TextStyle(color: Colors.blueGrey),
                     ),
                     const SizedBox(height: 28),
                     const Text(
@@ -183,8 +185,7 @@ class _OwnerPasswordCreationScreenState
                           ),
                           onPressed: () {
                             setState(() {
-                              _hideConfirmPassword =
-                                  !_hideConfirmPassword;
+                              _hideConfirmPassword = !_hideConfirmPassword;
                             });
                           },
                         ),
