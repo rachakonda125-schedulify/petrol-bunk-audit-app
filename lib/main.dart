@@ -1,11 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-
 import 'screens/owner_login_screen.dart';
 import 'screens/nozzle_reading_screen.dart';
 
 // One shared database for the entire application.
-
 
 void main() {
   runApp(const MyApp());

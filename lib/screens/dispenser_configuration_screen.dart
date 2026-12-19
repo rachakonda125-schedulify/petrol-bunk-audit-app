@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/app_database.dart';
 import '../data/outlet_repository.dart';
+import 'owner_dashboard_screen.dart';
 
 class DispenserConfigurationScreen extends StatelessWidget {
   final String outletId;
@@ -12,6 +13,61 @@ class DispenserConfigurationScreen extends StatelessWidget {
     required this.outletId,
     required this.repository,
   });
+
+  Future<void> _continueToDashboard(BuildContext context) async {
+    try {
+      final outlet = await repository.getOutlet(outletId);
+
+      if (outlet == null) {
+        throw StateError('Outlet details could not be found.');
+      }
+
+      final pumps = await repository.getPumps(outletId);
+
+      int msCount = 0;
+      int hsdCount = 0;
+
+      for (final pump in pumps) {
+        final faces = await repository.getPumpFaces(pump.id);
+
+        for (final face in faces) {
+          final nozzles = await repository.getNozzlesForFace(face.id);
+
+          for (final nozzle in nozzles) {
+            if (nozzle.fuelType == 'MS') {
+              msCount++;
+            } else if (nozzle.fuelType == 'HSD') {
+              hsdCount++;
+            }
+          }
+        }
+      }
+
+      if (!context.mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => OwnerDashboardScreen(
+            outletId: outletId,
+            ownerName: outlet.ownerName,
+            outletName: outlet.name,
+            numberOfPumps: pumps.length,
+            msNozzleCount: msCount,
+            hsdNozzleCount: hsdCount,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not continue to dashboard: $e'),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +107,15 @@ class DispenserConfigurationScreen extends StatelessWidget {
                   repository: repository,
                 ),
               ),
+              const SizedBox(height: 12),
+              ElevatedButton.icon(
+                onPressed: () => _continueToDashboard(context),
+                icon: const Icon(Icons.dashboard),
+                label: const Text('SAVE CONFIGURATION & CONTINUE'),
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
+              ),
             ],
           );
         },
@@ -70,7 +135,8 @@ class _PumpConfigurationCard extends StatefulWidget {
   });
 
   @override
-  State<_PumpConfigurationCard> createState() => _PumpConfigurationCardState();
+  State<_PumpConfigurationCard> createState() =>
+      _PumpConfigurationCardState();
 }
 
 class _PumpConfigurationCardState extends State<_PumpConfigurationCard> {
@@ -311,7 +377,8 @@ class _FaceConfigurationCard extends StatefulWidget {
   });
 
   @override
-  State<_FaceConfigurationCard> createState() => _FaceConfigurationCardState();
+  State<_FaceConfigurationCard> createState() =>
+      _FaceConfigurationCardState();
 }
 
 class _FaceConfigurationCardState extends State<_FaceConfigurationCard> {

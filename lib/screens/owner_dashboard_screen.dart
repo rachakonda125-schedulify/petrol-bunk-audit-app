@@ -1,8 +1,9 @@
-
 import 'package:material_ui/material_ui.dart';
+
 import 'nozzle_reading_screen.dart';
 
 class OwnerDashboardScreen extends StatelessWidget {
+  final String? outletId;
   final String ownerName;
   final String outletName;
   final int numberOfPumps;
@@ -11,6 +12,7 @@ class OwnerDashboardScreen extends StatelessWidget {
 
   const OwnerDashboardScreen({
     super.key,
+    this.outletId,
     required this.ownerName,
     required this.outletName,
     required this.numberOfPumps,
@@ -53,7 +55,6 @@ class OwnerDashboardScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 25),
-
               const Text(
                 'Business Overview',
                 style: TextStyle(
@@ -62,16 +63,13 @@ class OwnerDashboardScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 15),
-
               _buildSummaryCard(
                 title: 'Total Fuel Sales',
                 value: '0 L',
                 subtitle: '₹0.00',
                 icon: Icons.local_gas_station,
               ),
-
               const SizedBox(height: 18),
-
               const Text(
                 'Fuel-wise Performance',
                 style: TextStyle(
@@ -80,7 +78,6 @@ class OwnerDashboardScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 15),
-
               Row(
                 children: [
                   Expanded(
@@ -88,6 +85,7 @@ class OwnerDashboardScreen extends StatelessWidget {
                       title: 'Petrol (MS)',
                       litres: '0 L',
                       amount: '₹0.00',
+                      rate: '—',
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -96,13 +94,12 @@ class OwnerDashboardScreen extends StatelessWidget {
                       title: 'Diesel (HSD)',
                       litres: '0 L',
                       amount: '₹0.00',
+                      rate: '—',
                     ),
                   ),
                 ],
               ),
-
               const SizedBox(height: 25),
-
               const Text(
                 'Available Stock',
                 style: TextStyle(
@@ -111,7 +108,6 @@ class OwnerDashboardScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 15),
-
               _buildStockCard(
                 title: 'Petrol Stock (MS)',
                 stock: 'Not entered',
@@ -121,9 +117,7 @@ class OwnerDashboardScreen extends StatelessWidget {
                 title: 'Diesel Stock (HSD)',
                 stock: 'Not entered',
               ),
-
               const SizedBox(height: 25),
-
               const Text(
                 'Outlet Configuration',
                 style: TextStyle(
@@ -132,7 +126,6 @@ class OwnerDashboardScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 15),
-
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -162,9 +155,7 @@ class OwnerDashboardScreen extends StatelessWidget {
                   ),
                 ),
               ),
-
               const SizedBox(height: 25),
-
               const Text(
                 'Operations',
                 style: TextStyle(
@@ -173,7 +164,6 @@ class OwnerDashboardScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 15),
-
               _buildOperationTile(
                 icon: Icons.speed,
                 title: 'Nozzle Readings',
@@ -183,6 +173,7 @@ class OwnerDashboardScreen extends StatelessWidget {
                     context,
                     MaterialPageRoute(
                       builder: (context) => NozzleReadingScreen(
+                        outletId: outletId,
                         msNozzleCount: msNozzleCount,
                         hsdNozzleCount: hsdNozzleCount,
                       ),
@@ -190,7 +181,6 @@ class OwnerDashboardScreen extends StatelessWidget {
                   );
                 },
               ),
-
               _buildOperationTile(
                 icon: Icons.swap_horiz,
                 title: 'Duty Handover',
@@ -251,13 +241,20 @@ class OwnerDashboardScreen extends StatelessWidget {
         padding: const EdgeInsets.all(18),
         child: Row(
           children: [
-            Icon(icon, size: 40, color: const Color(0xFF1746A2)),
+            Icon(
+              icon,
+              size: 40,
+              color: const Color(0xFF1746A2),
+            ),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(color: Colors.blueGrey)),
+                  Text(
+                    title,
+                    style: const TextStyle(color: Colors.blueGrey),
+                  ),
                   const SizedBox(height: 7),
                   Text(
                     value,
@@ -280,6 +277,7 @@ class OwnerDashboardScreen extends StatelessWidget {
     required String title,
     required String litres,
     required String amount,
+    required String rate,
   }) {
     return Card(
       elevation: 2,
@@ -294,7 +292,10 @@ class OwnerDashboardScreen extends StatelessWidget {
               color: Color(0xFF1746A2),
             ),
             const SizedBox(height: 12),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 10),
             Text(
               litres,
@@ -303,7 +304,18 @@ class OwnerDashboardScreen extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            Text(amount, style: const TextStyle(color: Colors.blueGrey)),
+            Text(
+              amount,
+              style: const TextStyle(color: Colors.blueGrey),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Rate: ₹$rate/L',
+              style: const TextStyle(
+                color: Colors.blueGrey,
+                fontSize: 12,
+              ),
+            ),
           ],
         ),
       ),
@@ -343,10 +355,16 @@ class OwnerDashboardScreen extends StatelessWidget {
       elevation: 1,
       child: ListTile(
         onTap: onTap,
-        leading: Icon(icon, color: const Color(0xFF1746A2)),
+        leading: Icon(
+          icon,
+          color: const Color(0xFF1746A2),
+        ),
         title: Text(title),
         subtitle: Text(subtitle),
-        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+        trailing: const Icon(
+          Icons.arrow_forward_ios,
+          size: 16,
+        ),
       ),
     );
   }
