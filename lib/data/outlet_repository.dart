@@ -7,10 +7,6 @@ class OutletRepository {
 
   OutletRepository(this.database);
 
-  // --------------------------------------------------
-  // SAVE OUTLET AND CREATE ITS DISPENSER MACHINES
-  // --------------------------------------------------
-
   Future<void> saveOutlet({
     required String id,
     required String ownerName,
@@ -59,17 +55,11 @@ class OutletRepository {
     });
   }
 
-  // --------------------------------------------------
-  // ADD A PHYSICAL INSTALLATION LABEL TO A MACHINE
-  // Example: Front Machine, Back Machine, Left Machine
-  // --------------------------------------------------
-
   Future<void> setPumpInstallationLabel({
     required String pumpId,
     required String label,
   }) async {
     final cleanLabel = label.trim();
-
     if (cleanLabel.isEmpty) {
       throw ArgumentError('Enter a machine installation label.');
     }
@@ -78,18 +68,29 @@ class OutletRepository {
       database.pumps,
     )..where((p) => p.id.equals(pumpId))).getSingleOrNull();
 
-    if (pump == null) {
-      throw StateError('Dispenser machine not found.');
-    }
+    if (pump == null) throw StateError('Machine not found.');
 
     await (database.update(database.pumps)..where((p) => p.id.equals(pumpId)))
         .write(PumpsCompanion(installationLabel: Value(cleanLabel)));
   }
 
-  // --------------------------------------------------
-  // ADD A FACE TO A DISPENSER MACHINE
-  // Examples: Front, Back, Left, Right, Side A, Side B
-  // --------------------------------------------------
+  Future<void> deletePumpIfEmpty(String pumpId) async {
+    final faces = await getPumpFaces(pumpId);
+    final nozzles = await (database.select(
+      database.nozzles,
+    )..where((n) => n.pumpId.equals(pumpId))).get();
+
+    if (faces.isNotEmpty || nozzles.isNotEmpty) {
+      throw StateError(
+        'This machine has faces or nozzle records. Remove or archive '
+        'its configuration first. Historical records are protected.',
+      );
+    }
+
+    await (database.delete(
+      database.pumps,
+    )..where((p) => p.id.equals(pumpId))).go();
+  }
 
   Future<void> addPumpFace({
     required String id,
@@ -98,22 +99,14 @@ class OutletRepository {
     required int faceOrder,
   }) async {
     final cleanName = faceName.trim();
-
-    if (cleanName.isEmpty) {
-      throw ArgumentError('Enter a face name.');
-    }
-
-    if (faceOrder < 1) {
-      throw ArgumentError('Face order must be at least 1.');
-    }
+    if (cleanName.isEmpty) throw ArgumentError('Enter a face name.');
+    if (faceOrder < 1) throw ArgumentError('Invalid face order.');
 
     final pump = await (database.select(
       database.pumps,
     )..where((p) => p.id.equals(pumpId))).getSingleOrNull();
 
-    if (pump == null) {
-      throw StateError('Dispenser machine not found.');
-    }
+    if (pump == null) throw StateError('Machine not found.');
 
     await database
         .into(database.pumpFaces)
@@ -127,10 +120,40 @@ class OutletRepository {
         );
   }
 
-  // --------------------------------------------------
-  // ADD AN INDIVIDUAL NOZZLE
-  // Official fuel type must be MS or HSD.
-  // --------------------------------------------------
+  Future<void> updatePumpFace({
+    required String faceId,
+    required String faceName,
+  }) async {
+    final cleanName = faceName.trim();
+    if (cleanName.isEmpty) throw ArgumentError('Enter a face name.');
+
+    final face = await (database.select(
+      database.pumpFaces,
+    )..where((f) => f.id.equals(faceId))).getSingleOrNull();
+
+    if (face == null) throw StateError('Machine face not found.');
+
+    await (database.update(database.pumpFaces)
+          ..where((f) => f.id.equals(faceId)))
+        .write(PumpFacesCompanion(faceName: Value(cleanName)));
+  }
+
+  Future<void> deletePumpFaceIfEmpty(String faceId) async {
+    final nozzles = await (database.select(
+      database.nozzles,
+    )..where((n) => n.faceId.equals(faceId))).get();
+
+    if (nozzles.isNotEmpty) {
+      throw StateError(
+        'This face contains nozzle records. Move or archive the '
+        'nozzles before deleting this face.',
+      );
+    }
+
+    await (database.delete(
+      database.pumpFaces,
+    )..where((f) => f.id.equals(faceId))).go();
+  }
 
   Future<void> addNozzle({
     required String id,
@@ -141,14 +164,15 @@ class OutletRepository {
     required int positionNumber,
     required String fuelType,
   }) async {
-    final officialFuelType = fuelType.trim().toUpperCase();
-
-    if (officialFuelType != 'MS' && officialFuelType != 'HSD') {
+    final fuel = fuelType.trim().toUpperCase();
+    if (fuel != 'MS' && fuel != 'HSD') {
       throw ArgumentError('Fuel type must be MS or HSD.');
     }
-
     if (positionNumber < 1) {
       throw ArgumentError('Nozzle position must be at least 1.');
+    }
+    if (nozzleNumber.trim().isEmpty) {
+      throw ArgumentError('Enter nozzle identification.');
     }
 
     final pump =
@@ -169,45 +193,137 @@ class OutletRepository {
       throw StateError('Selected face does not belong to this machine.');
     }
 
-    
-final existingPosition =
-    await (database.select(database.nozzles)
-          ..where((n) =>
-              n.faceId.equals(faceId) &
-              n.positionNumber.equals(positionNumber)))
-        .getSingleOrNull();
+    final existing =
+        await (database.select(database.nozzles)..where(
+              (n) =>
+                  n.faceId.equals(faceId) &
+                  n.positionNumber.equals(positionNumber) &
+                  n.isActive.equals(true),
+            ))
+            .getSingleOrNull();
 
-if (existingPosition != null) {
-  throw StateError('This nozzle position is already occupied.');
-}
+    if (existing != null) {
+      throw StateError('This nozzle position is already occupied.');
+    }
 
-await database.into(database.nozzles).insert(
-  NozzlesCompanion.insert(
-    id: id,
-    outletId: outletId,
-    pumpId: pumpId,
-    faceId: Value(faceId),
-    nozzleNumber: nozzleNumber,
-    positionNumber: Value(positionNumber),
-    fuelType: officialFuelType,
-    createdAt: DateTime.now(),
-  ),
-);
-}
+    await database
+        .into(database.nozzles)
+        .insert(
+          NozzlesCompanion.insert(
+            id: id,
+            outletId: outletId,
+            pumpId: pumpId,
+            faceId: Value(faceId),
+            nozzleNumber: nozzleNumber.trim(),
+            positionNumber: Value(positionNumber),
+            fuelType: fuel,
+            createdAt: DateTime.now(),
+          ),
+        );
+  }
 
+  Future<bool> hasNozzleReadings(String nozzleId) async {
+    final reading = await (database.select(
+      database.nozzleReadings,
+    )..where((r) => r.nozzleId.equals(nozzleId))).getSingleOrNull();
+    return reading != null;
+  }
 
-  // --------------------------------------------------
-  // VERIFY PHYSICAL FUEL TYPE
-  // Activation is allowed only when both types match.
-  // --------------------------------------------------
+  Future<void> updateNozzle({
+    required String nozzleId,
+    required String nozzleNumber,
+    required int positionNumber,
+    required String fuelType,
+    required String physicallyCheckedFuelType,
+  }) async {
+    final name = nozzleNumber.trim();
+    final fuel = fuelType.trim().toUpperCase();
+    final checked = physicallyCheckedFuelType.trim().toUpperCase();
+
+    if (name.isEmpty) throw ArgumentError('Enter nozzle identification.');
+    if (positionNumber < 1) throw ArgumentError('Invalid position number.');
+    if (fuel != 'MS' && fuel != 'HSD') {
+      throw ArgumentError('Fuel type must be MS or HSD.');
+    }
+    if (checked != fuel) {
+      throw StateError('Official and physically checked fuel types differ.');
+    }
+
+    final nozzle = await (database.select(
+      database.nozzles,
+    )..where((n) => n.id.equals(nozzleId))).getSingleOrNull();
+
+    if (nozzle == null) throw StateError('Nozzle not found.');
+
+    if (await hasNozzleReadings(nozzleId)) {
+      throw StateError(
+        'This nozzle already has saved readings. Its identity and '
+        'configuration cannot be edited because historical records '
+        'must remain unchanged.',
+      );
+    }
+
+    final currentFaceId = nozzle.faceId;
+
+    if (currentFaceId == null) {
+      throw StateError(
+        'This nozzle is not assigned to a machine face. '
+        'Assign it to a face before editing.',
+      );
+    }
+
+    final duplicate =
+        await (database.select(database.nozzles)..where(
+              (n) =>
+                  n.faceId.equals(currentFaceId) &
+                  n.positionNumber.equals(positionNumber) &
+                  n.isActive.equals(true) &
+                  n.id.equals(nozzleId).not(),
+            ))
+            .getSingleOrNull();
+    if (duplicate != null) {
+      throw StateError('That position is already occupied.');
+    }
+
+    await (database.update(
+      database.nozzles,
+    )..where((n) => n.id.equals(nozzleId))).write(
+      NozzlesCompanion(
+        nozzleNumber: Value(name),
+        positionNumber: Value(positionNumber),
+        fuelType: Value(fuel),
+        physicallyVerifiedFuelType: Value(checked),
+        isVerified: const Value(true),
+      ),
+    );
+  }
+
+  Future<void> deleteOrArchiveNozzle(String nozzleId) async {
+    final nozzle = await (database.select(
+      database.nozzles,
+    )..where((n) => n.id.equals(nozzleId))).getSingleOrNull();
+
+    if (nozzle == null) throw StateError('Nozzle not found.');
+
+    final used = await hasNozzleReadings(nozzleId);
+
+    if (used) {
+      await (database.update(database.nozzles)
+            ..where((n) => n.id.equals(nozzleId)))
+          .write(const NozzlesCompanion(isActive: Value(false)));
+    } else {
+      await (database.delete(
+        database.nozzles,
+      )..where((n) => n.id.equals(nozzleId))).go();
+    }
+  }
 
   Future<void> verifyNozzleFuelType({
     required String nozzleId,
     required String physicallyCheckedFuelType,
   }) async {
-    final checkedFuelType = physicallyCheckedFuelType.trim().toUpperCase();
-
-    if (checkedFuelType != 'MS' && checkedFuelType != 'HSD') {
+    final checked = physicallyCheckedFuelType.trim().toUpperCase();
+    if (checked != 'MS' && checked != 'HSD') {
       throw ArgumentError('Verified fuel type must be MS or HSD.');
     }
 
@@ -215,15 +331,12 @@ await database.into(database.nozzles).insert(
       database.nozzles,
     )..where((n) => n.id.equals(nozzleId))).getSingleOrNull();
 
-    if (nozzle == null) {
-      throw StateError('Nozzle not found.');
-    }
+    if (nozzle == null) throw StateError('Nozzle not found.');
 
-    if (nozzle.fuelType != checkedFuelType) {
+    if (nozzle.fuelType != checked) {
       throw StateError(
-        'FUEL TYPE MISMATCH: Official record says '
-        '${nozzle.fuelType}, but physical check says '
-        '$checkedFuelType. Correct and verify the mapping first.',
+        'FUEL TYPE MISMATCH: Official record says ${nozzle.fuelType}, '
+        'but physical check says $checked.',
       );
     }
 
@@ -231,60 +344,34 @@ await database.into(database.nozzles).insert(
       database.nozzles,
     )..where((n) => n.id.equals(nozzleId))).write(
       NozzlesCompanion(
-        physicallyVerifiedFuelType: Value(checkedFuelType),
+        physicallyVerifiedFuelType: Value(checked),
         isVerified: const Value(true),
       ),
     );
   }
 
-  // --------------------------------------------------
-  // GET ONE OUTLET
-  // --------------------------------------------------
+  Future<Outlet?> getOutlet(String outletId) => (database.select(
+    database.outlets,
+  )..where((o) => o.id.equals(outletId))).getSingleOrNull();
 
-  Future<Outlet?> getOutlet(String outletId) {
-    return (database.select(
-      database.outlets,
-    )..where((outlet) => outlet.id.equals(outletId))).getSingleOrNull();
-  }
+  Future<List<Outlet>> getAllOutlets() =>
+      database.select(database.outlets).get();
 
-  // --------------------------------------------------
-  // GET ALL OUTLETS
-  // --------------------------------------------------
+  Future<List<Pump>> getPumps(String outletId) =>
+      (database.select(database.pumps)
+            ..where((p) => p.outletId.equals(outletId))
+            ..orderBy([(p) => OrderingTerm.asc(p.pumpNumber)]))
+          .get();
 
-  Future<List<Outlet>> getAllOutlets() {
-    return database.select(database.outlets).get();
-  }
+  Future<List<PumpFace>> getPumpFaces(String pumpId) =>
+      (database.select(database.pumpFaces)
+            ..where((f) => f.pumpId.equals(pumpId))
+            ..orderBy([(f) => OrderingTerm.asc(f.faceOrder)]))
+          .get();
 
-  // --------------------------------------------------
-  // GET MACHINES BELONGING TO AN OUTLET
-  // --------------------------------------------------
-
-  Future<List<Pump>> getPumps(String outletId) {
-    return (database.select(database.pumps)
-          ..where((pump) => pump.outletId.equals(outletId))
-          ..orderBy([(pump) => OrderingTerm.asc(pump.pumpNumber)]))
-        .get();
-  }
-
-  // --------------------------------------------------
-  // GET FACES BELONGING TO A MACHINE
-  // --------------------------------------------------
-
-  Future<List<PumpFace>> getPumpFaces(String pumpId) {
-    return (database.select(database.pumpFaces)
-          ..where((face) => face.pumpId.equals(pumpId))
-          ..orderBy([(face) => OrderingTerm.asc(face.faceOrder)]))
-        .get();
-  }
-
-  // --------------------------------------------------
-  // GET NOZZLES BELONGING TO A FACE
-  // --------------------------------------------------
-
-  Future<List<Nozzle>> getNozzlesForFace(String faceId) {
-    return (database.select(database.nozzles)
-          ..where((nozzle) => nozzle.faceId.equals(faceId))
-          ..orderBy([(nozzle) => OrderingTerm.asc(nozzle.positionNumber)]))
-        .get();
-  }
+  Future<List<Nozzle>> getNozzlesForFace(String faceId) =>
+      (database.select(database.nozzles)
+            ..where((n) => n.faceId.equals(faceId) & n.isActive.equals(true))
+            ..orderBy([(n) => OrderingTerm.asc(n.positionNumber)]))
+          .get();
 }
