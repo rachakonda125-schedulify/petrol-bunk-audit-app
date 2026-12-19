@@ -11,6 +11,72 @@ void main() {
 
   final startedAt = DateTime(2026, 12, 19, 6);
 
+  Future<void> insertNozzle({
+    required String id,
+    required String outletId,
+    required String pumpId,
+    bool active = true,
+    bool verified = true,
+    String fuelType = 'MS',
+    String? physicalFuelType = 'MS',
+  }) async {
+    await database
+        .into(database.nozzles)
+        .insert(
+          NozzlesCompanion.insert(
+            id: id,
+            outletId: outletId,
+            pumpId: pumpId,
+            nozzleNumber: id,
+            fuelType: fuelType,
+            physicallyVerifiedFuelType: Value(physicalFuelType),
+            isVerified: Value(verified),
+            isActive: Value(active),
+            createdAt: startedAt,
+          ),
+        );
+  }
+
+  Future<void> createShift({
+    String shiftId = 'shift-01',
+    String employeeName = 'Employee One',
+    String outletId = 'outlet-01',
+  }) async {
+    await repository.createShift(
+      id: shiftId,
+      outletId: outletId,
+      employeeName: employeeName,
+      startedAt: startedAt,
+    );
+  }
+
+  Future<void> createAssignedShift({String shiftId = 'shift-01'}) async {
+    await createShift(shiftId: shiftId);
+
+    await repository.assignNozzles(shiftId: shiftId, nozzleIds: ['nozzle-01']);
+  }
+
+  Future<void> saveReading({
+    required String readingId,
+    required String shiftId,
+    required String nozzleId,
+    required int opening,
+    required int closing,
+  }) async {
+    await repository.saveNozzleReading(
+      id: readingId,
+      shiftId: shiftId,
+      nozzleId: nozzleId,
+      openingMilliLitres: opening,
+      closingMilliLitres: closing,
+      ordinaryTestingDispensedMilliLitres: 0,
+      ordinaryTestingReturnedMilliLitres: 0,
+      densityTestingDispensedMilliLitres: 0,
+      densityTestingReturnedMilliLitres: 0,
+      fuelPricePaisePerLitre: 10550,
+    );
+  }
+
   setUp(() async {
     database = AppDatabase(NativeDatabase.memory());
     repository = ShiftRepository(database);
@@ -42,36 +108,16 @@ void main() {
           ),
         );
 
-    await database
-        .into(database.nozzles)
-        .insert(
-          NozzlesCompanion.insert(
-            id: 'nozzle-01',
-            outletId: 'outlet-01',
-            pumpId: 'pump-01',
-            nozzleNumber: '01',
-            fuelType: 'MS',
-            physicallyVerifiedFuelType: const Value('MS'),
-            isVerified: const Value(true),
-            createdAt: startedAt,
-          ),
-        );
+    await insertNozzle(
+      id: 'nozzle-01',
+      outletId: 'outlet-01',
+      pumpId: 'pump-01',
+    );
   });
 
   tearDown(() async {
     await database.close();
   });
-
-  Future<void> createAssignedShift({String shiftId = 'shift-01'}) async {
-    await repository.createShift(
-      id: shiftId,
-      outletId: 'outlet-01',
-      employeeName: 'Employee One',
-      startedAt: startedAt,
-    );
-
-    await repository.assignNozzles(shiftId: shiftId, nozzleIds: ['nozzle-01']);
-  }
 
   group('Shift repository', () {
     test('creates a shift with correct employee and outlet', () async {
@@ -153,17 +199,12 @@ void main() {
     test('rejects incorrect opening reading during handover', () async {
       await createAssignedShift();
 
-      await repository.saveNozzleReading(
-        id: 'reading-01',
+      await saveReading(
+        readingId: 'reading-01',
         shiftId: 'shift-01',
         nozzleId: 'nozzle-01',
-        openingMilliLitres: 1000000,
-        closingMilliLitres: 1500000,
-        ordinaryTestingDispensedMilliLitres: 0,
-        ordinaryTestingReturnedMilliLitres: 0,
-        densityTestingDispensedMilliLitres: 0,
-        densityTestingReturnedMilliLitres: 0,
-        fuelPricePaisePerLitre: 10550,
+        opening: 1000000,
+        closing: 1500000,
       );
 
       await repository.closeShift(
@@ -184,18 +225,181 @@ void main() {
       );
 
       await expectLater(
-        repository.saveNozzleReading(
-          id: 'reading-02',
+        saveReading(
+          readingId: 'reading-02',
           shiftId: 'shift-02',
           nozzleId: 'nozzle-01',
-          openingMilliLitres: 1400000,
-          closingMilliLitres: 1600000,
-          ordinaryTestingDispensedMilliLitres: 0,
-          ordinaryTestingReturnedMilliLitres: 0,
-          densityTestingDispensedMilliLitres: 0,
-          densityTestingReturnedMilliLitres: 0,
-          fuelPricePaisePerLitre: 10550,
+          opening: 1400000,
+          closing: 1600000,
         ),
+        throwsStateError,
+      );
+    });
+  });
+
+  group('Shift repository hardening', () {
+    test(
+      'prevents one nozzle from being assigned to two open shifts',
+      () async {
+        await createAssignedShift();
+
+        await createShift(shiftId: 'shift-02', employeeName: 'Employee Two');
+
+        await expectLater(
+          repository.assignNozzles(
+            shiftId: 'shift-02',
+            nozzleIds: ['nozzle-01'],
+          ),
+          throwsStateError,
+        );
+      },
+    );
+
+    test('rejects assignment of an inactive nozzle', () async {
+      await (database.update(database.nozzles)
+            ..where((n) => n.id.equals('nozzle-01')))
+          .write(const NozzlesCompanion(isActive: Value(false)));
+
+      await createShift();
+
+      await expectLater(
+        repository.assignNozzles(shiftId: 'shift-01', nozzleIds: ['nozzle-01']),
+        throwsStateError,
+      );
+    });
+
+    test('rejects assignment of an unverified nozzle', () async {
+      await (database.update(database.nozzles)
+            ..where((n) => n.id.equals('nozzle-01')))
+          .write(const NozzlesCompanion(isVerified: Value(false)));
+
+      await createShift();
+
+      await expectLater(
+        repository.assignNozzles(shiftId: 'shift-01', nozzleIds: ['nozzle-01']),
+        throwsStateError,
+      );
+    });
+
+    test('rejects assignment when physical and official fuel differ', () async {
+      await (database.update(
+        database.nozzles,
+      )..where((n) => n.id.equals('nozzle-01'))).write(
+        const NozzlesCompanion(physicallyVerifiedFuelType: Value('HSD')),
+      );
+
+      await createShift();
+
+      await expectLater(
+        repository.assignNozzles(shiftId: 'shift-01', nozzleIds: ['nozzle-01']),
+        throwsStateError,
+      );
+    });
+
+    test('rejects reading for a nozzle not assigned to the shift', () async {
+      await createShift();
+
+      await expectLater(
+        saveReading(
+          readingId: 'reading-01',
+          shiftId: 'shift-01',
+          nozzleId: 'nozzle-01',
+          opening: 1000000,
+          closing: 1100000,
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('rejects duplicate reading for the same nozzle and shift', () async {
+      await createAssignedShift();
+
+      await saveReading(
+        readingId: 'reading-01',
+        shiftId: 'shift-01',
+        nozzleId: 'nozzle-01',
+        opening: 1000000,
+        closing: 1500000,
+      );
+
+      await expectLater(
+        saveReading(
+          readingId: 'reading-02',
+          shiftId: 'shift-01',
+          nozzleId: 'nozzle-01',
+          opening: 1500000,
+          closing: 1600000,
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('rejects a new reading after the shift is closed', () async {
+      await createAssignedShift();
+
+      await saveReading(
+        readingId: 'reading-01',
+        shiftId: 'shift-01',
+        nozzleId: 'nozzle-01',
+        opening: 1000000,
+        closing: 1500000,
+      );
+
+      await repository.closeShift(
+        shiftId: 'shift-01',
+        endedAt: startedAt.add(const Duration(hours: 8)),
+      );
+
+      await expectLater(
+        saveReading(
+          readingId: 'reading-02',
+          shiftId: 'shift-01',
+          nozzleId: 'nozzle-01',
+          opening: 1500000,
+          closing: 1600000,
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('rejects a nozzle belonging to another outlet', () async {
+      await database
+          .into(database.outlets)
+          .insert(
+            OutletsCompanion.insert(
+              id: 'outlet-02',
+              ownerName: 'Another Owner',
+              name: 'Another Petrol Bunk',
+              dealerCode: 'TEST002',
+              oilCompany: 'BPCL',
+              address: 'Another Address',
+              city: 'Another City',
+              state: 'Andhra Pradesh',
+              pinCode: '533002',
+              createdAt: startedAt,
+            ),
+          );
+
+      await database
+          .into(database.pumps)
+          .insert(
+            PumpsCompanion.insert(
+              id: 'pump-02',
+              outletId: 'outlet-02',
+              pumpNumber: 1,
+            ),
+          );
+
+      await insertNozzle(
+        id: 'nozzle-02',
+        outletId: 'outlet-02',
+        pumpId: 'pump-02',
+      );
+
+      await createShift();
+
+      await expectLater(
+        repository.assignNozzles(shiftId: 'shift-01', nozzleIds: ['nozzle-02']),
         throwsStateError,
       );
     });
