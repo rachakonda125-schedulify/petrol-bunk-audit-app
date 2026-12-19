@@ -1,44 +1,12 @@
 import 'package:drift/drift.dart';
 
 import 'app_database.dart';
+import 'shift_repository.dart';
 
 class NozzleReadingRepository {
   final AppDatabase database;
 
   NozzleReadingRepository(this.database);
-
-  static const String openStatus = 'OPEN';
-
-  Future<List<Shift>> getOpenShifts(String outletId) {
-    return (database.select(database.shifts)
-          ..where(
-            (s) => s.outletId.equals(outletId) & s.status.equals(openStatus),
-          )
-          ..orderBy([(s) => OrderingTerm.desc(s.startedAt)]))
-        .get();
-  }
-
-  Future<List<Nozzle>> getAssignedNozzles(String shiftId) {
-    final query = database.select(database.nozzles).join([
-      innerJoin(
-        database.shiftNozzleAssignments,
-        database.shiftNozzleAssignments.nozzleId.equalsExp(
-          database.nozzles.id,
-        ),
-      ),
-    ])
-      ..where(
-        database.shiftNozzleAssignments.shiftId.equals(shiftId) &
-            database.nozzles.isActive.equals(true),
-      )
-      ..orderBy([
-        OrderingTerm.asc(database.nozzles.pumpId),
-        OrderingTerm.asc(database.nozzles.faceId),
-        OrderingTerm.asc(database.nozzles.positionNumber),
-      ]);
-
-    return query.map((row) => row.readTable(database.nozzles)).get();
-  }
 
   Future<int?> getLastClosingReading(String nozzleId) async {
     final reading =
@@ -103,41 +71,45 @@ class NozzleReadingRepository {
     }
 
     await database.transaction(() async {
-      final shift = await (database.select(database.shifts)
-            ..where((s) => s.id.equals(shiftId)))
-          .getSingleOrNull();
-      if (shift == null || shift.status != openStatus || shift.endedAt != null) {
+      final shift = await (database.select(
+        database.shifts,
+      )..where((s) => s.id.equals(shiftId))).getSingleOrNull();
+      if (shift == null ||
+          shift.status != ShiftRepository.openStatus ||
+          shift.endedAt != null) {
         throw StateError('Select an active open shift.');
       }
 
-      final nozzle = await (database.select(database.nozzles)
-            ..where(
-              (n) =>
-                  n.id.equals(nozzleId) &
-                  n.outletId.equals(shift.outletId) &
-                  n.isActive.equals(true),
-            ))
-          .getSingleOrNull();
+      final nozzle =
+          await (database.select(database.nozzles)..where(
+                (n) =>
+                    n.id.equals(nozzleId) &
+                    n.outletId.equals(shift.outletId) &
+                    n.isActive.equals(true),
+              ))
+              .getSingleOrNull();
       if (nozzle == null || !nozzle.isVerified) {
         throw StateError('This nozzle is inactive or not verified.');
       }
 
-      final assignment = await (database.select(
-        database.shiftNozzleAssignments,
-      )..where(
-        (a) => a.shiftId.equals(shiftId) & a.nozzleId.equals(nozzleId),
-      )).getSingleOrNull();
+      final assignment =
+          await (database.select(database.shiftNozzleAssignments)..where(
+                (a) => a.shiftId.equals(shiftId) & a.nozzleId.equals(nozzleId),
+              ))
+              .getSingleOrNull();
       if (assignment == null) {
         throw StateError('This nozzle is not assigned to the selected shift.');
       }
 
-      final existing = await (database.select(database.nozzleReadings)
-            ..where(
-              (r) => r.shiftId.equals(shiftId) & r.nozzleId.equals(nozzleId),
-            ))
-          .getSingleOrNull();
+      final existing =
+          await (database.select(database.nozzleReadings)..where(
+                (r) => r.shiftId.equals(shiftId) & r.nozzleId.equals(nozzleId),
+              ))
+              .getSingleOrNull();
       if (existing != null) {
-        throw StateError('A reading is already saved for this nozzle and shift.');
+        throw StateError(
+          'A reading is already saved for this nozzle and shift.',
+        );
       }
 
       final previousClosing = await getLastClosingReading(nozzleId);
@@ -149,7 +121,8 @@ class NozzleReadingRepository {
       }
 
       final gross = closingMilliLitres - openingMilliLitres;
-      final net = gross -
+      final net =
+          gross -
           ordinaryTestingDispensedMilliLitres -
           densityTestingDispensedMilliLitres;
       if (net < 0) {
@@ -158,31 +131,32 @@ class NozzleReadingRepository {
         );
       }
 
-      final amountPaise =
-          (net * fuelPricePaisePerLitre + 500) ~/ 1000;
+      final amountPaise = (net * fuelPricePaisePerLitre + 500) ~/ 1000;
 
-      await database.into(database.nozzleReadings).insert(
-        NozzleReadingsCompanion.insert(
-          id: id,
-          outletId: shift.outletId,
-          nozzleId: nozzleId,
-          shiftId: Value(shiftId),
-          openingMilliLitres: openingMilliLitres,
-          closingMilliLitres: closingMilliLitres,
-          ordinaryTestingDispensedMilliLitres:
-              ordinaryTestingDispensedMilliLitres,
-          ordinaryTestingReturnedMilliLitres:
-              ordinaryTestingReturnedMilliLitres,
-          densityTestingDispensedMilliLitres:
-              densityTestingDispensedMilliLitres,
-          densityTestingReturnedMilliLitres:
-              densityTestingReturnedMilliLitres,
-          fuelPricePaisePerLitre: fuelPricePaisePerLitre,
-          netSalesMilliLitres: net,
-          salesAmountPaise: amountPaise,
-          recordedAt: DateTime.now(),
-        ),
-      );
+      await database
+          .into(database.nozzleReadings)
+          .insert(
+            NozzleReadingsCompanion.insert(
+              id: id,
+              outletId: shift.outletId,
+              nozzleId: nozzleId,
+              shiftId: Value(shiftId),
+              openingMilliLitres: openingMilliLitres,
+              closingMilliLitres: closingMilliLitres,
+              ordinaryTestingDispensedMilliLitres:
+                  ordinaryTestingDispensedMilliLitres,
+              ordinaryTestingReturnedMilliLitres:
+                  ordinaryTestingReturnedMilliLitres,
+              densityTestingDispensedMilliLitres:
+                  densityTestingDispensedMilliLitres,
+              densityTestingReturnedMilliLitres:
+                  densityTestingReturnedMilliLitres,
+              fuelPricePaisePerLitre: fuelPricePaisePerLitre,
+              netSalesMilliLitres: net,
+              salesAmountPaise: amountPaise,
+              recordedAt: DateTime.now(),
+            ),
+          );
     });
   }
 }

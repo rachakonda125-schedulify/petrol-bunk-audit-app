@@ -3,24 +3,22 @@ import 'package:material_ui/material_ui.dart';
 import '../data/app_database.dart';
 import '../data/database_provider.dart';
 import '../data/outlet_repository.dart';
+import '../data/shift_repository.dart';
 
 class ShiftManagementScreen extends StatefulWidget {
   final String outletId;
 
-  const ShiftManagementScreen({
-    super.key,
-    required this.outletId,
-  });
+  const ShiftManagementScreen({super.key, required this.outletId});
 
   @override
-  State<ShiftManagementScreen> createState() =>
-      _ShiftManagementScreenState();
+  State<ShiftManagementScreen> createState() => _ShiftManagementScreenState();
 }
 
 class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
   final _employeeNameController = TextEditingController();
 
-  late final OutletRepository _repository;
+  late final OutletRepository _outletRepository;
+  late final ShiftRepository _shiftRepository;
   late Future<List<Nozzle>> _nozzlesFuture;
   late Future<List<Shift>> _openShiftsFuture;
 
@@ -31,9 +29,12 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
   @override
   void initState() {
     super.initState();
-    _repository = OutletRepository(appDatabase);
-    _nozzlesFuture = _repository.getActiveNozzlesForOutlet(widget.outletId);
-    _openShiftsFuture = _repository.getOpenShifts(widget.outletId);
+    _outletRepository = OutletRepository(appDatabase);
+    _shiftRepository = ShiftRepository(appDatabase);
+    _nozzlesFuture = _outletRepository.getActiveNozzlesForOutlet(
+      widget.outletId,
+    );
+    _openShiftsFuture = _shiftRepository.getOpenShifts(widget.outletId);
   }
 
   @override
@@ -44,7 +45,7 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
 
   void _refreshOpenShifts() {
     setState(() {
-      _openShiftsFuture = _repository.getOpenShifts(widget.outletId);
+      _openShiftsFuture = _shiftRepository.getOpenShifts(widget.outletId);
     });
   }
 
@@ -69,14 +70,10 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
     });
 
     try {
-      await _repository.createShift(
+      await _shiftRepository.createShiftWithNozzles(
         id: shiftId,
         outletId: widget.outletId,
         employeeName: employeeName,
-      );
-
-      await _repository.assignNozzlesToShift(
-        shiftId: shiftId,
         nozzleIds: selectedIds,
       );
 
@@ -134,7 +131,10 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
     });
 
     try {
-      await _repository.closeShift(shiftId: shift.id);
+      await _shiftRepository.closeShift(
+        shiftId: shift.id,
+        endedAt: DateTime.now(),
+      );
 
       if (!mounted) return;
 
@@ -153,9 +153,8 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Color _fuelColor(String fuelType) {
@@ -190,10 +189,7 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
               children: [
                 const CircleAvatar(
                   backgroundColor: Color(0xFFE8F0FF),
-                  child: Icon(
-                    Icons.person_outline,
-                    color: Color(0xFF1746A2),
-                  ),
+                  child: Icon(Icons.person_outline, color: Color(0xFF1746A2)),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -232,7 +228,7 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
             ),
             const SizedBox(height: 12),
             FutureBuilder<List<Nozzle>>(
-              future: _repository.getNozzlesAssignedToShift(shift.id),
+              future: _shiftRepository.getNozzlesAssignedToShift(shift.id),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Text(
@@ -332,9 +328,7 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
               return Card(
                 child: Padding(
                   padding: const EdgeInsets.all(14),
-                  child: Text(
-                    'Could not load open shifts: ${snapshot.error}',
-                  ),
+                  child: Text('Could not load open shifts: ${snapshot.error}'),
                 ),
               );
             }
@@ -360,9 +354,7 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
               );
             }
 
-            return Column(
-              children: shifts.map(_buildOpenShiftCard).toList(),
-            );
+            return Column(children: shifts.map(_buildOpenShiftCard).toList());
           },
         ),
       ],
@@ -437,10 +429,7 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
                     padding: const EdgeInsets.all(14),
                     child: Row(
                       children: [
-                        const Icon(
-                          Icons.access_time,
-                          color: Color(0xFF1746A2),
-                        ),
+                        const Icon(Icons.access_time, color: Color(0xFF1746A2)),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
@@ -448,9 +437,7 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
                             children: [
                               const Text(
                                 'Shift Start',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                                style: TextStyle(fontWeight: FontWeight.bold),
                               ),
                               const SizedBox(height: 3),
                               Text(
@@ -471,10 +458,7 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
                 const SizedBox(height: 22),
                 const Text(
                   'Assign Nozzles',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -496,8 +480,7 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
                 else
                   ...availableNozzles.map((nozzle) {
                     final fuelColor = _fuelColor(nozzle.fuelType);
-                    final isSelected =
-                        _selectedNozzleIds.contains(nozzle.id);
+                    final isSelected = _selectedNozzleIds.contains(nozzle.id);
 
                     return Card(
                       margin: const EdgeInsets.only(bottom: 8),
@@ -516,9 +499,7 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
                               },
                         title: Text(
                           'Nozzle ${nozzle.nozzleNumber}',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         subtitle: Text(
                           '${nozzle.fuelType} • Position '

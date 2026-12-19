@@ -3,11 +3,13 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:petrol_bunk_audit_app/data/app_database.dart';
+import 'package:petrol_bunk_audit_app/data/nozzle_reading_repository.dart';
 import 'package:petrol_bunk_audit_app/data/shift_repository.dart';
 
 void main() {
   late AppDatabase database;
   late ShiftRepository repository;
+  late NozzleReadingRepository readingRepository;
 
   final startedAt = DateTime(2026, 12, 19, 6);
 
@@ -37,23 +39,20 @@ void main() {
         );
   }
 
-  Future<void> createShift({
+  Future<void> createAssignedShift({
     String shiftId = 'shift-01',
     String employeeName = 'Employee One',
     String outletId = 'outlet-01',
+    List<String> nozzleIds = const ['nozzle-01'],
+    DateTime? shiftStart,
   }) async {
-    await repository.createShift(
+    await repository.createShiftWithNozzles(
       id: shiftId,
       outletId: outletId,
       employeeName: employeeName,
-      startedAt: startedAt,
+      startedAt: shiftStart ?? startedAt,
+      nozzleIds: nozzleIds,
     );
-  }
-
-  Future<void> createAssignedShift({String shiftId = 'shift-01'}) async {
-    await createShift(shiftId: shiftId);
-
-    await repository.assignNozzles(shiftId: shiftId, nozzleIds: ['nozzle-01']);
   }
 
   Future<void> saveReading({
@@ -63,7 +62,7 @@ void main() {
     required int opening,
     required int closing,
   }) async {
-    await repository.saveNozzleReading(
+    await readingRepository.saveNozzleReading(
       id: readingId,
       shiftId: shiftId,
       nozzleId: nozzleId,
@@ -80,6 +79,7 @@ void main() {
   setUp(() async {
     database = AppDatabase(NativeDatabase.memory());
     repository = ShiftRepository(database);
+    readingRepository = NozzleReadingRepository(database);
 
     await database
         .into(database.outlets)
@@ -121,11 +121,12 @@ void main() {
 
   group('Shift repository', () {
     test('creates a shift with correct employee and outlet', () async {
-      await repository.createShift(
+      await repository.createShiftWithNozzles(
         id: 'shift-01',
         outletId: 'outlet-01',
         employeeName: ' Employee One ',
         startedAt: startedAt,
+        nozzleIds: ['nozzle-01'],
       );
 
       final shift = await repository.getShift('shift-01');
@@ -139,25 +140,44 @@ void main() {
     test('assigns a verified nozzle to an open shift', () async {
       await createAssignedShift();
 
-      final assignments = await repository.getAssignedNozzles('shift-01');
+      final assignedNozzles = await repository.getNozzlesAssignedToShift(
+        'shift-01',
+      );
 
-      expect(assignments.length, 1);
-      expect(assignments.first.nozzleId, 'nozzle-01');
+      expect(assignedNozzles.length, 1);
+      expect(assignedNozzles.first.id, 'nozzle-01');
     });
 
-    test('rejects assigning the same nozzle twice', () async {
+    test('can return only active assigned nozzles for reading entry', () async {
       await createAssignedShift();
+      await (database.update(database.nozzles)
+            ..where((n) => n.id.equals('nozzle-01')))
+          .write(const NozzlesCompanion(isActive: Value(false)));
 
-      await expectLater(
-        repository.assignNozzles(shiftId: 'shift-01', nozzleIds: ['nozzle-01']),
-        throwsStateError,
+      final allAssigned = await repository.getNozzlesAssignedToShift(
+        'shift-01',
       );
+      final activeAssigned = await repository.getNozzlesAssignedToShift(
+        'shift-01',
+        activeOnly: true,
+      );
+
+      expect(allAssigned.map((nozzle) => nozzle.id), ['nozzle-01']);
+      expect(activeAssigned, isEmpty);
+    });
+
+    test('rejects duplicate nozzle IDs without creating a shift', () async {
+      await expectLater(
+        createAssignedShift(nozzleIds: ['nozzle-01', 'nozzle-01']),
+        throwsArgumentError,
+      );
+      expect(await repository.getShift('shift-01'), isNull);
     });
 
     test('saves reading and calculates net sales correctly', () async {
       await createAssignedShift();
 
-      await repository.saveNozzleReading(
+      await readingRepository.saveNozzleReading(
         id: 'reading-01',
         shiftId: 'shift-01',
         nozzleId: 'nozzle-01',
@@ -185,7 +205,20 @@ void main() {
     });
 
     test('prevents closing a shift without all nozzle readings', () async {
-      await createAssignedShift();
+      await insertNozzle(
+        id: 'nozzle-02',
+        outletId: 'outlet-01',
+        pumpId: 'pump-01',
+      );
+      await createAssignedShift(nozzleIds: ['nozzle-01', 'nozzle-02']);
+
+      await saveReading(
+        readingId: 'reading-01',
+        shiftId: 'shift-01',
+        nozzleId: 'nozzle-01',
+        opening: 1000000,
+        closing: 1500000,
+      );
 
       await expectLater(
         repository.closeShift(
@@ -212,15 +245,11 @@ void main() {
         endedAt: startedAt.add(const Duration(hours: 8)),
       );
 
-      await repository.createShift(
+      await repository.createShiftWithNozzles(
         id: 'shift-02',
         outletId: 'outlet-01',
         employeeName: 'Employee Two',
         startedAt: startedAt.add(const Duration(hours: 8)),
-      );
-
-      await repository.assignNozzles(
-        shiftId: 'shift-02',
         nozzleIds: ['nozzle-01'],
       );
 
@@ -243,15 +272,14 @@ void main() {
       () async {
         await createAssignedShift();
 
-        await createShift(shiftId: 'shift-02', employeeName: 'Employee Two');
-
         await expectLater(
-          repository.assignNozzles(
+          createAssignedShift(
             shiftId: 'shift-02',
-            nozzleIds: ['nozzle-01'],
+            employeeName: 'Employee Two',
           ),
           throwsStateError,
         );
+        expect(await repository.getShift('shift-02'), isNull);
       },
     );
 
@@ -260,12 +288,8 @@ void main() {
             ..where((n) => n.id.equals('nozzle-01')))
           .write(const NozzlesCompanion(isActive: Value(false)));
 
-      await createShift();
-
-      await expectLater(
-        repository.assignNozzles(shiftId: 'shift-01', nozzleIds: ['nozzle-01']),
-        throwsStateError,
-      );
+      await expectLater(createAssignedShift(), throwsStateError);
+      expect(await repository.getShift('shift-01'), isNull);
     });
 
     test('rejects assignment of an unverified nozzle', () async {
@@ -273,12 +297,8 @@ void main() {
             ..where((n) => n.id.equals('nozzle-01')))
           .write(const NozzlesCompanion(isVerified: Value(false)));
 
-      await createShift();
-
-      await expectLater(
-        repository.assignNozzles(shiftId: 'shift-01', nozzleIds: ['nozzle-01']),
-        throwsStateError,
-      );
+      await expectLater(createAssignedShift(), throwsStateError);
+      expect(await repository.getShift('shift-01'), isNull);
     });
 
     test('rejects assignment when physical and official fuel differ', () async {
@@ -288,16 +308,22 @@ void main() {
         const NozzlesCompanion(physicallyVerifiedFuelType: Value('HSD')),
       );
 
-      await createShift();
-
-      await expectLater(
-        repository.assignNozzles(shiftId: 'shift-01', nozzleIds: ['nozzle-01']),
-        throwsStateError,
-      );
+      await expectLater(createAssignedShift(), throwsStateError);
+      expect(await repository.getShift('shift-01'), isNull);
     });
 
     test('rejects reading for a nozzle not assigned to the shift', () async {
-      await createShift();
+      await database
+          .into(database.shifts)
+          .insert(
+            ShiftsCompanion.insert(
+              id: 'shift-01',
+              outletId: 'outlet-01',
+              employeeName: 'Employee One',
+              startedAt: startedAt,
+              createdAt: startedAt,
+            ),
+          );
 
       await expectLater(
         saveReading(
@@ -396,11 +422,20 @@ void main() {
         pumpId: 'pump-02',
       );
 
-      await createShift();
-
       await expectLater(
-        repository.assignNozzles(shiftId: 'shift-01', nozzleIds: ['nozzle-02']),
+        repository.createShiftWithNozzles(
+          id: 'shift-01',
+          outletId: 'outlet-01',
+          employeeName: 'Employee One',
+          startedAt: startedAt,
+          nozzleIds: ['nozzle-01', 'nozzle-02'],
+        ),
         throwsStateError,
+      );
+      expect(await repository.getShift('shift-01'), isNull);
+      expect(
+        await database.select(database.shiftNozzleAssignments).get(),
+        isEmpty,
       );
     });
   });

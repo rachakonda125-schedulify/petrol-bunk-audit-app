@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/app_database.dart';
 import '../data/database_provider.dart';
 import '../data/nozzle_reading_repository.dart';
+import '../data/shift_repository.dart';
 
 class NozzleReadingScreen extends StatefulWidget {
   final String? outletId;
@@ -22,6 +23,7 @@ class NozzleReadingScreen extends StatefulWidget {
 
 class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
   late final NozzleReadingRepository _repository;
+  late final ShiftRepository _shiftRepository;
   late Future<List<Shift>> _shiftsFuture;
 
   Shift? _selectedShift;
@@ -35,6 +37,7 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
   void initState() {
     super.initState();
     _repository = NozzleReadingRepository(appDatabase);
+    _shiftRepository = ShiftRepository(appDatabase);
     _shiftsFuture = _loadShifts();
   }
 
@@ -43,7 +46,7 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
     if (outletId == null || outletId.isEmpty) {
       throw StateError('Outlet ID is missing. Return to the outlet dashboard.');
     }
-    return _repository.getOpenShifts(outletId);
+    return _shiftRepository.getOpenShifts(outletId);
   }
 
   Future<void> _selectShift(Shift? shift) async {
@@ -58,7 +61,10 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
     });
 
     try {
-      final nozzles = await _repository.getAssignedNozzles(shift.id);
+      final nozzles = await _shiftRepository.getNozzlesAssignedToShift(
+        shift.id,
+        activeOnly: true,
+      );
       final fields = <String, _NozzleReadingFields>{};
       final savedIds = <String>{};
 
@@ -77,16 +83,20 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
           item
             ..opening.text = _litres(existing.openingMilliLitres)
             ..closing.text = _litres(existing.closingMilliLitres)
-            ..ordinaryDispensed.text =
-                _litres(existing.ordinaryTestingDispensedMilliLitres)
-            ..ordinaryReturned.text =
-                _litres(existing.ordinaryTestingReturnedMilliLitres)
-            ..densityDispensed.text =
-                _litres(existing.densityTestingDispensedMilliLitres)
-            ..densityReturned.text =
-                _litres(existing.densityTestingReturnedMilliLitres)
-            ..price.text =
-                (existing.fuelPricePaisePerLitre / 100).toStringAsFixed(2);
+            ..ordinaryDispensed.text = _litres(
+              existing.ordinaryTestingDispensedMilliLitres,
+            )
+            ..ordinaryReturned.text = _litres(
+              existing.ordinaryTestingReturnedMilliLitres,
+            )
+            ..densityDispensed.text = _litres(
+              existing.densityTestingDispensedMilliLitres,
+            )
+            ..densityReturned.text = _litres(
+              existing.densityTestingReturnedMilliLitres,
+            )
+            ..price.text = (existing.fuelPricePaisePerLitre / 100)
+                .toStringAsFixed(2);
         }
         fields[nozzle.id] = item;
       }
@@ -125,9 +135,8 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _saveReadings() async {
@@ -153,10 +162,7 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
       for (final nozzle in pending) {
         final fields = _fields[nozzle.id]!;
         final opening = _toMilliLitres(fields.opening.text, 'opening reading');
-        final closing = _toMilliLitres(
-          fields.closing.text,
-          'closing reading',
-        );
+        final closing = _toMilliLitres(fields.closing.text, 'closing reading');
 
         await _repository.saveNozzleReading(
           id: '${shift.id}_${nozzle.id}',
@@ -219,9 +225,7 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
           labelText: label,
           filled: true,
           fillColor: readOnly ? const Color(0xFFEFF2F7) : Colors.white,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
         ),
       ),
     );
@@ -381,10 +385,7 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
               children: [
                 const Text(
                   'Select Employee Shift',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<Shift>(
@@ -414,13 +415,13 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
                 const SizedBox(height: 18),
                 if (_loadingNozzles)
                   const Center(child: CircularProgressIndicator()),
-                if (!_loadingNozzles && _selectedShift != null &&
+                if (!_loadingNozzles &&
+                    _selectedShift != null &&
                     _assignedNozzles.isEmpty)
                   const Text(
                     'Nozzles have not been assigned to this shift. Assign nozzles in Shift Management.',
                   ),
-                if (!_loadingNozzles)
-                  ..._assignedNozzles.map(_nozzleCard),
+                if (!_loadingNozzles) ..._assignedNozzles.map(_nozzleCard),
                 if (_assignedNozzles.isNotEmpty)
                   SizedBox(
                     height: 50,
@@ -431,9 +432,7 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
                         foregroundColor: Colors.white,
                       ),
                       child: _saving
-                          ? const CircularProgressIndicator(
-                              color: Colors.white,
-                            )
+                          ? const CircularProgressIndicator(color: Colors.white)
                           : const Text(
                               'SAVE NOZZLE READINGS',
                               style: TextStyle(fontWeight: FontWeight.bold),
@@ -452,14 +451,18 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
 class _NozzleReadingFields {
   final TextEditingController opening;
   final TextEditingController closing = TextEditingController();
-  final TextEditingController ordinaryDispensed =
-      TextEditingController(text: '0');
-  final TextEditingController ordinaryReturned =
-      TextEditingController(text: '0');
-  final TextEditingController densityDispensed =
-      TextEditingController(text: '0');
-  final TextEditingController densityReturned =
-      TextEditingController(text: '0');
+  final TextEditingController ordinaryDispensed = TextEditingController(
+    text: '0',
+  );
+  final TextEditingController ordinaryReturned = TextEditingController(
+    text: '0',
+  );
+  final TextEditingController densityDispensed = TextEditingController(
+    text: '0',
+  );
+  final TextEditingController densityReturned = TextEditingController(
+    text: '0',
+  );
   final TextEditingController price = TextEditingController();
   final bool openingWasLoaded;
 

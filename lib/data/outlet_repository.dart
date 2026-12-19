@@ -350,187 +350,6 @@ class OutletRepository {
     );
   }
 
-
-  // --------------------------------------------------
-  // SHIFT MANAGEMENT
-  // --------------------------------------------------
-
-  Future<void> createShift({
-    required String id,
-    required String outletId,
-    required String employeeName,
-    DateTime? startedAt,
-  }) async {
-    final cleanEmployeeName = employeeName.trim();
-
-    if (cleanEmployeeName.isEmpty) {
-      throw ArgumentError('Enter the employee name.');
-    }
-
-    final outlet = await getOutlet(outletId);
-    if (outlet == null) {
-      throw StateError('Outlet not found.');
-    }
-
-    final startTime = startedAt ?? DateTime.now();
-
-    await database.into(database.shifts).insert(
-      ShiftsCompanion.insert(
-        id: id,
-        outletId: outletId,
-        employeeName: cleanEmployeeName,
-        startedAt: startTime,
-        createdAt: DateTime.now(),
-      ),
-    );
-  }
-
-  Future<void> assignNozzlesToShift({
-    required String shiftId,
-    required List<String> nozzleIds,
-  }) async {
-    final uniqueNozzleIds = nozzleIds.toSet().toList();
-
-    if (uniqueNozzleIds.isEmpty) {
-      throw ArgumentError('Select at least one nozzle for this shift.');
-    }
-
-    if (uniqueNozzleIds.length != nozzleIds.length) {
-      throw ArgumentError('A nozzle has been selected more than once.');
-    }
-
-    await database.transaction(() async {
-      final shift = await (database.select(
-        database.shifts,
-      )..where((s) => s.id.equals(shiftId))).getSingleOrNull();
-
-      if (shift == null) {
-        throw StateError('Shift not found.');
-      }
-
-      if (shift.status != 'OPEN' || shift.endedAt != null) {
-        throw StateError('Nozzles can only be assigned to an open shift.');
-      }
-
-      for (final nozzleId in uniqueNozzleIds) {
-        final nozzle = await (database.select(
-          database.nozzles,
-        )..where(
-          (n) =>
-              n.id.equals(nozzleId) &
-              n.outletId.equals(shift.outletId) &
-              n.isActive.equals(true),
-        )).getSingleOrNull();
-
-        if (nozzle == null) {
-          throw StateError(
-            'A selected nozzle is inactive or does not belong to this outlet.',
-          );
-        }
-
-        final activeAssignments = await (database.select(
-          database.shiftNozzleAssignments,
-        ).join([
-          innerJoin(
-            database.shifts,
-            database.shifts.id.equalsExp(
-              database.shiftNozzleAssignments.shiftId,
-            ),
-          ),
-        ])..where(
-          database.shiftNozzleAssignments.nozzleId.equals(nozzleId) &
-              database.shifts.status.equals('OPEN'),
-        )).get();
-
-        final assignedToAnotherOpenShift = activeAssignments.any(
-          (row) => row.readTable(database.shifts).id != shiftId,
-        );
-
-        if (assignedToAnotherOpenShift) {
-          throw StateError(
-            'Nozzle ${nozzle.nozzleNumber} is already assigned to another open shift.',
-          );
-        }
-
-        final existingAssignment = await (database.select(
-          database.shiftNozzleAssignments,
-        )..where(
-          (a) => a.shiftId.equals(shiftId) & a.nozzleId.equals(nozzleId),
-        )).getSingleOrNull();
-
-        if (existingAssignment == null) {
-          await database.into(database.shiftNozzleAssignments).insert(
-            ShiftNozzleAssignmentsCompanion.insert(
-              id: '${shiftId}_$nozzleId',
-              shiftId: shiftId,
-              nozzleId: nozzleId,
-              assignedAt: DateTime.now(),
-            ),
-          );
-        }
-      }
-    });
-  }
-
-  Future<void> closeShift({
-    required String shiftId,
-    DateTime? endedAt,
-  }) async {
-    final shift = await (database.select(
-      database.shifts,
-    )..where((s) => s.id.equals(shiftId))).getSingleOrNull();
-
-    if (shift == null) {
-      throw StateError('Shift not found.');
-    }
-
-    if (shift.status != 'OPEN' || shift.endedAt != null) {
-      throw StateError('This shift is already closed.');
-    }
-
-    final endTime = endedAt ?? DateTime.now();
-    if (endTime.isBefore(shift.startedAt)) {
-      throw ArgumentError('Shift end time cannot be before its start time.');
-    }
-
-    await (database.update(
-      database.shifts,
-    )..where((s) => s.id.equals(shiftId))).write(
-      ShiftsCompanion(
-        endedAt: Value(endTime),
-        status: const Value('CLOSED'),
-      ),
-    );
-  }
-
-  Future<List<Shift>> getOpenShifts(String outletId) =>
-      (database.select(database.shifts)
-            ..where(
-              (s) =>
-                  s.outletId.equals(outletId) & s.status.equals('OPEN'),
-            )
-            ..orderBy([(s) => OrderingTerm.desc(s.startedAt)]))
-          .get();
-
-  Future<List<Nozzle>> getNozzlesAssignedToShift(String shiftId) {
-    final query = database.select(database.nozzles).join([
-      innerJoin(
-        database.shiftNozzleAssignments,
-        database.shiftNozzleAssignments.nozzleId.equalsExp(
-          database.nozzles.id,
-        ),
-      ),
-    ])
-      ..where(database.shiftNozzleAssignments.shiftId.equals(shiftId))
-      ..orderBy([
-        OrderingTerm.asc(database.nozzles.pumpId),
-        OrderingTerm.asc(database.nozzles.faceId),
-        OrderingTerm.asc(database.nozzles.positionNumber),
-      ]);
-
-    return query.map((row) => row.readTable(database.nozzles)).get();
-  }
-
   Future<Outlet?> getOutlet(String outletId) => (database.select(
     database.outlets,
   )..where((o) => o.id.equals(outletId))).getSingleOrNull();
@@ -550,7 +369,6 @@ class OutletRepository {
             ..orderBy([(f) => OrderingTerm.asc(f.faceOrder)]))
           .get();
 
-
   Future<List<Nozzle>> getNozzlesForFace(String faceId) =>
       (database.select(database.nozzles)
             ..where((n) => n.faceId.equals(faceId) & n.isActive.equals(true))
@@ -560,9 +378,7 @@ class OutletRepository {
   Future<List<Nozzle>> getActiveNozzlesForOutlet(String outletId) =>
       (database.select(database.nozzles)
             ..where(
-              (n) =>
-                  n.outletId.equals(outletId) &
-                  n.isActive.equals(true),
+              (n) => n.outletId.equals(outletId) & n.isActive.equals(true),
             )
             ..orderBy([
               (n) => OrderingTerm.asc(n.pumpId),

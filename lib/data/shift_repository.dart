@@ -14,11 +14,12 @@ class ShiftRepository {
   // CREATE SHIFT
   // --------------------------------------------------
 
-  Future<void> createShift({
+  Future<void> createShiftWithNozzles({
     required String id,
     required String outletId,
     required String employeeName,
-    required DateTime startedAt,
+    required List<String> nozzleIds,
+    DateTime? startedAt,
   }) async {
     final name = employeeName.trim();
 
@@ -30,25 +31,88 @@ class ShiftRepository {
       throw ArgumentError('Enter employee name.');
     }
 
-    final outlet = await (database.select(
-      database.outlets,
-    )..where((o) => o.id.equals(outletId))).getSingleOrNull();
-
-    if (outlet == null) {
-      throw StateError('Outlet not found.');
+    if (nozzleIds.isEmpty) {
+      throw ArgumentError('Select at least one nozzle.');
     }
 
-    await database
-        .into(database.shifts)
-        .insert(
-          ShiftsCompanion.insert(
-            id: id,
-            outletId: outletId,
-            employeeName: name,
-            startedAt: startedAt,
-            createdAt: DateTime.now(),
-          ),
-        );
+    final uniqueIds = nozzleIds.toSet();
+    if (uniqueIds.length != nozzleIds.length) {
+      throw ArgumentError('A nozzle was selected more than once.');
+    }
+
+    await database.transaction(() async {
+      final outlet = await (database.select(
+        database.outlets,
+      )..where((o) => o.id.equals(outletId))).getSingleOrNull();
+      if (outlet == null) throw StateError('Outlet not found.');
+
+      final selectedNozzles = <Nozzle>[];
+      for (final nozzleId in uniqueIds) {
+        final nozzle =
+            await (database.select(database.nozzles)..where(
+                  (n) => n.id.equals(nozzleId) & n.outletId.equals(outletId),
+                ))
+                .getSingleOrNull();
+        if (nozzle == null) {
+          throw StateError('Nozzle $nozzleId does not belong to this outlet.');
+        }
+        if (!nozzle.isActive) {
+          throw StateError('Inactive nozzles cannot be assigned.');
+        }
+        if (!nozzle.isVerified ||
+            nozzle.physicallyVerifiedFuelType != nozzle.fuelType) {
+          throw StateError(
+            'Nozzle ${nozzle.nozzleNumber} has not passed fuel verification.',
+          );
+        }
+
+        final activeAssignments =
+            await (database.select(database.shiftNozzleAssignments).join([
+                  innerJoin(
+                    database.shifts,
+                    database.shifts.id.equalsExp(
+                      database.shiftNozzleAssignments.shiftId,
+                    ),
+                  ),
+                ])..where(
+                  database.shiftNozzleAssignments.nozzleId.equals(nozzleId) &
+                      database.shifts.status.equals(openStatus),
+                ))
+                .get();
+        if (activeAssignments.isNotEmpty) {
+          throw StateError(
+            'Nozzle ${nozzle.nozzleNumber} is already assigned to another open shift.',
+          );
+        }
+        selectedNozzles.add(nozzle);
+      }
+
+      final start = startedAt ?? DateTime.now();
+      await database
+          .into(database.shifts)
+          .insert(
+            ShiftsCompanion.insert(
+              id: id,
+              outletId: outletId,
+              employeeName: name,
+              startedAt: start,
+              createdAt: DateTime.now(),
+            ),
+          );
+
+      for (final nozzle in selectedNozzles) {
+        await database
+            .into(database.shiftNozzleAssignments)
+            .insert(
+              ShiftNozzleAssignmentsCompanion.insert(
+                id: '${id}_${nozzle.id}',
+                shiftId: id,
+                nozzleId: nozzle.id,
+                assignedAt: DateTime.now(),
+              ),
+            );
+      }
+    });
   }
 
   // --------------------------------------------------
@@ -73,296 +137,36 @@ class ShiftRepository {
           ..where(
             (s) => s.outletId.equals(outletId) & s.status.equals(openStatus),
           )
-          ..orderBy([(s) => OrderingTerm.asc(s.startedAt)]))
+          ..orderBy([(s) => OrderingTerm.desc(s.startedAt)]))
         .get();
   }
 
-  // --------------------------------------------------
-  // LAST ACCEPTED CLOSING READING
-  // This becomes the next shift's opening reading.
-  // --------------------------------------------------
+  Future<List<Nozzle>> getNozzlesAssignedToShift(
+    String shiftId, {
+    bool activeOnly = false,
+  }) {
+    final query = database.select(database.nozzles).join([
+      innerJoin(
+        database.shiftNozzleAssignments,
+        database.shiftNozzleAssignments.nozzleId.equalsExp(database.nozzles.id),
+      ),
+    ]);
 
-  Future<int?> getLastClosingReading(String nozzleId) async {
-    final reading =
-        await (database.select(database.nozzleReadings)
-              ..where((r) => r.nozzleId.equals(nozzleId))
-              ..orderBy([(r) => OrderingTerm.desc(r.recordedAt)])
-              ..limit(1))
-            .getSingleOrNull();
-
-    return reading?.closingMilliLitres;
-  }
-
-  // --------------------------------------------------
-  // ASSIGN NOZZLES TO SHIFT
-  // Manager controls the assignment.
-  // A nozzle cannot belong to two open shifts.
-  // --------------------------------------------------
-
-  Future<void> assignNozzles({
-    required String shiftId,
-    required List<String> nozzleIds,
-  }) async {
-    if (nozzleIds.isEmpty) {
-      throw ArgumentError('Select at least one nozzle.');
+    Expression<bool> filter = database.shiftNozzleAssignments.shiftId.equals(
+      shiftId,
+    );
+    if (activeOnly) {
+      filter = filter & database.nozzles.isActive.equals(true);
     }
 
-    final uniqueIds = nozzleIds.toSet();
-
-    if (uniqueIds.length != nozzleIds.length) {
-      throw ArgumentError('A nozzle was selected more than once.');
-    }
-
-    await database.transaction(() async {
-      final shift = await (database.select(
-        database.shifts,
-      )..where((s) => s.id.equals(shiftId))).getSingleOrNull();
-
-      if (shift == null) {
-        throw StateError('Shift not found.');
-      }
-
-      if (shift.status != openStatus) {
-        throw StateError('This shift is already closed.');
-      }
-
-      final openShifts = await (database.select(
-        database.shifts,
-      )..where((s) => s.status.equals(openStatus))).get();
-
-      final openShiftIds = openShifts.map((s) => s.id).toList();
-
-      for (final nozzleId in uniqueIds) {
-        final nozzle =
-            await (database.select(database.nozzles)..where(
-                  (n) =>
-                      n.id.equals(nozzleId) & n.outletId.equals(shift.outletId),
-                ))
-                .getSingleOrNull();
-
-        if (nozzle == null) {
-          throw StateError('Nozzle $nozzleId does not belong to this outlet.');
-        }
-
-        if (!nozzle.isActive) {
-          throw StateError('Inactive nozzles cannot be assigned.');
-        }
-
-        if (!nozzle.isVerified ||
-            nozzle.physicallyVerifiedFuelType != nozzle.fuelType) {
-          throw StateError(
-            'Nozzle ${nozzle.nozzleNumber} has not passed fuel verification.',
-          );
-        }
-
-        final existingAssignment =
-            await (database.select(database.shiftNozzleAssignments)..where(
-                  (a) =>
-                      a.nozzleId.equals(nozzleId) &
-                      a.shiftId.isIn(openShiftIds),
-                ))
-                .getSingleOrNull();
-
-        if (existingAssignment != null) {
-          throw StateError(
-            'Nozzle ${nozzle.nozzleNumber} is already assigned '
-            'to another open shift.',
-          );
-        }
-
-        final existingReading =
-            await (database.select(database.nozzleReadings)..where(
-                  (r) =>
-                      r.shiftId.equals(shiftId) & r.nozzleId.equals(nozzleId),
-                ))
-                .getSingleOrNull();
-
-        if (existingReading != null) {
-          throw StateError('This nozzle already has a reading in this shift.');
-        }
-
-        await database
-            .into(database.shiftNozzleAssignments)
-            .insert(
-              ShiftNozzleAssignmentsCompanion.insert(
-                id: '${shiftId}_$nozzleId',
-                shiftId: shiftId,
-                nozzleId: nozzleId,
-                assignedAt: DateTime.now(),
-              ),
-            );
-      }
-    });
-  }
-
-  // --------------------------------------------------
-  // GET ASSIGNED NOZZLES
-  // --------------------------------------------------
-
-  Future<List<ShiftNozzleAssignment>> getAssignedNozzles(String shiftId) {
-    return (database.select(database.shiftNozzleAssignments)
-          ..where((a) => a.shiftId.equals(shiftId))
-          ..orderBy([(a) => OrderingTerm.asc(a.assignedAt)]))
-        .get();
-  }
-
-  // --------------------------------------------------
-  // SAVE NOZZLE READING
-  // --------------------------------------------------
-
-  Future<void> saveNozzleReading({
-    required String id,
-    required String shiftId,
-    required String nozzleId,
-    required int openingMilliLitres,
-    required int closingMilliLitres,
-    required int ordinaryTestingDispensedMilliLitres,
-    required int ordinaryTestingReturnedMilliLitres,
-    required int densityTestingDispensedMilliLitres,
-    required int densityTestingReturnedMilliLitres,
-    required int fuelPricePaisePerLitre,
-  }) async {
-    if (openingMilliLitres < 0 || closingMilliLitres < 0) {
-      throw ArgumentError('Meter readings cannot be negative.');
-    }
-
-    if (closingMilliLitres < openingMilliLitres) {
-      throw ArgumentError(
-        'Closing meter reading cannot be less than opening reading.',
-      );
-    }
-
-    final testingValues = [
-      ordinaryTestingDispensedMilliLitres,
-      ordinaryTestingReturnedMilliLitres,
-      densityTestingDispensedMilliLitres,
-      densityTestingReturnedMilliLitres,
-    ];
-
-    if (testingValues.any((value) => value < 0)) {
-      throw ArgumentError('Testing quantities cannot be negative.');
-    }
-
-    if (ordinaryTestingReturnedMilliLitres >
-        ordinaryTestingDispensedMilliLitres) {
-      throw ArgumentError(
-        'Ordinary testing returned cannot exceed dispensed quantity.',
-      );
-    }
-
-    if (densityTestingReturnedMilliLitres >
-        densityTestingDispensedMilliLitres) {
-      throw ArgumentError(
-        'Density testing returned cannot exceed dispensed quantity.',
-      );
-    }
-
-    if (fuelPricePaisePerLitre <= 0) {
-      throw ArgumentError('Enter a valid fuel price.');
-    }
-
-    await database.transaction(() async {
-      final shift = await (database.select(
-        database.shifts,
-      )..where((s) => s.id.equals(shiftId))).getSingleOrNull();
-
-      if (shift == null) {
-        throw StateError('Shift not found.');
-      }
-
-      if (shift.status != openStatus) {
-        throw StateError('Cannot add readings to a closed shift.');
-      }
-
-      final nozzle =
-          await (database.select(database.nozzles)..where(
-                (n) =>
-                    n.id.equals(nozzleId) & n.outletId.equals(shift.outletId),
-              ))
-              .getSingleOrNull();
-
-      if (nozzle == null || !nozzle.isActive || !nozzle.isVerified) {
-        throw StateError('Nozzle is unavailable or not verified.');
-      }
-
-      final assignment =
-          await (database.select(database.shiftNozzleAssignments)..where(
-                (a) => a.shiftId.equals(shiftId) & a.nozzleId.equals(nozzleId),
-              ))
-              .getSingleOrNull();
-
-      if (assignment == null) {
-        throw StateError(
-          'This nozzle was not assigned to this shift by the manager.',
-        );
-      }
-
-      final previousClosing = await getLastClosingReading(nozzleId);
-
-      if (previousClosing != null && openingMilliLitres != previousClosing) {
-        throw StateError(
-          'Opening reading must match the previous accepted closing '
-          'reading of $previousClosing milli-litres.',
-        );
-      }
-
-      final existingReading =
-          await (database.select(database.nozzleReadings)..where(
-                (r) => r.shiftId.equals(shiftId) & r.nozzleId.equals(nozzleId),
-              ))
-              .getSingleOrNull();
-
-      if (existingReading != null) {
-        throw StateError(
-          'A reading already exists for this nozzle in this shift.',
-        );
-      }
-
-      final gross = closingMilliLitres - openingMilliLitres;
-
-      final deductions =
-          ordinaryTestingDispensedMilliLitres +
-          densityTestingDispensedMilliLitres;
-
-      final netSales = gross - deductions;
-
-      if (netSales < 0) {
-        throw StateError(
-          'Testing dispensed cannot exceed the gross meter difference.',
-        );
-      }
-
-      // Price is paise per litre.
-      // Volume is milli-litres.
-      // Divide by 1000 and round to nearest paise.
-      final salesAmountPaise =
-          (netSales * fuelPricePaisePerLitre + 500) ~/ 1000;
-
-      await database
-          .into(database.nozzleReadings)
-          .insert(
-            NozzleReadingsCompanion.insert(
-              id: id,
-              outletId: shift.outletId,
-              nozzleId: nozzleId,
-              shiftId: Value(shiftId),
-              openingMilliLitres: openingMilliLitres,
-              closingMilliLitres: closingMilliLitres,
-              ordinaryTestingDispensedMilliLitres:
-                  ordinaryTestingDispensedMilliLitres,
-              ordinaryTestingReturnedMilliLitres:
-                  ordinaryTestingReturnedMilliLitres,
-              densityTestingDispensedMilliLitres:
-                  densityTestingDispensedMilliLitres,
-              densityTestingReturnedMilliLitres:
-                  densityTestingReturnedMilliLitres,
-              fuelPricePaisePerLitre: fuelPricePaisePerLitre,
-              netSalesMilliLitres: netSales,
-              salesAmountPaise: salesAmountPaise,
-              recordedAt: DateTime.now(),
-            ),
-          );
-    });
+    query
+      ..where(filter)
+      ..orderBy([
+        OrderingTerm.asc(database.nozzles.pumpId),
+        OrderingTerm.asc(database.nozzles.faceId),
+        OrderingTerm.asc(database.nozzles.positionNumber),
+      ]);
+    return query.map((row) => row.readTable(database.nozzles)).get();
   }
 
   // --------------------------------------------------
@@ -383,7 +187,7 @@ class ShiftRepository {
         throw StateError('Shift not found.');
       }
 
-      if (shift.status != openStatus) {
+      if (shift.status != openStatus || shift.endedAt != null) {
         throw StateError('This shift is already closed.');
       }
 
