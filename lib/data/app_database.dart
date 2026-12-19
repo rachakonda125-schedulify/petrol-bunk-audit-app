@@ -26,21 +26,13 @@ class Outlets extends Table {
 
 // --------------------------------------------------
 // DISPENSER MACHINES
-// One Pump record = one physical dispensing machine
 // --------------------------------------------------
 
 class Pumps extends Table {
   TextColumn get id => text()();
-
-  TextColumn get outletId =>
-      text().references(Outlets, #id)();
-
+  TextColumn get outletId => text().references(Outlets, #id)();
   IntColumn get pumpNumber => integer()();
-
-  // Optional physical installation label.
-  // Example: Left Machine, Right Machine.
-  TextColumn get installationLabel =>
-      text().nullable()();
+  TextColumn get installationLabel => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -48,18 +40,12 @@ class Pumps extends Table {
 
 // --------------------------------------------------
 // PUMP FACES
-// Examples: Front, Back, Left, Right, Side A, Side B
-// Each machine can have its own faces.
 // --------------------------------------------------
 
 class PumpFaces extends Table {
   TextColumn get id => text()();
-
-  TextColumn get pumpId =>
-      text().references(Pumps, #id)();
-
+  TextColumn get pumpId => text().references(Pumps, #id)();
   TextColumn get faceName => text()();
-
   IntColumn get faceOrder => integer()();
 
   @override
@@ -68,44 +54,46 @@ class PumpFaces extends Table {
 
 // --------------------------------------------------
 // NOZZLES
-// Each nozzle belongs to one machine and one face.
-// fuelType stores the official MS/HSD assignment.
 // --------------------------------------------------
 
 class Nozzles extends Table {
   TextColumn get id => text()();
-
-  TextColumn get outletId =>
-      text().references(Outlets, #id)();
-
-  TextColumn get pumpId =>
-      text().references(Pumps, #id)();
-
-  // Existing display number is preserved.
+  TextColumn get outletId => text().references(Outlets, #id)();
+  TextColumn get pumpId => text().references(Pumps, #id)();
   TextColumn get nozzleNumber => text()();
-
-  // Official fuel type from the bunk's records.
   TextColumn get fuelType => text()();
-
-  // New: face to which this nozzle belongs.
-  // Nullable to preserve older nozzle records.
   TextColumn get faceId =>
       text().nullable().references(PumpFaces, #id)();
-
-  // New: position on that face.
   IntColumn get positionNumber =>
       integer().withDefault(const Constant(1))();
-
-  // New: fuel type physically checked by manager.
-  TextColumn get physicallyVerifiedFuelType =>
-      text().nullable()();
-
-  // New: manager must verify the nozzle.
+  TextColumn get physicallyVerifiedFuelType => text().nullable()();
   BoolColumn get isVerified =>
       boolean().withDefault(const Constant(false))();
-
   BoolColumn get isActive =>
       boolean().withDefault(const Constant(true))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+// --------------------------------------------------
+// SHIFTS
+// One shift belongs to one outlet and one employee.
+// Actual timestamps support variable shift lengths
+// and shifts that cross midnight.
+// --------------------------------------------------
+
+class Shifts extends Table {
+  TextColumn get id => text()();
+  TextColumn get outletId => text().references(Outlets, #id)();
+  TextColumn get employeeName => text()();
+  DateTimeColumn get startedAt => dateTime()();
+  DateTimeColumn get endedAt => dateTime().nullable()();
+
+  // OPEN, CLOSED
+  TextColumn get status =>
+      text().withDefault(const Constant('OPEN'))();
 
   DateTimeColumn get createdAt => dateTime()();
 
@@ -114,7 +102,33 @@ class Nozzles extends Table {
 }
 
 // --------------------------------------------------
+// SHIFT NOZZLE ASSIGNMENTS
+// Manager selects which nozzles belong to each shift.
+// Assignment is retained as historical information.
+// --------------------------------------------------
+
+class ShiftNozzleAssignments extends Table {
+  TextColumn get id => text()();
+  TextColumn get shiftId => text().references(Shifts, #id)();
+  TextColumn get nozzleId => text().references(Nozzles, #id)();
+  DateTimeColumn get assignedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+        {shiftId, nozzleId},
+      ];
+}
+
+// --------------------------------------------------
 // NOZZLE READINGS
+// Existing historical columns are preserved.
+// New readings link to a shift.
+// Old readings retain a null shiftId.
+// All volume values use milli-litres.
+// All monetary values use paise.
 // --------------------------------------------------
 
 class NozzleReadings extends Table {
@@ -125,6 +139,9 @@ class NozzleReadings extends Table {
 
   TextColumn get nozzleId =>
       text().references(Nozzles, #id)();
+
+  TextColumn get shiftId =>
+      text().nullable().references(Shifts, #id)();
 
   IntColumn get openingMilliLitres => integer()();
   IntColumn get closingMilliLitres => integer()();
@@ -149,6 +166,11 @@ class NozzleReadings extends Table {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+        {shiftId, nozzleId},
+      ];
 }
 
 // --------------------------------------------------
@@ -161,6 +183,8 @@ class NozzleReadings extends Table {
     Pumps,
     PumpFaces,
     Nozzles,
+    Shifts,
+    ShiftNozzleAssignments,
     NozzleReadings,
   ],
 )
@@ -174,9 +198,8 @@ class AppDatabase extends _$AppDatabase {
         );
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
-  // Upgrade existing databases without deleting records.
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onUpgrade: (m, from, to) async {
@@ -208,6 +231,17 @@ class AppDatabase extends _$AppDatabase {
               nozzles.isVerified,
             );
           }
+
+          if (from < 3) {
+            await m.createTable(shifts);
+            await m.createTable(shiftNozzleAssignments);
+
+            await m.addColumn(
+              nozzleReadings,
+              nozzleReadings.shiftId,
+            );
+          }
         },
       );
 }
+

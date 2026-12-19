@@ -1941,6 +1941,800 @@ class NozzlesCompanion extends UpdateCompanion<Nozzle> {
   }
 }
 
+class $ShiftsTable extends Shifts with TableInfo<$ShiftsTable, Shift> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ShiftsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _outletIdMeta = const VerificationMeta(
+    'outletId',
+  );
+  @override
+  late final GeneratedColumn<String> outletId = GeneratedColumn<String>(
+    'outlet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES outlets (id)',
+    ),
+  );
+  static const VerificationMeta _employeeNameMeta = const VerificationMeta(
+    'employeeName',
+  );
+  @override
+  late final GeneratedColumn<String> employeeName = GeneratedColumn<String>(
+    'employee_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endedAtMeta = const VerificationMeta(
+    'endedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> endedAt = GeneratedColumn<DateTime>(
+    'ended_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('OPEN'),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    outletId,
+    employeeName,
+    startedAt,
+    endedAt,
+    status,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'shifts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Shift> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('outlet_id')) {
+      context.handle(
+        _outletIdMeta,
+        outletId.isAcceptableOrUnknown(data['outlet_id']!, _outletIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_outletIdMeta);
+    }
+    if (data.containsKey('employee_name')) {
+      context.handle(
+        _employeeNameMeta,
+        employeeName.isAcceptableOrUnknown(
+          data['employee_name']!,
+          _employeeNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_employeeNameMeta);
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('ended_at')) {
+      context.handle(
+        _endedAtMeta,
+        endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Shift map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Shift(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      outletId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}outlet_id'],
+      )!,
+      employeeName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}employee_name'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}started_at'],
+      )!,
+      endedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}ended_at'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ShiftsTable createAlias(String alias) {
+    return $ShiftsTable(attachedDatabase, alias);
+  }
+}
+
+class Shift extends DataClass implements Insertable<Shift> {
+  final String id;
+  final String outletId;
+  final String employeeName;
+  final DateTime startedAt;
+  final DateTime? endedAt;
+  final String status;
+  final DateTime createdAt;
+  const Shift({
+    required this.id,
+    required this.outletId,
+    required this.employeeName,
+    required this.startedAt,
+    this.endedAt,
+    required this.status,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['outlet_id'] = Variable<String>(outletId);
+    map['employee_name'] = Variable<String>(employeeName);
+    map['started_at'] = Variable<DateTime>(startedAt);
+    if (!nullToAbsent || endedAt != null) {
+      map['ended_at'] = Variable<DateTime>(endedAt);
+    }
+    map['status'] = Variable<String>(status);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  ShiftsCompanion toCompanion(bool nullToAbsent) {
+    return ShiftsCompanion(
+      id: Value(id),
+      outletId: Value(outletId),
+      employeeName: Value(employeeName),
+      startedAt: Value(startedAt),
+      endedAt: endedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endedAt),
+      status: Value(status),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory Shift.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Shift(
+      id: serializer.fromJson<String>(json['id']),
+      outletId: serializer.fromJson<String>(json['outletId']),
+      employeeName: serializer.fromJson<String>(json['employeeName']),
+      startedAt: serializer.fromJson<DateTime>(json['startedAt']),
+      endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
+      status: serializer.fromJson<String>(json['status']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'outletId': serializer.toJson<String>(outletId),
+      'employeeName': serializer.toJson<String>(employeeName),
+      'startedAt': serializer.toJson<DateTime>(startedAt),
+      'endedAt': serializer.toJson<DateTime?>(endedAt),
+      'status': serializer.toJson<String>(status),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  Shift copyWith({
+    String? id,
+    String? outletId,
+    String? employeeName,
+    DateTime? startedAt,
+    Value<DateTime?> endedAt = const Value.absent(),
+    String? status,
+    DateTime? createdAt,
+  }) => Shift(
+    id: id ?? this.id,
+    outletId: outletId ?? this.outletId,
+    employeeName: employeeName ?? this.employeeName,
+    startedAt: startedAt ?? this.startedAt,
+    endedAt: endedAt.present ? endedAt.value : this.endedAt,
+    status: status ?? this.status,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  Shift copyWithCompanion(ShiftsCompanion data) {
+    return Shift(
+      id: data.id.present ? data.id.value : this.id,
+      outletId: data.outletId.present ? data.outletId.value : this.outletId,
+      employeeName: data.employeeName.present
+          ? data.employeeName.value
+          : this.employeeName,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+      status: data.status.present ? data.status.value : this.status,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Shift(')
+          ..write('id: $id, ')
+          ..write('outletId: $outletId, ')
+          ..write('employeeName: $employeeName, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    outletId,
+    employeeName,
+    startedAt,
+    endedAt,
+    status,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Shift &&
+          other.id == this.id &&
+          other.outletId == this.outletId &&
+          other.employeeName == this.employeeName &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt &&
+          other.status == this.status &&
+          other.createdAt == this.createdAt);
+}
+
+class ShiftsCompanion extends UpdateCompanion<Shift> {
+  final Value<String> id;
+  final Value<String> outletId;
+  final Value<String> employeeName;
+  final Value<DateTime> startedAt;
+  final Value<DateTime?> endedAt;
+  final Value<String> status;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const ShiftsCompanion({
+    this.id = const Value.absent(),
+    this.outletId = const Value.absent(),
+    this.employeeName = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.status = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ShiftsCompanion.insert({
+    required String id,
+    required String outletId,
+    required String employeeName,
+    required DateTime startedAt,
+    this.endedAt = const Value.absent(),
+    this.status = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       outletId = Value(outletId),
+       employeeName = Value(employeeName),
+       startedAt = Value(startedAt),
+       createdAt = Value(createdAt);
+  static Insertable<Shift> custom({
+    Expression<String>? id,
+    Expression<String>? outletId,
+    Expression<String>? employeeName,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? endedAt,
+    Expression<String>? status,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (outletId != null) 'outlet_id': outletId,
+      if (employeeName != null) 'employee_name': employeeName,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (status != null) 'status': status,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ShiftsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? outletId,
+    Value<String>? employeeName,
+    Value<DateTime>? startedAt,
+    Value<DateTime?>? endedAt,
+    Value<String>? status,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return ShiftsCompanion(
+      id: id ?? this.id,
+      outletId: outletId ?? this.outletId,
+      employeeName: employeeName ?? this.employeeName,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (outletId.present) {
+      map['outlet_id'] = Variable<String>(outletId.value);
+    }
+    if (employeeName.present) {
+      map['employee_name'] = Variable<String>(employeeName.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<DateTime>(endedAt.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ShiftsCompanion(')
+          ..write('id: $id, ')
+          ..write('outletId: $outletId, ')
+          ..write('employeeName: $employeeName, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ShiftNozzleAssignmentsTable extends ShiftNozzleAssignments
+    with TableInfo<$ShiftNozzleAssignmentsTable, ShiftNozzleAssignment> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ShiftNozzleAssignmentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _shiftIdMeta = const VerificationMeta(
+    'shiftId',
+  );
+  @override
+  late final GeneratedColumn<String> shiftId = GeneratedColumn<String>(
+    'shift_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES shifts (id)',
+    ),
+  );
+  static const VerificationMeta _nozzleIdMeta = const VerificationMeta(
+    'nozzleId',
+  );
+  @override
+  late final GeneratedColumn<String> nozzleId = GeneratedColumn<String>(
+    'nozzle_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES nozzles (id)',
+    ),
+  );
+  static const VerificationMeta _assignedAtMeta = const VerificationMeta(
+    'assignedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> assignedAt = GeneratedColumn<DateTime>(
+    'assigned_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, shiftId, nozzleId, assignedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'shift_nozzle_assignments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ShiftNozzleAssignment> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('shift_id')) {
+      context.handle(
+        _shiftIdMeta,
+        shiftId.isAcceptableOrUnknown(data['shift_id']!, _shiftIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_shiftIdMeta);
+    }
+    if (data.containsKey('nozzle_id')) {
+      context.handle(
+        _nozzleIdMeta,
+        nozzleId.isAcceptableOrUnknown(data['nozzle_id']!, _nozzleIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nozzleIdMeta);
+    }
+    if (data.containsKey('assigned_at')) {
+      context.handle(
+        _assignedAtMeta,
+        assignedAt.isAcceptableOrUnknown(data['assigned_at']!, _assignedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_assignedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {shiftId, nozzleId},
+  ];
+  @override
+  ShiftNozzleAssignment map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ShiftNozzleAssignment(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      shiftId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}shift_id'],
+      )!,
+      nozzleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nozzle_id'],
+      )!,
+      assignedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}assigned_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ShiftNozzleAssignmentsTable createAlias(String alias) {
+    return $ShiftNozzleAssignmentsTable(attachedDatabase, alias);
+  }
+}
+
+class ShiftNozzleAssignment extends DataClass
+    implements Insertable<ShiftNozzleAssignment> {
+  final String id;
+  final String shiftId;
+  final String nozzleId;
+  final DateTime assignedAt;
+  const ShiftNozzleAssignment({
+    required this.id,
+    required this.shiftId,
+    required this.nozzleId,
+    required this.assignedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['shift_id'] = Variable<String>(shiftId);
+    map['nozzle_id'] = Variable<String>(nozzleId);
+    map['assigned_at'] = Variable<DateTime>(assignedAt);
+    return map;
+  }
+
+  ShiftNozzleAssignmentsCompanion toCompanion(bool nullToAbsent) {
+    return ShiftNozzleAssignmentsCompanion(
+      id: Value(id),
+      shiftId: Value(shiftId),
+      nozzleId: Value(nozzleId),
+      assignedAt: Value(assignedAt),
+    );
+  }
+
+  factory ShiftNozzleAssignment.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ShiftNozzleAssignment(
+      id: serializer.fromJson<String>(json['id']),
+      shiftId: serializer.fromJson<String>(json['shiftId']),
+      nozzleId: serializer.fromJson<String>(json['nozzleId']),
+      assignedAt: serializer.fromJson<DateTime>(json['assignedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'shiftId': serializer.toJson<String>(shiftId),
+      'nozzleId': serializer.toJson<String>(nozzleId),
+      'assignedAt': serializer.toJson<DateTime>(assignedAt),
+    };
+  }
+
+  ShiftNozzleAssignment copyWith({
+    String? id,
+    String? shiftId,
+    String? nozzleId,
+    DateTime? assignedAt,
+  }) => ShiftNozzleAssignment(
+    id: id ?? this.id,
+    shiftId: shiftId ?? this.shiftId,
+    nozzleId: nozzleId ?? this.nozzleId,
+    assignedAt: assignedAt ?? this.assignedAt,
+  );
+  ShiftNozzleAssignment copyWithCompanion(
+    ShiftNozzleAssignmentsCompanion data,
+  ) {
+    return ShiftNozzleAssignment(
+      id: data.id.present ? data.id.value : this.id,
+      shiftId: data.shiftId.present ? data.shiftId.value : this.shiftId,
+      nozzleId: data.nozzleId.present ? data.nozzleId.value : this.nozzleId,
+      assignedAt: data.assignedAt.present
+          ? data.assignedAt.value
+          : this.assignedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ShiftNozzleAssignment(')
+          ..write('id: $id, ')
+          ..write('shiftId: $shiftId, ')
+          ..write('nozzleId: $nozzleId, ')
+          ..write('assignedAt: $assignedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, shiftId, nozzleId, assignedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ShiftNozzleAssignment &&
+          other.id == this.id &&
+          other.shiftId == this.shiftId &&
+          other.nozzleId == this.nozzleId &&
+          other.assignedAt == this.assignedAt);
+}
+
+class ShiftNozzleAssignmentsCompanion
+    extends UpdateCompanion<ShiftNozzleAssignment> {
+  final Value<String> id;
+  final Value<String> shiftId;
+  final Value<String> nozzleId;
+  final Value<DateTime> assignedAt;
+  final Value<int> rowid;
+  const ShiftNozzleAssignmentsCompanion({
+    this.id = const Value.absent(),
+    this.shiftId = const Value.absent(),
+    this.nozzleId = const Value.absent(),
+    this.assignedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ShiftNozzleAssignmentsCompanion.insert({
+    required String id,
+    required String shiftId,
+    required String nozzleId,
+    required DateTime assignedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       shiftId = Value(shiftId),
+       nozzleId = Value(nozzleId),
+       assignedAt = Value(assignedAt);
+  static Insertable<ShiftNozzleAssignment> custom({
+    Expression<String>? id,
+    Expression<String>? shiftId,
+    Expression<String>? nozzleId,
+    Expression<DateTime>? assignedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (shiftId != null) 'shift_id': shiftId,
+      if (nozzleId != null) 'nozzle_id': nozzleId,
+      if (assignedAt != null) 'assigned_at': assignedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ShiftNozzleAssignmentsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? shiftId,
+    Value<String>? nozzleId,
+    Value<DateTime>? assignedAt,
+    Value<int>? rowid,
+  }) {
+    return ShiftNozzleAssignmentsCompanion(
+      id: id ?? this.id,
+      shiftId: shiftId ?? this.shiftId,
+      nozzleId: nozzleId ?? this.nozzleId,
+      assignedAt: assignedAt ?? this.assignedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (shiftId.present) {
+      map['shift_id'] = Variable<String>(shiftId.value);
+    }
+    if (nozzleId.present) {
+      map['nozzle_id'] = Variable<String>(nozzleId.value);
+    }
+    if (assignedAt.present) {
+      map['assigned_at'] = Variable<DateTime>(assignedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ShiftNozzleAssignmentsCompanion(')
+          ..write('id: $id, ')
+          ..write('shiftId: $shiftId, ')
+          ..write('nozzleId: $nozzleId, ')
+          ..write('assignedAt: $assignedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $NozzleReadingsTable extends NozzleReadings
     with TableInfo<$NozzleReadingsTable, NozzleReading> {
   @override
@@ -1982,6 +2776,20 @@ class $NozzleReadingsTable extends NozzleReadings
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'REFERENCES nozzles (id)',
+    ),
+  );
+  static const VerificationMeta _shiftIdMeta = const VerificationMeta(
+    'shiftId',
+  );
+  @override
+  late final GeneratedColumn<String> shiftId = GeneratedColumn<String>(
+    'shift_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES shifts (id)',
     ),
   );
   static const VerificationMeta _openingMilliLitresMeta =
@@ -2095,6 +2903,7 @@ class $NozzleReadingsTable extends NozzleReadings
     id,
     outletId,
     nozzleId,
+    shiftId,
     openingMilliLitres,
     closingMilliLitres,
     ordinaryTestingDispensedMilliLitres,
@@ -2138,6 +2947,12 @@ class $NozzleReadingsTable extends NozzleReadings
       );
     } else if (isInserting) {
       context.missing(_nozzleIdMeta);
+    }
+    if (data.containsKey('shift_id')) {
+      context.handle(
+        _shiftIdMeta,
+        shiftId.isAcceptableOrUnknown(data['shift_id']!, _shiftIdMeta),
+      );
     }
     if (data.containsKey('opening_milli_litres')) {
       context.handle(
@@ -2252,6 +3067,10 @@ class $NozzleReadingsTable extends NozzleReadings
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {shiftId, nozzleId},
+  ];
+  @override
   NozzleReading map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return NozzleReading(
@@ -2267,6 +3086,10 @@ class $NozzleReadingsTable extends NozzleReadings
         DriftSqlType.string,
         data['${effectivePrefix}nozzle_id'],
       )!,
+      shiftId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}shift_id'],
+      ),
       openingMilliLitres: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}opening_milli_litres'],
@@ -2320,6 +3143,7 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
   final String id;
   final String outletId;
   final String nozzleId;
+  final String? shiftId;
   final int openingMilliLitres;
   final int closingMilliLitres;
   final int ordinaryTestingDispensedMilliLitres;
@@ -2334,6 +3158,7 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
     required this.id,
     required this.outletId,
     required this.nozzleId,
+    this.shiftId,
     required this.openingMilliLitres,
     required this.closingMilliLitres,
     required this.ordinaryTestingDispensedMilliLitres,
@@ -2351,6 +3176,9 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
     map['id'] = Variable<String>(id);
     map['outlet_id'] = Variable<String>(outletId);
     map['nozzle_id'] = Variable<String>(nozzleId);
+    if (!nullToAbsent || shiftId != null) {
+      map['shift_id'] = Variable<String>(shiftId);
+    }
     map['opening_milli_litres'] = Variable<int>(openingMilliLitres);
     map['closing_milli_litres'] = Variable<int>(closingMilliLitres);
     map['ordinary_testing_dispensed_milli_litres'] = Variable<int>(
@@ -2377,6 +3205,9 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
       id: Value(id),
       outletId: Value(outletId),
       nozzleId: Value(nozzleId),
+      shiftId: shiftId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shiftId),
       openingMilliLitres: Value(openingMilliLitres),
       closingMilliLitres: Value(closingMilliLitres),
       ordinaryTestingDispensedMilliLitres: Value(
@@ -2407,6 +3238,7 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
       id: serializer.fromJson<String>(json['id']),
       outletId: serializer.fromJson<String>(json['outletId']),
       nozzleId: serializer.fromJson<String>(json['nozzleId']),
+      shiftId: serializer.fromJson<String?>(json['shiftId']),
       openingMilliLitres: serializer.fromJson<int>(json['openingMilliLitres']),
       closingMilliLitres: serializer.fromJson<int>(json['closingMilliLitres']),
       ordinaryTestingDispensedMilliLitres: serializer.fromJson<int>(
@@ -2438,6 +3270,7 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
       'id': serializer.toJson<String>(id),
       'outletId': serializer.toJson<String>(outletId),
       'nozzleId': serializer.toJson<String>(nozzleId),
+      'shiftId': serializer.toJson<String?>(shiftId),
       'openingMilliLitres': serializer.toJson<int>(openingMilliLitres),
       'closingMilliLitres': serializer.toJson<int>(closingMilliLitres),
       'ordinaryTestingDispensedMilliLitres': serializer.toJson<int>(
@@ -2463,6 +3296,7 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
     String? id,
     String? outletId,
     String? nozzleId,
+    Value<String?> shiftId = const Value.absent(),
     int? openingMilliLitres,
     int? closingMilliLitres,
     int? ordinaryTestingDispensedMilliLitres,
@@ -2477,6 +3311,7 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
     id: id ?? this.id,
     outletId: outletId ?? this.outletId,
     nozzleId: nozzleId ?? this.nozzleId,
+    shiftId: shiftId.present ? shiftId.value : this.shiftId,
     openingMilliLitres: openingMilliLitres ?? this.openingMilliLitres,
     closingMilliLitres: closingMilliLitres ?? this.closingMilliLitres,
     ordinaryTestingDispensedMilliLitres:
@@ -2502,6 +3337,7 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
       id: data.id.present ? data.id.value : this.id,
       outletId: data.outletId.present ? data.outletId.value : this.outletId,
       nozzleId: data.nozzleId.present ? data.nozzleId.value : this.nozzleId,
+      shiftId: data.shiftId.present ? data.shiftId.value : this.shiftId,
       openingMilliLitres: data.openingMilliLitres.present
           ? data.openingMilliLitres.value
           : this.openingMilliLitres,
@@ -2545,6 +3381,7 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
           ..write('id: $id, ')
           ..write('outletId: $outletId, ')
           ..write('nozzleId: $nozzleId, ')
+          ..write('shiftId: $shiftId, ')
           ..write('openingMilliLitres: $openingMilliLitres, ')
           ..write('closingMilliLitres: $closingMilliLitres, ')
           ..write(
@@ -2572,6 +3409,7 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
     id,
     outletId,
     nozzleId,
+    shiftId,
     openingMilliLitres,
     closingMilliLitres,
     ordinaryTestingDispensedMilliLitres,
@@ -2590,6 +3428,7 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
           other.id == this.id &&
           other.outletId == this.outletId &&
           other.nozzleId == this.nozzleId &&
+          other.shiftId == this.shiftId &&
           other.openingMilliLitres == this.openingMilliLitres &&
           other.closingMilliLitres == this.closingMilliLitres &&
           other.ordinaryTestingDispensedMilliLitres ==
@@ -2610,6 +3449,7 @@ class NozzleReadingsCompanion extends UpdateCompanion<NozzleReading> {
   final Value<String> id;
   final Value<String> outletId;
   final Value<String> nozzleId;
+  final Value<String?> shiftId;
   final Value<int> openingMilliLitres;
   final Value<int> closingMilliLitres;
   final Value<int> ordinaryTestingDispensedMilliLitres;
@@ -2625,6 +3465,7 @@ class NozzleReadingsCompanion extends UpdateCompanion<NozzleReading> {
     this.id = const Value.absent(),
     this.outletId = const Value.absent(),
     this.nozzleId = const Value.absent(),
+    this.shiftId = const Value.absent(),
     this.openingMilliLitres = const Value.absent(),
     this.closingMilliLitres = const Value.absent(),
     this.ordinaryTestingDispensedMilliLitres = const Value.absent(),
@@ -2641,6 +3482,7 @@ class NozzleReadingsCompanion extends UpdateCompanion<NozzleReading> {
     required String id,
     required String outletId,
     required String nozzleId,
+    this.shiftId = const Value.absent(),
     required int openingMilliLitres,
     required int closingMilliLitres,
     required int ordinaryTestingDispensedMilliLitres,
@@ -2677,6 +3519,7 @@ class NozzleReadingsCompanion extends UpdateCompanion<NozzleReading> {
     Expression<String>? id,
     Expression<String>? outletId,
     Expression<String>? nozzleId,
+    Expression<String>? shiftId,
     Expression<int>? openingMilliLitres,
     Expression<int>? closingMilliLitres,
     Expression<int>? ordinaryTestingDispensedMilliLitres,
@@ -2693,6 +3536,7 @@ class NozzleReadingsCompanion extends UpdateCompanion<NozzleReading> {
       if (id != null) 'id': id,
       if (outletId != null) 'outlet_id': outletId,
       if (nozzleId != null) 'nozzle_id': nozzleId,
+      if (shiftId != null) 'shift_id': shiftId,
       if (openingMilliLitres != null)
         'opening_milli_litres': openingMilliLitres,
       if (closingMilliLitres != null)
@@ -2723,6 +3567,7 @@ class NozzleReadingsCompanion extends UpdateCompanion<NozzleReading> {
     Value<String>? id,
     Value<String>? outletId,
     Value<String>? nozzleId,
+    Value<String?>? shiftId,
     Value<int>? openingMilliLitres,
     Value<int>? closingMilliLitres,
     Value<int>? ordinaryTestingDispensedMilliLitres,
@@ -2739,6 +3584,7 @@ class NozzleReadingsCompanion extends UpdateCompanion<NozzleReading> {
       id: id ?? this.id,
       outletId: outletId ?? this.outletId,
       nozzleId: nozzleId ?? this.nozzleId,
+      shiftId: shiftId ?? this.shiftId,
       openingMilliLitres: openingMilliLitres ?? this.openingMilliLitres,
       closingMilliLitres: closingMilliLitres ?? this.closingMilliLitres,
       ordinaryTestingDispensedMilliLitres:
@@ -2773,6 +3619,9 @@ class NozzleReadingsCompanion extends UpdateCompanion<NozzleReading> {
     }
     if (nozzleId.present) {
       map['nozzle_id'] = Variable<String>(nozzleId.value);
+    }
+    if (shiftId.present) {
+      map['shift_id'] = Variable<String>(shiftId.value);
     }
     if (openingMilliLitres.present) {
       map['opening_milli_litres'] = Variable<int>(openingMilliLitres.value);
@@ -2826,6 +3675,7 @@ class NozzleReadingsCompanion extends UpdateCompanion<NozzleReading> {
           ..write('id: $id, ')
           ..write('outletId: $outletId, ')
           ..write('nozzleId: $nozzleId, ')
+          ..write('shiftId: $shiftId, ')
           ..write('openingMilliLitres: $openingMilliLitres, ')
           ..write('closingMilliLitres: $closingMilliLitres, ')
           ..write(
@@ -2857,6 +3707,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PumpsTable pumps = $PumpsTable(this);
   late final $PumpFacesTable pumpFaces = $PumpFacesTable(this);
   late final $NozzlesTable nozzles = $NozzlesTable(this);
+  late final $ShiftsTable shifts = $ShiftsTable(this);
+  late final $ShiftNozzleAssignmentsTable shiftNozzleAssignments =
+      $ShiftNozzleAssignmentsTable(this);
   late final $NozzleReadingsTable nozzleReadings = $NozzleReadingsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -2867,6 +3720,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     pumps,
     pumpFaces,
     nozzles,
+    shifts,
+    shiftNozzleAssignments,
     nozzleReadings,
   ];
 }
@@ -2935,6 +3790,25 @@ final class $$OutletsTableReferences
     ).filter((f) => f.outletId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_nozzlesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ShiftsTable, List<Shift>> _shiftsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.shifts,
+    aliasName: 'outlets__id__shifts__outlet_id',
+  );
+
+  $$ShiftsTableProcessedTableManager get shiftsRefs {
+    final manager = $$ShiftsTableTableManager(
+      $_db,
+      $_db.shifts,
+    ).filter((f) => f.outletId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_shiftsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -3059,6 +3933,31 @@ class $$OutletsTableFilterComposer
           }) => $$NozzlesTableFilterComposer(
             $db: $db,
             $table: $db.nozzles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> shiftsRefs(
+    Expression<bool> Function($$ShiftsTableFilterComposer f) f,
+  ) {
+    final $$ShiftsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.shifts,
+      getReferencedColumn: (t) => t.outletId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShiftsTableFilterComposer(
+            $db: $db,
+            $table: $db.shifts,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3247,6 +4146,31 @@ class $$OutletsTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> shiftsRefs<T extends Object>(
+    Expression<T> Function($$ShiftsTableAnnotationComposer a) f,
+  ) {
+    final $$ShiftsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.shifts,
+      getReferencedColumn: (t) => t.outletId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShiftsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.shifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> nozzleReadingsRefs<T extends Object>(
     Expression<T> Function($$NozzleReadingsTableAnnotationComposer a) f,
   ) {
@@ -3289,6 +4213,7 @@ class $$OutletsTableTableManager
           PrefetchHooks Function({
             bool pumpsRefs,
             bool nozzlesRefs,
+            bool shiftsRefs,
             bool nozzleReadingsRefs,
           })
         > {
@@ -3367,6 +4292,7 @@ class $$OutletsTableTableManager
               ({
                 pumpsRefs = false,
                 nozzlesRefs = false,
+                shiftsRefs = false,
                 nozzleReadingsRefs = false,
               }) {
                 return PrefetchHooks(
@@ -3374,6 +4300,7 @@ class $$OutletsTableTableManager
                   explicitlyWatchedTables: [
                     if (pumpsRefs) db.pumps,
                     if (nozzlesRefs) db.nozzles,
+                    if (shiftsRefs) db.shifts,
                     if (nozzleReadingsRefs) db.nozzleReadings,
                   ],
                   addJoins: null,
@@ -3411,6 +4338,26 @@ class $$OutletsTableTableManager
                                 table,
                                 p0,
                               ).nozzlesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'outlet_id',
+                          typedResults: items,
+                        ),
+                      if (shiftsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Outlet,
+                          $OutletsTable,
+                          Shift,
+                          $ShiftsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OutletsTableReferences
+                              ._shiftsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OutletsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).shiftsRefs,
                           currentColumn: 'id',
                           referencedColumn: 'outlet_id',
                           typedResults: items,
@@ -3458,6 +4405,7 @@ typedef $$OutletsTableProcessedTableManager =
       PrefetchHooks Function({
         bool pumpsRefs,
         bool nozzlesRefs,
+        bool shiftsRefs,
         bool nozzleReadingsRefs,
       })
     >;
@@ -4408,6 +5356,31 @@ final class $$NozzlesTableReferences
     );
   }
 
+  static MultiTypedResultKey<
+    $ShiftNozzleAssignmentsTable,
+    List<ShiftNozzleAssignment>
+  >
+  _shiftNozzleAssignmentsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.shiftNozzleAssignments,
+        aliasName: 'nozzles__id__shift_nozzle_assignments__nozzle_id',
+      );
+
+  $$ShiftNozzleAssignmentsTableProcessedTableManager
+  get shiftNozzleAssignmentsRefs {
+    final manager = $$ShiftNozzleAssignmentsTableTableManager(
+      $_db,
+      $_db.shiftNozzleAssignments,
+    ).filter((f) => f.nozzleId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _shiftNozzleAssignmentsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$NozzleReadingsTable, List<NozzleReading>>
   _nozzleReadingsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.nozzleReadings,
@@ -4543,6 +5516,32 @@ class $$NozzlesTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> shiftNozzleAssignmentsRefs(
+    Expression<bool> Function($$ShiftNozzleAssignmentsTableFilterComposer f) f,
+  ) {
+    final $$ShiftNozzleAssignmentsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.shiftNozzleAssignments,
+          getReferencedColumn: (t) => t.nozzleId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ShiftNozzleAssignmentsTableFilterComposer(
+                $db: $db,
+                $table: $db.shiftNozzleAssignments,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
   }
 
   Expression<bool> nozzleReadingsRefs(
@@ -4800,6 +5799,32 @@ class $$NozzlesTableAnnotationComposer
     return composer;
   }
 
+  Expression<T> shiftNozzleAssignmentsRefs<T extends Object>(
+    Expression<T> Function($$ShiftNozzleAssignmentsTableAnnotationComposer a) f,
+  ) {
+    final $$ShiftNozzleAssignmentsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.shiftNozzleAssignments,
+          getReferencedColumn: (t) => t.nozzleId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ShiftNozzleAssignmentsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.shiftNozzleAssignments,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
   Expression<T> nozzleReadingsRefs<T extends Object>(
     Expression<T> Function($$NozzleReadingsTableAnnotationComposer a) f,
   ) {
@@ -4843,6 +5868,7 @@ class $$NozzlesTableTableManager
             bool outletId,
             bool pumpId,
             bool faceId,
+            bool shiftNozzleAssignmentsRefs,
             bool nozzleReadingsRefs,
           })
         > {
@@ -4928,11 +5954,13 @@ class $$NozzlesTableTableManager
                 outletId = false,
                 pumpId = false,
                 faceId = false,
+                shiftNozzleAssignmentsRefs = false,
                 nozzleReadingsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (shiftNozzleAssignmentsRefs) db.shiftNozzleAssignments,
                     if (nozzleReadingsRefs) db.nozzleReadings,
                   ],
                   addJoins:
@@ -4989,6 +6017,26 @@ class $$NozzlesTableTableManager
                       },
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (shiftNozzleAssignmentsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Nozzle,
+                          $NozzlesTable,
+                          ShiftNozzleAssignment,
+                          $ShiftNozzleAssignmentsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$NozzlesTableReferences
+                              ._shiftNozzleAssignmentsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$NozzlesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).shiftNozzleAssignmentsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'nozzle_id',
+                          typedResults: items,
+                        ),
                       if (nozzleReadingsRefs)
                         await $_getPrefetchedDataByColumns<
                           Nozzle,
@@ -5033,14 +6081,978 @@ typedef $$NozzlesTableProcessedTableManager =
         bool outletId,
         bool pumpId,
         bool faceId,
+        bool shiftNozzleAssignmentsRefs,
         bool nozzleReadingsRefs,
       })
+    >;
+typedef $$ShiftsTableCreateCompanionBuilder = ShiftsCompanion Function({
+  required String id,
+  required String outletId,
+  required String employeeName,
+  required DateTime startedAt,
+  Value<DateTime?> endedAt,
+  Value<String> status,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$ShiftsTableUpdateCompanionBuilder = ShiftsCompanion Function({
+  Value<String> id,
+  Value<String> outletId,
+  Value<String> employeeName,
+  Value<DateTime> startedAt,
+  Value<DateTime?> endedAt,
+  Value<String> status,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+final class $$ShiftsTableReferences
+    extends BaseReferences<_$AppDatabase, $ShiftsTable, Shift> {
+  $$ShiftsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $OutletsTable _outletIdTable(_$AppDatabase db) =>
+      db.outlets.createAlias('shifts__outlet_id__outlets__id');
+
+  $$OutletsTableProcessedTableManager get outletId {
+    final $_column = $_itemColumn<String>('outlet_id')!;
+
+    final manager = $$OutletsTableTableManager(
+      $_db,
+      $_db.outlets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_outletIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $ShiftNozzleAssignmentsTable,
+    List<ShiftNozzleAssignment>
+  >
+  _shiftNozzleAssignmentsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.shiftNozzleAssignments,
+        aliasName: 'shifts__id__shift_nozzle_assignments__shift_id',
+      );
+
+  $$ShiftNozzleAssignmentsTableProcessedTableManager
+  get shiftNozzleAssignmentsRefs {
+    final manager = $$ShiftNozzleAssignmentsTableTableManager(
+      $_db,
+      $_db.shiftNozzleAssignments,
+    ).filter((f) => f.shiftId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _shiftNozzleAssignmentsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$NozzleReadingsTable, List<NozzleReading>>
+  _nozzleReadingsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.nozzleReadings,
+    aliasName: 'shifts__id__nozzle_readings__shift_id',
+  );
+
+  $$NozzleReadingsTableProcessedTableManager get nozzleReadingsRefs {
+    final manager = $$NozzleReadingsTableTableManager(
+      $_db,
+      $_db.nozzleReadings,
+    ).filter((f) => f.shiftId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_nozzleReadingsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ShiftsTableFilterComposer
+    extends Composer<_$AppDatabase, $ShiftsTable> {
+  $$ShiftsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get employeeName => $composableBuilder(
+    column: $table.employeeName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OutletsTableFilterComposer get outletId {
+    final $$OutletsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableFilterComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> shiftNozzleAssignmentsRefs(
+    Expression<bool> Function($$ShiftNozzleAssignmentsTableFilterComposer f) f,
+  ) {
+    final $$ShiftNozzleAssignmentsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.shiftNozzleAssignments,
+          getReferencedColumn: (t) => t.shiftId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ShiftNozzleAssignmentsTableFilterComposer(
+                $db: $db,
+                $table: $db.shiftNozzleAssignments,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> nozzleReadingsRefs(
+    Expression<bool> Function($$NozzleReadingsTableFilterComposer f) f,
+  ) {
+    final $$NozzleReadingsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.nozzleReadings,
+      getReferencedColumn: (t) => t.shiftId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$NozzleReadingsTableFilterComposer(
+            $db: $db,
+            $table: $db.nozzleReadings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ShiftsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ShiftsTable> {
+  $$ShiftsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get employeeName => $composableBuilder(
+    column: $table.employeeName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OutletsTableOrderingComposer get outletId {
+    final $$OutletsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableOrderingComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ShiftsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ShiftsTable> {
+  $$ShiftsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get employeeName => $composableBuilder(
+    column: $table.employeeName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$OutletsTableAnnotationComposer get outletId {
+    final $$OutletsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> shiftNozzleAssignmentsRefs<T extends Object>(
+    Expression<T> Function($$ShiftNozzleAssignmentsTableAnnotationComposer a) f,
+  ) {
+    final $$ShiftNozzleAssignmentsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.shiftNozzleAssignments,
+          getReferencedColumn: (t) => t.shiftId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ShiftNozzleAssignmentsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.shiftNozzleAssignments,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> nozzleReadingsRefs<T extends Object>(
+    Expression<T> Function($$NozzleReadingsTableAnnotationComposer a) f,
+  ) {
+    final $$NozzleReadingsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.nozzleReadings,
+      getReferencedColumn: (t) => t.shiftId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$NozzleReadingsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.nozzleReadings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ShiftsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ShiftsTable,
+          Shift,
+          $$ShiftsTableFilterComposer,
+          $$ShiftsTableOrderingComposer,
+          $$ShiftsTableAnnotationComposer,
+          $$ShiftsTableCreateCompanionBuilder,
+          $$ShiftsTableUpdateCompanionBuilder,
+          (Shift, $$ShiftsTableReferences),
+          Shift,
+          PrefetchHooks Function({
+            bool outletId,
+            bool shiftNozzleAssignmentsRefs,
+            bool nozzleReadingsRefs,
+          })
+        > {
+  $$ShiftsTableTableManager(_$AppDatabase db, $ShiftsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ShiftsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ShiftsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ShiftsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> outletId = const Value.absent(),
+                Value<String> employeeName = const Value.absent(),
+                Value<DateTime> startedAt = const Value.absent(),
+                Value<DateTime?> endedAt = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ShiftsCompanion(
+                id: id,
+                outletId: outletId,
+                employeeName: employeeName,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                status: status,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String outletId,
+                required String employeeName,
+                required DateTime startedAt,
+                Value<DateTime?> endedAt = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ShiftsCompanion.insert(
+                id: id,
+                outletId: outletId,
+                employeeName: employeeName,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                status: status,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ShiftsTable, Shift>(table),
+                  $$ShiftsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                outletId = false,
+                shiftNozzleAssignmentsRefs = false,
+                nozzleReadingsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (shiftNozzleAssignmentsRefs) db.shiftNozzleAssignments,
+                    if (nozzleReadingsRefs) db.nozzleReadings,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (outletId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.outletId,
+                            referencedTable: $$ShiftsTableReferences
+                                ._outletIdTable(db),
+                            referencedColumn: $$ShiftsTableReferences
+                                ._outletIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (shiftNozzleAssignmentsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Shift,
+                          $ShiftsTable,
+                          ShiftNozzleAssignment,
+                          $ShiftNozzleAssignmentsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ShiftsTableReferences
+                              ._shiftNozzleAssignmentsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ShiftsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).shiftNozzleAssignmentsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'shift_id',
+                          typedResults: items,
+                        ),
+                      if (nozzleReadingsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Shift,
+                          $ShiftsTable,
+                          NozzleReading,
+                          $NozzleReadingsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ShiftsTableReferences
+                              ._nozzleReadingsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ShiftsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).nozzleReadingsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'shift_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ShiftsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ShiftsTable,
+      Shift,
+      $$ShiftsTableFilterComposer,
+      $$ShiftsTableOrderingComposer,
+      $$ShiftsTableAnnotationComposer,
+      $$ShiftsTableCreateCompanionBuilder,
+      $$ShiftsTableUpdateCompanionBuilder,
+      (Shift, $$ShiftsTableReferences),
+      Shift,
+      PrefetchHooks Function({
+        bool outletId,
+        bool shiftNozzleAssignmentsRefs,
+        bool nozzleReadingsRefs,
+      })
+    >;
+typedef $$ShiftNozzleAssignmentsTableCreateCompanionBuilder =
+    ShiftNozzleAssignmentsCompanion Function({
+      required String id,
+      required String shiftId,
+      required String nozzleId,
+      required DateTime assignedAt,
+      Value<int> rowid,
+    });
+typedef $$ShiftNozzleAssignmentsTableUpdateCompanionBuilder =
+    ShiftNozzleAssignmentsCompanion Function({
+      Value<String> id,
+      Value<String> shiftId,
+      Value<String> nozzleId,
+      Value<DateTime> assignedAt,
+      Value<int> rowid,
+    });
+
+final class $$ShiftNozzleAssignmentsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $ShiftNozzleAssignmentsTable,
+          ShiftNozzleAssignment
+        > {
+  $$ShiftNozzleAssignmentsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ShiftsTable _shiftIdTable(_$AppDatabase db) =>
+      db.shifts.createAlias('shift_nozzle_assignments__shift_id__shifts__id');
+
+  $$ShiftsTableProcessedTableManager get shiftId {
+    final $_column = $_itemColumn<String>('shift_id')!;
+
+    final manager = $$ShiftsTableTableManager(
+      $_db,
+      $_db.shifts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_shiftIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $NozzlesTable _nozzleIdTable(_$AppDatabase db) => db.nozzles
+      .createAlias('shift_nozzle_assignments__nozzle_id__nozzles__id');
+
+  $$NozzlesTableProcessedTableManager get nozzleId {
+    final $_column = $_itemColumn<String>('nozzle_id')!;
+
+    final manager = $$NozzlesTableTableManager(
+      $_db,
+      $_db.nozzles,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_nozzleIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ShiftNozzleAssignmentsTableFilterComposer
+    extends Composer<_$AppDatabase, $ShiftNozzleAssignmentsTable> {
+  $$ShiftNozzleAssignmentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get assignedAt => $composableBuilder(
+    column: $table.assignedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ShiftsTableFilterComposer get shiftId {
+    final $$ShiftsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shiftId,
+      referencedTable: $db.shifts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShiftsTableFilterComposer(
+            $db: $db,
+            $table: $db.shifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$NozzlesTableFilterComposer get nozzleId {
+    final $$NozzlesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.nozzleId,
+      referencedTable: $db.nozzles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$NozzlesTableFilterComposer(
+            $db: $db,
+            $table: $db.nozzles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ShiftNozzleAssignmentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ShiftNozzleAssignmentsTable> {
+  $$ShiftNozzleAssignmentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get assignedAt => $composableBuilder(
+    column: $table.assignedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ShiftsTableOrderingComposer get shiftId {
+    final $$ShiftsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shiftId,
+      referencedTable: $db.shifts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShiftsTableOrderingComposer(
+            $db: $db,
+            $table: $db.shifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$NozzlesTableOrderingComposer get nozzleId {
+    final $$NozzlesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.nozzleId,
+      referencedTable: $db.nozzles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$NozzlesTableOrderingComposer(
+            $db: $db,
+            $table: $db.nozzles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ShiftNozzleAssignmentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ShiftNozzleAssignmentsTable> {
+  $$ShiftNozzleAssignmentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get assignedAt => $composableBuilder(
+    column: $table.assignedAt,
+    builder: (column) => column,
+  );
+
+  $$ShiftsTableAnnotationComposer get shiftId {
+    final $$ShiftsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shiftId,
+      referencedTable: $db.shifts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShiftsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.shifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$NozzlesTableAnnotationComposer get nozzleId {
+    final $$NozzlesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.nozzleId,
+      referencedTable: $db.nozzles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$NozzlesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.nozzles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ShiftNozzleAssignmentsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ShiftNozzleAssignmentsTable,
+          ShiftNozzleAssignment,
+          $$ShiftNozzleAssignmentsTableFilterComposer,
+          $$ShiftNozzleAssignmentsTableOrderingComposer,
+          $$ShiftNozzleAssignmentsTableAnnotationComposer,
+          $$ShiftNozzleAssignmentsTableCreateCompanionBuilder,
+          $$ShiftNozzleAssignmentsTableUpdateCompanionBuilder,
+          (ShiftNozzleAssignment, $$ShiftNozzleAssignmentsTableReferences),
+          ShiftNozzleAssignment,
+          PrefetchHooks Function({bool shiftId, bool nozzleId})
+        > {
+  $$ShiftNozzleAssignmentsTableTableManager(
+    _$AppDatabase db,
+    $ShiftNozzleAssignmentsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ShiftNozzleAssignmentsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ShiftNozzleAssignmentsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ShiftNozzleAssignmentsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> shiftId = const Value.absent(),
+                Value<String> nozzleId = const Value.absent(),
+                Value<DateTime> assignedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ShiftNozzleAssignmentsCompanion(
+                id: id,
+                shiftId: shiftId,
+                nozzleId: nozzleId,
+                assignedAt: assignedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String shiftId,
+                required String nozzleId,
+                required DateTime assignedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ShiftNozzleAssignmentsCompanion.insert(
+                id: id,
+                shiftId: shiftId,
+                nozzleId: nozzleId,
+                assignedAt: assignedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $ShiftNozzleAssignmentsTable,
+                    ShiftNozzleAssignment
+                  >(table),
+                  $$ShiftNozzleAssignmentsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({shiftId = false, nozzleId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (shiftId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.shiftId,
+                        referencedTable: $$ShiftNozzleAssignmentsTableReferences
+                            ._shiftIdTable(db),
+                        referencedColumn:
+                            $$ShiftNozzleAssignmentsTableReferences
+                                ._shiftIdTable(db)
+                                .id,
+                      ) as T;
+                    }
+                    if (nozzleId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.nozzleId,
+                        referencedTable: $$ShiftNozzleAssignmentsTableReferences
+                            ._nozzleIdTable(db),
+                        referencedColumn:
+                            $$ShiftNozzleAssignmentsTableReferences
+                                ._nozzleIdTable(db)
+                                .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ShiftNozzleAssignmentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ShiftNozzleAssignmentsTable,
+      ShiftNozzleAssignment,
+      $$ShiftNozzleAssignmentsTableFilterComposer,
+      $$ShiftNozzleAssignmentsTableOrderingComposer,
+      $$ShiftNozzleAssignmentsTableAnnotationComposer,
+      $$ShiftNozzleAssignmentsTableCreateCompanionBuilder,
+      $$ShiftNozzleAssignmentsTableUpdateCompanionBuilder,
+      (ShiftNozzleAssignment, $$ShiftNozzleAssignmentsTableReferences),
+      ShiftNozzleAssignment,
+      PrefetchHooks Function({bool shiftId, bool nozzleId})
     >;
 typedef $$NozzleReadingsTableCreateCompanionBuilder =
     NozzleReadingsCompanion Function({
       required String id,
       required String outletId,
       required String nozzleId,
+      Value<String?> shiftId,
       required int openingMilliLitres,
       required int closingMilliLitres,
       required int ordinaryTestingDispensedMilliLitres,
@@ -5058,6 +7070,7 @@ typedef $$NozzleReadingsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> outletId,
       Value<String> nozzleId,
+      Value<String?> shiftId,
       Value<int> openingMilliLitres,
       Value<int> closingMilliLitres,
       Value<int> ordinaryTestingDispensedMilliLitres,
@@ -5107,6 +7120,23 @@ final class $$NozzleReadingsTableReferences
       $_db.nozzles,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_nozzleIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ShiftsTable _shiftIdTable(_$AppDatabase db) =>
+      db.shifts.createAlias('nozzle_readings__shift_id__shifts__id');
+
+  $$ShiftsTableProcessedTableManager? get shiftId {
+    final $_column = $_itemColumn<String>('shift_id');
+    if ($_column == null) return null;
+    final manager = $$ShiftsTableTableManager(
+      $_db,
+      $_db.shifts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_shiftIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -5219,6 +7249,29 @@ class $$NozzleReadingsTableFilterComposer
           }) => $$NozzlesTableFilterComposer(
             $db: $db,
             $table: $db.nozzles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ShiftsTableFilterComposer get shiftId {
+    final $$ShiftsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shiftId,
+      referencedTable: $db.shifts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShiftsTableFilterComposer(
+            $db: $db,
+            $table: $db.shifts,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5342,6 +7395,29 @@ class $$NozzleReadingsTableOrderingComposer
     );
     return composer;
   }
+
+  $$ShiftsTableOrderingComposer get shiftId {
+    final $$ShiftsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shiftId,
+      referencedTable: $db.shifts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShiftsTableOrderingComposer(
+            $db: $db,
+            $table: $db.shifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$NozzleReadingsTableAnnotationComposer
@@ -5455,6 +7531,29 @@ class $$NozzleReadingsTableAnnotationComposer
     );
     return composer;
   }
+
+  $$ShiftsTableAnnotationComposer get shiftId {
+    final $$ShiftsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shiftId,
+      referencedTable: $db.shifts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShiftsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.shifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$NozzleReadingsTableTableManager
@@ -5470,7 +7569,7 @@ class $$NozzleReadingsTableTableManager
           $$NozzleReadingsTableUpdateCompanionBuilder,
           (NozzleReading, $$NozzleReadingsTableReferences),
           NozzleReading,
-          PrefetchHooks Function({bool outletId, bool nozzleId})
+          PrefetchHooks Function({bool outletId, bool nozzleId, bool shiftId})
         > {
   $$NozzleReadingsTableTableManager(
     _$AppDatabase db,
@@ -5490,6 +7589,7 @@ class $$NozzleReadingsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> outletId = const Value.absent(),
                 Value<String> nozzleId = const Value.absent(),
+                Value<String?> shiftId = const Value.absent(),
                 Value<int> openingMilliLitres = const Value.absent(),
                 Value<int> closingMilliLitres = const Value.absent(),
                 Value<int> ordinaryTestingDispensedMilliLitres =
@@ -5509,6 +7609,7 @@ class $$NozzleReadingsTableTableManager
                 id: id,
                 outletId: outletId,
                 nozzleId: nozzleId,
+                shiftId: shiftId,
                 openingMilliLitres: openingMilliLitres,
                 closingMilliLitres: closingMilliLitres,
                 ordinaryTestingDispensedMilliLitres:
@@ -5530,6 +7631,7 @@ class $$NozzleReadingsTableTableManager
                 required String id,
                 required String outletId,
                 required String nozzleId,
+                Value<String?> shiftId = const Value.absent(),
                 required int openingMilliLitres,
                 required int closingMilliLitres,
                 required int ordinaryTestingDispensedMilliLitres,
@@ -5545,6 +7647,7 @@ class $$NozzleReadingsTableTableManager
                 id: id,
                 outletId: outletId,
                 nozzleId: nozzleId,
+                shiftId: shiftId,
                 openingMilliLitres: openingMilliLitres,
                 closingMilliLitres: closingMilliLitres,
                 ordinaryTestingDispensedMilliLitres:
@@ -5569,56 +7672,68 @@ class $$NozzleReadingsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({outletId = false, nozzleId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (outletId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.outletId,
-                        referencedTable: $$NozzleReadingsTableReferences
-                            ._outletIdTable(db),
-                        referencedColumn: $$NozzleReadingsTableReferences
-                            ._outletIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-                    if (nozzleId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.nozzleId,
-                        referencedTable: $$NozzleReadingsTableReferences
-                            ._nozzleIdTable(db),
-                        referencedColumn: $$NozzleReadingsTableReferences
-                            ._nozzleIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({outletId = false, nozzleId = false, shiftId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (outletId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.outletId,
+                            referencedTable: $$NozzleReadingsTableReferences
+                                ._outletIdTable(db),
+                            referencedColumn: $$NozzleReadingsTableReferences
+                                ._outletIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (nozzleId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.nozzleId,
+                            referencedTable: $$NozzleReadingsTableReferences
+                                ._nozzleIdTable(db),
+                            referencedColumn: $$NozzleReadingsTableReferences
+                                ._nozzleIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (shiftId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.shiftId,
+                            referencedTable: $$NozzleReadingsTableReferences
+                                ._shiftIdTable(db),
+                            referencedColumn: $$NozzleReadingsTableReferences
+                                ._shiftIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -5635,7 +7750,7 @@ typedef $$NozzleReadingsTableProcessedTableManager =
       $$NozzleReadingsTableUpdateCompanionBuilder,
       (NozzleReading, $$NozzleReadingsTableReferences),
       NozzleReading,
-      PrefetchHooks Function({bool outletId, bool nozzleId})
+      PrefetchHooks Function({bool outletId, bool nozzleId, bool shiftId})
     >;
 
 class $AppDatabaseManager {
@@ -5649,6 +7764,13 @@ class $AppDatabaseManager {
       $$PumpFacesTableTableManager(_db, _db.pumpFaces);
   $$NozzlesTableTableManager get nozzles =>
       $$NozzlesTableTableManager(_db, _db.nozzles);
+  $$ShiftsTableTableManager get shifts =>
+      $$ShiftsTableTableManager(_db, _db.shifts);
+  $$ShiftNozzleAssignmentsTableTableManager get shiftNozzleAssignments =>
+      $$ShiftNozzleAssignmentsTableTableManager(
+        _db,
+        _db.shiftNozzleAssignments,
+      );
   $$NozzleReadingsTableTableManager get nozzleReadings =>
       $$NozzleReadingsTableTableManager(_db, _db.nozzleReadings);
 }
