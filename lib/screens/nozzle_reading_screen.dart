@@ -2,8 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/app_database.dart';
 import '../data/database_provider.dart';
-import '../data/outlet_repository.dart';
-import '../domain/nozzle_sales_calculator.dart';
+import '../data/nozzle_reading_repository.dart';
 
 class NozzleReadingScreen extends StatefulWidget {
   final String? outletId;
@@ -18,343 +17,225 @@ class NozzleReadingScreen extends StatefulWidget {
   });
 
   @override
-  State<NozzleReadingScreen> createState() =>
-      _NozzleReadingScreenState();
-}
-
-class NozzleData {
-  final String id;
-  final String nozzleNumber;
-  final String fuel;
-  final int positionNumber;
-
-  final TextEditingController opening = TextEditingController();
-  final TextEditingController closing = TextEditingController();
-
-  final TextEditingController ordinaryDispensed =
-      TextEditingController(text: '0');
-  final TextEditingController ordinaryReturned =
-      TextEditingController(text: '0');
-
-  final TextEditingController densityDispensed =
-      TextEditingController(text: '0');
-  final TextEditingController densityReturned =
-      TextEditingController(text: '0');
-
-  final TextEditingController price = TextEditingController();
-
-  NozzleData({
-    required this.id,
-    required this.nozzleNumber,
-    required this.fuel,
-    required this.positionNumber,
-  });
-
-  double _value(TextEditingController controller) {
-    final text = controller.text.trim();
-    return text.isEmpty ? 0 : double.parse(text);
-  }
-
-  NozzleSalesResult get calculation {
-    return NozzleSalesCalculator.calculate(
-      NozzleReadingInput(
-        openingReading: opening.text.trim().isEmpty
-            ? '0'
-            : opening.text.trim(),
-        closingReading: closing.text.trim().isEmpty
-            ? '0'
-            : closing.text.trim(),
-        ordinaryTestingDispensed: ordinaryDispensed.text.trim().isEmpty
-            ? '0'
-            : ordinaryDispensed.text.trim(),
-        ordinaryTestingReturned: ordinaryReturned.text.trim().isEmpty
-            ? '0'
-            : ordinaryReturned.text.trim(),
-        densityTestingDispensed: densityDispensed.text.trim().isEmpty
-            ? '0'
-            : densityDispensed.text.trim(),
-        densityTestingReturned: densityReturned.text.trim().isEmpty
-            ? '0'
-            : densityReturned.text.trim(),
-        fuelPricePerLitre: price.text.trim().isEmpty
-            ? '0'
-            : price.text.trim(),
-      ),
-    );
-  }
-
-  double get grossSales => calculation.grossMeterDifferenceLitres;
-  double get netSales => calculation.netCustomerSalesLitres;
-  double get salesAmount => calculation.salesAmountRupees;
-
-  void dispose() {
-    opening.dispose();
-    closing.dispose();
-    ordinaryDispensed.dispose();
-    ordinaryReturned.dispose();
-    densityDispensed.dispose();
-    densityReturned.dispose();
-    price.dispose();
-  }
+  State<NozzleReadingScreen> createState() => _NozzleReadingScreenState();
 }
 
 class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
-  late final Future<List<Nozzle>> _nozzlesFuture;
+  late final NozzleReadingRepository _repository;
+  late Future<List<Shift>> _shiftsFuture;
 
-  final List<NozzleData> _nozzles = [];
-  bool _initialized = false;
+  Shift? _selectedShift;
+  List<Nozzle> _assignedNozzles = [];
+  final Map<String, _NozzleReadingFields> _fields = {};
+  final Set<String> _savedNozzleIds = {};
+  bool _loadingNozzles = false;
+  bool _saving = false;
 
   @override
   void initState() {
     super.initState();
-
-    _nozzlesFuture = _loadConfiguredNozzles();
+    _repository = NozzleReadingRepository(appDatabase);
+    _shiftsFuture = _loadShifts();
   }
 
-  Future<List<Nozzle>> _loadConfiguredNozzles() async {
-    if (widget.outletId == null || widget.outletId!.isEmpty) {
-      throw StateError('Outlet ID is missing.');
+  Future<List<Shift>> _loadShifts() {
+    final outletId = widget.outletId;
+    if (outletId == null || outletId.isEmpty) {
+      throw StateError('Outlet ID is missing. Return to the outlet dashboard.');
     }
-
-    final repository = OutletRepository(appDatabase);
-
-    return repository.getActiveNozzlesForOutlet(widget.outletId!);
+    return _repository.getOpenShifts(outletId);
   }
 
-  void _initializeNozzleData(List<Nozzle> configuredNozzles) {
-    if (_initialized) return;
+  Future<void> _selectShift(Shift? shift) async {
+    if (shift == null) return;
 
-    for (final nozzle in configuredNozzles) {
-      _nozzles.add(
-        NozzleData(
-          id: nozzle.id,
-          nozzleNumber: nozzle.nozzleNumber,
-          fuel: nozzle.fuelType,
-          positionNumber: nozzle.positionNumber,
-        ),
-      );
-    }
-
-    _initialized = true;
-  }
-
-  @override
-  void dispose() {
-    for (final nozzle in _nozzles) {
-      nozzle.dispose();
-    }
-    super.dispose();
-  }
-
-  double get _totalMSLitres => _nozzles
-      .where((n) => n.fuel == 'MS')
-      .fold(0.0, (sum, n) => sum + _safeSales(n, true));
-
-  double get _totalHSDLitres => _nozzles
-      .where((n) => n.fuel == 'HSD')
-      .fold(0.0, (sum, n) => sum + _safeSales(n, true));
-
-  double get _totalMSAmount => _nozzles
-      .where((n) => n.fuel == 'MS')
-      .fold(0.0, (sum, n) => sum + _safeSales(n, false));
-
-  double get _totalHSDAmount => _nozzles
-      .where((n) => n.fuel == 'HSD')
-      .fold(0.0, (sum, n) => sum + _safeSales(n, false));
-
-  double _safeSales(NozzleData nozzle, bool litres) {
-    try {
-      return litres ? nozzle.netSales : nozzle.salesAmount;
-    } on FormatException {
-      return 0;
-    }
-  }
-
-  void _refresh() {
-    setState(() {});
-  }
-
-  bool _validateNozzle(NozzleData nozzle) {
-    if (nozzle.opening.text.trim().isEmpty ||
-        nozzle.closing.text.trim().isEmpty ||
-        nozzle.price.text.trim().isEmpty) {
-      return false;
-    }
+    setState(() {
+      _selectedShift = shift;
+      _assignedNozzles = [];
+      _fields.clear();
+      _savedNozzleIds.clear();
+      _loadingNozzles = true;
+    });
 
     try {
-      final result = nozzle.calculation;
+      final nozzles = await _repository.getAssignedNozzles(shift.id);
+      final fields = <String, _NozzleReadingFields>{};
+      final savedIds = <String>{};
 
-      if (nozzle._value(nozzle.opening) < 0 ||
-          nozzle._value(nozzle.closing) < 0 ||
-          nozzle._value(nozzle.price) <= 0) {
-        return false;
+      for (final nozzle in nozzles) {
+        final previous = await _repository.getLastClosingReading(nozzle.id);
+        final existing = await _repository.getReadingForShiftAndNozzle(
+          shiftId: shift.id,
+          nozzleId: nozzle.id,
+        );
+        final item = _NozzleReadingFields(
+          opening: previous == null ? '' : _litres(previous),
+          openingWasLoaded: previous != null,
+        );
+        if (existing != null) {
+          savedIds.add(nozzle.id);
+          item
+            ..opening.text = _litres(existing.openingMilliLitres)
+            ..closing.text = _litres(existing.closingMilliLitres)
+            ..ordinaryDispensed.text =
+                _litres(existing.ordinaryTestingDispensedMilliLitres)
+            ..ordinaryReturned.text =
+                _litres(existing.ordinaryTestingReturnedMilliLitres)
+            ..densityDispensed.text =
+                _litres(existing.densityTestingDispensedMilliLitres)
+            ..densityReturned.text =
+                _litres(existing.densityTestingReturnedMilliLitres)
+            ..price.text =
+                (existing.fuelPricePaisePerLitre / 100).toStringAsFixed(2);
+        }
+        fields[nozzle.id] = item;
       }
 
-      if (result.grossMeterDifferenceLitres < 0) {
-        return false;
-      }
-
-      return true;
-    } on FormatException {
-      return false;
+      if (!mounted) return;
+      setState(() {
+        _assignedNozzles = nozzles;
+        _fields.addAll(fields);
+        _savedNozzleIds.addAll(savedIds);
+        _loadingNozzles = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _loadingNozzles = false);
+      _showMessage('Could not load shift nozzles: $error');
     }
   }
 
-  void _saveReadings() {
-    final invalid = _nozzles.where((n) => !_validateNozzle(n)).toList();
+  static String _litres(int milliLitres) =>
+      (milliLitres / 1000).toStringAsFixed(3);
 
-    if (_nozzles.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No active configured nozzles found.'),
-        ),
-      );
-      return;
+  static int _toMilliLitres(String value, String fieldName) {
+    final parsed = double.tryParse(value.trim());
+    if (parsed == null || !parsed.isFinite || parsed < 0) {
+      throw FormatException('Enter a valid $fieldName in litres.');
     }
+    return (parsed * 1000).round();
+  }
 
-    if (invalid.isNotEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Please check the readings, testing quantities and fuel price.',
-          ),
-        ),
-      );
-      return;
+  static int _toPaise(String value) {
+    final parsed = double.tryParse(value.trim());
+    if (parsed == null || !parsed.isFinite || parsed <= 0) {
+      throw const FormatException('Enter a valid fuel price.');
     }
+    return (parsed * 100).round();
+  }
 
+  void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Calculations completed. Database saving will be connected next.',
-        ),
-      ),
+      SnackBar(content: Text(message)),
     );
+  }
+
+  Future<void> _saveReadings() async {
+    final shift = _selectedShift;
+    if (shift == null) {
+      _showMessage('Select an open employee shift first.');
+      return;
+    }
+
+    final pending = _assignedNozzles
+        .where((nozzle) => !_savedNozzleIds.contains(nozzle.id))
+        .toList();
+
+    if (pending.isEmpty) {
+      _showMessage('All assigned nozzles already have saved readings.');
+      return;
+    }
+
+    setState(() => _saving = true);
+    int savedCount = 0;
+
+    try {
+      for (final nozzle in pending) {
+        final fields = _fields[nozzle.id]!;
+        final opening = _toMilliLitres(fields.opening.text, 'opening reading');
+        final closing = _toMilliLitres(
+          fields.closing.text,
+          'closing reading',
+        );
+
+        await _repository.saveNozzleReading(
+          id: '${shift.id}_${nozzle.id}',
+          shiftId: shift.id,
+          nozzleId: nozzle.id,
+          openingMilliLitres: opening,
+          closingMilliLitres: closing,
+          ordinaryTestingDispensedMilliLitres: _toMilliLitres(
+            fields.ordinaryDispensed.text,
+            'ordinary testing dispensed',
+          ),
+          ordinaryTestingReturnedMilliLitres: _toMilliLitres(
+            fields.ordinaryReturned.text,
+            'ordinary testing returned',
+          ),
+          densityTestingDispensedMilliLitres: _toMilliLitres(
+            fields.densityDispensed.text,
+            'density testing dispensed',
+          ),
+          densityTestingReturnedMilliLitres: _toMilliLitres(
+            fields.densityReturned.text,
+            'density testing returned',
+          ),
+          fuelPricePaisePerLitre: _toPaise(fields.price.text),
+        );
+        savedCount++;
+        _savedNozzleIds.add(nozzle.id);
+      }
+
+      if (mounted) {
+        setState(() {});
+        _showMessage('$savedCount nozzle reading(s) saved successfully.');
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {});
+        _showMessage(
+          savedCount == 0
+              ? 'Could not save readings: $error'
+              : '$savedCount reading(s) saved. Remaining readings stopped: $error',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   Widget _numberField(
     String label,
     TextEditingController controller, {
-    bool required = false,
+    bool readOnly = false,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 10),
       child: TextFormField(
         controller: controller,
-        keyboardType: const TextInputType.numberWithOptions(
-          decimal: true,
-        ),
-        onChanged: (_) => _refresh(),
+        readOnly: readOnly,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
         decoration: InputDecoration(
-          labelText: required ? '$label *' : label,
+          labelText: label,
           filled: true,
-          fillColor: Colors.white,
+          fillColor: readOnly ? const Color(0xFFEFF2F7) : Colors.white,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
           ),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 14,
-          ),
         ),
       ),
     );
   }
 
-  Widget _summaryCard(
-    String title,
-    String litres,
-    String amount,
-    Color color,
-  ) {
-    return Expanded(
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: color,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text('Sales: $litres L'),
-              const SizedBox(height: 5),
-              Text(
-                'Amount: ₹$amount',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _resultRow(
-    String label,
-    String value, {
-    bool bold = false,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        children: [
-          Expanded(child: Text(label)),
-          Text(
-            value,
-            style: TextStyle(
-              fontWeight: bold ? FontWeight.bold : FontWeight.normal,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Color _fuelColor(String fuel) {
-    final normalizedFuel = fuel.trim().toUpperCase();
-
-    if (normalizedFuel == 'MS') {
-      return Colors.green;
-    }
-
-    if (normalizedFuel == 'HSD') {
-      return Colors.blue;
-    }
-
-    if (normalizedFuel == 'PP' || normalizedFuel == 'POWER PETROL') {
-      return Colors.orange;
-    }
-
-    return Colors.blueGrey;
-  }
-
-  Widget _nozzleCard(NozzleData nozzle) {
-    final fuelColor = _fuelColor(nozzle.fuel);
-
-    double gross = 0;
-    double net = 0;
-    double amount = 0;
-
-    try {
-      gross = nozzle.grossSales;
-      net = nozzle.netSales;
-      amount = nozzle.salesAmount;
-    } on FormatException {
-      // Invalid partial input is corrected by the user.
-    }
+  Widget _nozzleCard(Nozzle nozzle) {
+    final fields = _fields[nozzle.id]!;
+    final saved = _savedNozzleIds.contains(nozzle.id);
+    final fuelColor = nozzle.fuelType == 'MS' ? Colors.green : Colors.blue;
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      elevation: 2,
+      margin: const EdgeInsets.only(bottom: 14),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -369,97 +250,92 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
                     ),
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: fuelColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    nozzle.fuel,
-                    style: TextStyle(
-                      color: fuelColor,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                Chip(
+                  label: Text(nozzle.fuelType),
+                  backgroundColor: fuelColor.withValues(alpha: 0.12),
                 ),
+                if (saved)
+                  const Padding(
+                    padding: EdgeInsets.only(left: 6),
+                    child: Icon(Icons.check_circle, color: Colors.green),
+                  ),
               ],
             ),
-            Text(
-              'Position ${nozzle.positionNumber}',
-              style: const TextStyle(color: Colors.blueGrey),
-            ),
-            const Divider(height: 25),
-            const Text(
-              'Meter Readings',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
+            Text('Position ${nozzle.positionNumber}'),
+            if (saved)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  'Reading saved',
+                  style: TextStyle(
+                    color: Colors.green,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            const SizedBox(height: 10),
             _numberField(
-              'Closing Meter Reading',
-              nozzle.closing,
-              required: true,
+              'Opening Meter Reading (L)',
+              fields.opening,
+              readOnly: saved || fields.openingWasLoaded,
             ),
             _numberField(
-              'Opening Meter Reading',
-              nozzle.opening,
-              required: true,
+              'Closing Meter Reading (L)',
+              fields.closing,
+              readOnly: saved,
             ),
-            const Divider(height: 25),
-            const Text(
-              'Testing Details (Litres)',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
+            const Divider(),
             _numberField(
               'Ordinary Testing Dispensed (L)',
-              nozzle.ordinaryDispensed,
+              fields.ordinaryDispensed,
+              readOnly: saved,
             ),
             _numberField(
               'Ordinary Testing Returned (L)',
-              nozzle.ordinaryReturned,
+              fields.ordinaryReturned,
+              readOnly: saved,
             ),
             _numberField(
-              'Density Test Dispensed (L)',
-              nozzle.densityDispensed,
+              'Density Testing Dispensed (L)',
+              fields.densityDispensed,
+              readOnly: saved,
             ),
             _numberField(
-              'Density Test Returned (L)',
-              nozzle.densityReturned,
+              'Density Testing Returned (L)',
+              fields.densityReturned,
+              readOnly: saved,
             ),
-            const Divider(height: 25),
             _numberField(
               'Fuel Price per Litre (₹)',
-              nozzle.price,
-              required: true,
+              fields.price,
+              readOnly: saved,
             ),
-            const Divider(height: 25),
-            const Text(
-              'Sales Calculation',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 10),
-            _resultRow(
-              'Gross Meter Difference',
-              '${gross.toStringAsFixed(3)} L',
-            ),
-            _resultRow(
-              'Net Customer Sales',
-              '${net.toStringAsFixed(3)} L',
-              bold: true,
-            ),
-            _resultRow(
-              'Sales Amount',
-              '₹${amount.toStringAsFixed(2)}',
-              bold: true,
-            ),
+            if (saved)
+              Text(
+                'Net sales: ${_netLitres(nozzle.id)} L',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
           ],
         ),
       ),
     );
+  }
+
+  String _netLitres(String nozzleId) {
+    final fields = _fields[nozzleId]!;
+    final opening = double.tryParse(fields.opening.text) ?? 0;
+    final closing = double.tryParse(fields.closing.text) ?? 0;
+    final ordinary = double.tryParse(fields.ordinaryDispensed.text) ?? 0;
+    final density = double.tryParse(fields.densityDispensed.text) ?? 0;
+    return (closing - opening - ordinary - density).toStringAsFixed(3);
+  }
+
+  @override
+  void dispose() {
+    for (final fields in _fields.values) {
+      fields.dispose();
+    }
+    super.dispose();
   }
 
   @override
@@ -472,34 +348,30 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
         foregroundColor: Colors.white,
       ),
       body: SafeArea(
-        child: FutureBuilder<List<Nozzle>>(
-          future: _nozzlesFuture,
+        child: FutureBuilder<List<Shift>>(
+          future: _shiftsFuture,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(
-                child: CircularProgressIndicator(),
-              );
+              return const Center(child: CircularProgressIndicator());
             }
-
             if (snapshot.hasError) {
               return Center(
                 child: Padding(
                   padding: const EdgeInsets.all(20),
-                  child: Text(
-                    'Could not load configured nozzles:\n${snapshot.error}',
-                    textAlign: TextAlign.center,
-                  ),
+                  child: Text('Could not load open shifts: ${snapshot.error}'),
                 ),
               );
             }
 
-            final configuredNozzles = snapshot.data ?? [];
-            _initializeNozzleData(configuredNozzles);
-
-            if (_nozzles.isEmpty) {
+            final shifts = snapshot.data ?? [];
+            if (shifts.isEmpty) {
               return const Center(
-                child: Text(
-                  'No active nozzles are configured for this outlet.',
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text(
+                    'There are no open employee shifts. Create a shift and assign its nozzles in Shift Management first.',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               );
             }
@@ -508,65 +380,101 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
               padding: const EdgeInsets.all(16),
               children: [
                 const Text(
-                  'Daily Fuel Sales Summary',
+                  'Select Employee Shift',
                   style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    _summaryCard(
-                      'Petrol (MS)',
-                      _totalMSLitres.toStringAsFixed(3),
-                      _totalMSAmount.toStringAsFixed(2),
-                      Colors.green,
-                    ),
-                    _summaryCard(
-                      'Diesel (HSD)',
-                      _totalHSDLitres.toStringAsFixed(3),
-                      _totalHSDAmount.toStringAsFixed(2),
-                      Colors.blue,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                const Text(
-                  'Configured Nozzles',
-                  style: TextStyle(
-                    fontSize: 20,
+                    fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  'MS: ${_nozzles.where((n) => n.fuel == 'MS').length}  |  '
-                  'HSD: ${_nozzles.where((n) => n.fuel == 'HSD').length}  |  '
-                  'Total: ${_nozzles.length}',
+                DropdownButtonFormField<Shift>(
+                  initialValue: shifts.any((s) => s.id == _selectedShift?.id)
+                      ? _selectedShift
+                      : null,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    filled: true,
+                    fillColor: Colors.white,
+                  ),
+                  hint: const Text('Choose an open shift'),
+                  items: shifts
+                      .map(
+                        (shift) => DropdownMenuItem<Shift>(
+                          value: shift,
+                          child: Text(
+                            '${shift.employeeName} — ${shift.startedAt.toLocal()}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: _saving ? null : _selectShift,
                 ),
-                const SizedBox(height: 12),
-                ..._nozzles.map(_nozzleCard),
-                SizedBox(
-                  height: 52,
-                  child: ElevatedButton(
-                    onPressed: _saveReadings,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF1746A2),
-                      foregroundColor: Colors.white,
-                    ),
-                    child: const Text(
-                      'CALCULATE & SAVE READINGS',
-                      style: TextStyle(fontWeight: FontWeight.bold),
+                const SizedBox(height: 18),
+                if (_loadingNozzles)
+                  const Center(child: CircularProgressIndicator()),
+                if (!_loadingNozzles && _selectedShift != null &&
+                    _assignedNozzles.isEmpty)
+                  const Text(
+                    'Nozzles have not been assigned to this shift. Assign nozzles in Shift Management.',
+                  ),
+                if (!_loadingNozzles)
+                  ..._assignedNozzles.map(_nozzleCard),
+                if (_assignedNozzles.isNotEmpty)
+                  SizedBox(
+                    height: 50,
+                    child: ElevatedButton(
+                      onPressed: _saving ? null : _saveReadings,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1746A2),
+                        foregroundColor: Colors.white,
+                      ),
+                      child: _saving
+                          ? const CircularProgressIndicator(
+                              color: Colors.white,
+                            )
+                          : const Text(
+                              'SAVE NOZZLE READINGS',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 25),
               ],
             );
           },
         ),
       ),
     );
+  }
+}
+
+class _NozzleReadingFields {
+  final TextEditingController opening;
+  final TextEditingController closing = TextEditingController();
+  final TextEditingController ordinaryDispensed =
+      TextEditingController(text: '0');
+  final TextEditingController ordinaryReturned =
+      TextEditingController(text: '0');
+  final TextEditingController densityDispensed =
+      TextEditingController(text: '0');
+  final TextEditingController densityReturned =
+      TextEditingController(text: '0');
+  final TextEditingController price = TextEditingController();
+  final bool openingWasLoaded;
+
+  _NozzleReadingFields({
+    required String opening,
+    required this.openingWasLoaded,
+  }) : opening = TextEditingController(text: opening);
+
+  void dispose() {
+    opening.dispose();
+    closing.dispose();
+    ordinaryDispensed.dispose();
+    ordinaryReturned.dispose();
+    densityDispensed.dispose();
+    densityReturned.dispose();
+    price.dispose();
   }
 }

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'nozzle_reading_screen.dart';
+import 'shift_management_screen.dart';
 
 class OwnerDashboardScreen extends StatelessWidget {
   final String? outletId;
@@ -183,8 +184,29 @@ class OwnerDashboardScreen extends StatelessWidget {
               ),
               _buildOperationTile(
                 icon: Icons.swap_horiz,
-                title: 'Duty Handover',
-                subtitle: 'Manage employee shift handover',
+                title: 'Shift Management',
+                subtitle: 'Create employee shifts and assign nozzles',
+                onTap: () {
+                  if (outletId == null || outletId!.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Outlet information is missing. Please register the outlet first.',
+                        ),
+                      ),
+                    );
+                    return;
+                  }
+
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => ShiftManagementScreen(
+                        outletId: outletId!,
+                      ),
+                    ),
+                  );
+                },
               ),
               _buildOperationTile(
                 icon: Icons.water_drop_outlined,
