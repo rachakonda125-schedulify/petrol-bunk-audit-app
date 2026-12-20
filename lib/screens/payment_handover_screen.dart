@@ -40,6 +40,8 @@ class _PaymentHandoverScreenState extends State<PaymentHandoverScreen> {
   final _other = TextEditingController(text: '0');
   final _actualCash = TextEditingController(text: '0');
   final _explanation = TextEditingController();
+  final _correctionReason = TextEditingController();
+  PaymentHandover? _existing;
   bool _saving = false;
 
   @override
@@ -60,6 +62,7 @@ class _PaymentHandoverScreenState extends State<PaymentHandoverScreen> {
     _other.dispose();
     _actualCash.dispose();
     _explanation.dispose();
+    _correctionReason.dispose();
     super.dispose();
   }
 
@@ -77,9 +80,11 @@ class _PaymentHandoverScreenState extends State<PaymentHandoverScreen> {
   Future<void> _selectShift(Shift? shift) async {
     if (shift == null) return;
     final sales = await _handovers.totalSalesPaiseForShift(shift.id);
+    final existing = await _handovers.getHandoverForShift(shift.id);
     setState(() {
       _selectedShift = shift;
       _salesPaise = sales;
+      _existing = existing;
     });
   }
 
@@ -95,25 +100,46 @@ class _PaymentHandoverScreenState extends State<PaymentHandoverScreen> {
     }
     setState(() => _saving = true);
     try {
-      final handover = await _handovers.recordHandover(
-        actor: widget.session,
-        id: 'handover_${shift.id}',
-        shiftId: shift.id,
-        cashCollectedPaise: _paise(_cash.text),
-        upiPaise: _paise(_upi.text),
-        cardPaise: _paise(_card.text),
-        otherNonCashPaise: _paise(_other.text),
-        actualCashHandedOverPaise: _paise(_actualCash.text),
-        explanation: _explanation.text,
-      );
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Handover saved. Cash difference ${formatRupees(handover.cashDifferencePaise)}.',
+      if (_existing != null) {
+        await _handovers.correctHandover(
+          actor: widget.session,
+          handoverId: _existing!.id,
+          cashCollectedPaise: _paise(_cash.text),
+          upiPaise: _paise(_upi.text),
+          cardPaise: _paise(_card.text),
+          otherNonCashPaise: _paise(_other.text),
+          actualCashHandedOverPaise: _paise(_actualCash.text),
+          reason: _correctionReason.text,
+        );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Correction saved. The original handover was preserved.',
+            ),
           ),
-        ),
-      );
+        );
+      } else {
+        final handover = await _handovers.recordHandover(
+          actor: widget.session,
+          id: 'handover_${shift.id}',
+          shiftId: shift.id,
+          cashCollectedPaise: _paise(_cash.text),
+          upiPaise: _paise(_upi.text),
+          cardPaise: _paise(_card.text),
+          otherNonCashPaise: _paise(_other.text),
+          actualCashHandedOverPaise: _paise(_actualCash.text),
+          explanation: _explanation.text,
+        );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Handover saved. Cash difference ${formatRupees(handover.cashDifferencePaise)}.',
+            ),
+          ),
+        );
+      }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -168,6 +194,12 @@ class _PaymentHandoverScreenState extends State<PaymentHandoverScreen> {
             ),
             const SizedBox(height: 12),
             Text('Total nozzle sales: ${formatRupees(_salesPaise)}'),
+            if (_existing != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Original handover is immutable. Cash ${formatRupees(_existing!.actualCashHandedOverPaise)}, difference ${formatRupees(_existing!.cashDifferencePaise)}.',
+              ),
+            ],
             const SizedBox(height: 12),
             _field(_cash, 'Cash collected'),
             _field(_upi, 'PhonePe / UPI'),
@@ -181,10 +213,22 @@ class _PaymentHandoverScreenState extends State<PaymentHandoverScreen> {
                 border: OutlineInputBorder(),
               ),
             ),
+            if (_existing != null) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _correctionReason,
+                decoration: const InputDecoration(
+                  labelText: 'Correction reason',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: _saving ? null : _save,
-              child: const Text('SAVE HANDOVER'),
+              child: Text(
+                _existing == null ? 'SAVE HANDOVER' : 'SAVE CORRECTION',
+              ),
             ),
           ],
         ),

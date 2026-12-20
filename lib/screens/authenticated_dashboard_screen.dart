@@ -5,6 +5,7 @@ import '../data/authentication_repository.dart';
 import '../data/outlet_repository.dart';
 import '../domain/app_role.dart';
 import 'dispenser_configuration_screen.dart';
+import 'manager_dashboard_screen.dart';
 import 'owner_dashboard_screen.dart';
 
 class AuthenticatedDashboardScreen extends StatelessWidget {
@@ -42,6 +43,18 @@ class AuthenticatedDashboardScreen extends StatelessWidget {
           if (nozzle.fuelType == 'HSD') hsdCount++;
         }
       }
+    }
+    if (session.role == AppRole.manager) {
+      return ManagerDashboardScreen(
+        outletId: session.outletId,
+        managerName: session.displayName,
+        outletName: outlet.name,
+        numberOfPumps: pumps.length,
+        msNozzleCount: msCount,
+        hsdNozzleCount: hsdCount,
+        session: session,
+        database: appDatabase,
+      );
     }
     return OwnerDashboardScreen(
       outletId: session.outletId,

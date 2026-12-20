@@ -17,6 +17,121 @@ class CalibrationRepository {
   final DateTime Function() _clock;
   int _idSequence = 0;
 
+  Future<CalibrationVersion> publishCalibration({
+    required AuthenticatedSession? actor,
+    required String tankId,
+    required int minimumWholeMillimetre,
+    required int maximumWholeMillimetre,
+    required int perMillimetreMilliLitres,
+    required Map<int, int> chartValuesMilliLitres,
+    String? chartReference,
+  }) async {
+    if (minimumWholeMillimetre < 0 ||
+        maximumWholeMillimetre < minimumWholeMillimetre) {
+      throw ArgumentError('Calibration range is invalid.');
+    }
+    if (perMillimetreMilliLitres < 0) {
+      throw ArgumentError('Per-1-mm value cannot be negative.');
+    }
+    if (chartValuesMilliLitres.isEmpty) {
+      throw ArgumentError('Enter at least one calibration chart point.');
+    }
+    for (final entry in chartValuesMilliLitres.entries) {
+      if (entry.key < minimumWholeMillimetre ||
+          entry.key > maximumWholeMillimetre ||
+          entry.value < 0) {
+        throw ArgumentError('Calibration chart points are invalid.');
+      }
+    }
+    await requireActorPermission(
+      authentication,
+      actor,
+      AppPermission.manageCalibration,
+    );
+    final editor = actor!;
+    return database.transaction(() async {
+      await verifyActorInTransaction(database, editor, {
+        AppRole.owner,
+        AppRole.manager,
+      });
+      final tank =
+          await (database.select(database.tanks)..where(
+                (t) =>
+                    t.id.equals(tankId) &
+                    t.outletId.equals(editor.outletId) &
+                    t.isActive.equals(true),
+              ))
+              .getSingleOrNull();
+      if (tank == null) throw StateError('Tank is unavailable for this outlet.');
+      final latest =
+          await (database.select(database.calibrationVersions)
+                ..where((v) => v.tankId.equals(tankId))
+                ..orderBy([(v) => OrderingTerm.desc(v.versionNumber)])
+                ..limit(1))
+              .getSingleOrNull();
+      final versionId = _id('cal');
+      final now = _clock();
+      await database
+          .into(database.calibrationVersions)
+          .insert(
+            CalibrationVersionsCompanion.insert(
+              id: versionId,
+              tankId: tankId,
+              versionNumber: (latest?.versionNumber ?? 0) + 1,
+              minimumWholeMillimetre: minimumWholeMillimetre,
+              maximumWholeMillimetre: maximumWholeMillimetre,
+              perMillimetreMilliLitres: perMillimetreMilliLitres,
+              chartReference: Value(
+                chartReference?.trim().isEmpty ?? true
+                    ? null
+                    : chartReference!.trim(),
+              ),
+              createdByAccountId: editor.accountId,
+              createdAt: now,
+            ),
+          );
+      for (final entry in chartValuesMilliLitres.entries) {
+        await database
+            .into(database.calibrationPoints)
+            .insert(
+              CalibrationPointsCompanion.insert(
+                calibrationVersionId: versionId,
+                wholeMillimetre: entry.key,
+                chartValueMilliLitres: entry.value,
+              ),
+            );
+      }
+      final current = await (database.select(
+        database.currentTankCalibrations,
+      )..where((c) => c.tankId.equals(tankId))).getSingleOrNull();
+      if (current == null) {
+        await database
+            .into(database.currentTankCalibrations)
+            .insert(
+              CurrentTankCalibrationsCompanion.insert(
+                tankId: tankId,
+                calibrationVersionId: versionId,
+                publishedByAccountId: editor.accountId,
+                publishedAt: now,
+              ),
+            );
+      } else {
+        await (database.update(
+          database.currentTankCalibrations,
+        )..where((c) => c.tankId.equals(tankId))).write(
+          CurrentTankCalibrationsCompanion(
+            calibrationVersionId: Value(versionId),
+            publishedByAccountId: Value(editor.accountId),
+            publishedAt: Value(now),
+          ),
+        );
+      }
+      return (database.select(
+        database.calibrationVersions,
+      )..where((v) => v.id.equals(versionId))).getSingle();
+    });
+  }
+
   Future<void> updatePerMillimetre({
     required AuthenticatedSession? actor,
     required String calibrationVersionId,

@@ -1,4 +1,22 @@
+import 'package:drift/drift.dart';
+
+import '../domain/business_day.dart';
 import 'app_database.dart';
+import 'authentication_repository.dart';
+import 'payment_handover_repository.dart';
+import 'stock_repository.dart';
+
+class ProductSalesTotals {
+  const ProductSalesTotals({
+    required this.productId,
+    required this.netMilliLitres,
+    required this.salesPaise,
+  });
+
+  final String productId;
+  final int netMilliLitres;
+  final int salesPaise;
+}
 
 class DashboardSalesSummary {
   const DashboardSalesSummary({
@@ -33,10 +51,40 @@ class DashboardSalesSummary {
   );
 }
 
+class OwnerDashboardSnapshot {
+  const OwnerDashboardSnapshot({
+    required this.todaySalesPaise,
+    required this.todayProducts,
+    required this.stock,
+    required this.variance,
+    required this.unclassifiedMsMilliLitres,
+  });
+
+  final int todaySalesPaise;
+  final List<ProductSalesTotals> todayProducts;
+  final List<ProductStockSnapshot> stock;
+  final List<StockVarianceSnapshot> variance;
+  final int unclassifiedMsMilliLitres;
+
+  static const empty = OwnerDashboardSnapshot(
+    todaySalesPaise: 0,
+    todayProducts: [],
+    stock: [],
+    variance: [],
+    unclassifiedMsMilliLitres: 0,
+  );
+}
+
 class DashboardSalesRepository {
-  DashboardSalesRepository(this.database);
+  DashboardSalesRepository(
+    this.database, {
+    this.authentication,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
 
   final AppDatabase database;
+  final AuthenticationRepository? authentication;
+  final DateTime Function() _clock;
 
   Future<DashboardSalesSummary> loadOutletSummary(String outletId) async {
     final readings = await (database.select(
@@ -51,10 +99,7 @@ class DashboardSalesRepository {
     for (final reading in readings) {
       totalNet += reading.netSalesMilliLitres;
       totalSales += reading.salesAmountPaise;
-      final nozzle = await (database.select(
-        database.nozzles,
-      )..where((n) => n.id.equals(reading.nozzleId))).getSingleOrNull();
-      if (nozzle?.fuelType == 'HSD') {
+      if (reading.productId == productDiesel) {
         hsdNet += reading.netSalesMilliLitres;
         hsdSales += reading.salesAmountPaise;
       } else {
@@ -62,16 +107,7 @@ class DashboardSalesRepository {
         msSales += reading.salesAmountPaise;
       }
     }
-    final handovers = await (database.select(
-      database.paymentHandovers,
-    )..where((h) => h.outletId.equals(outletId))).get();
-    var cash = 0;
-    var nonCash = 0;
-    for (final handover in handovers) {
-      cash += handover.actualCashHandedOverPaise;
-      nonCash +=
-          handover.upiPaise + handover.cardPaise + handover.otherNonCashPaise;
-    }
+    final cash = await _effectiveCollections(outletId);
     return DashboardSalesSummary(
       totalNetMilliLitres: totalNet,
       totalSalesPaise: totalSales,
@@ -79,9 +115,89 @@ class DashboardSalesRepository {
       msSalesPaise: msSales,
       hsdNetMilliLitres: hsdNet,
       hsdSalesPaise: hsdSales,
-      cashHandedOverPaise: cash,
-      nonCashPaise: nonCash,
+      cashHandedOverPaise: cash.cash,
+      nonCashPaise: cash.nonCash,
     );
+  }
+
+  Future<OwnerDashboardSnapshot> loadOwnerDashboard(String outletId) async {
+    final outlet = await (database.select(
+      database.outlets,
+    )..where((o) => o.id.equals(outletId))).getSingleOrNull();
+    if (outlet == null) return OwnerDashboardSnapshot.empty;
+    final start = BusinessDay.startOf(
+      instant: _clock(),
+      startMinutes: outlet.businessDayStartMinutes,
+    );
+    final end = start.add(const Duration(days: 1));
+    final readings =
+        await (database.select(database.nozzleReadings)..where(
+              (r) =>
+                  r.outletId.equals(outletId) &
+                  r.recordedAt.isBiggerOrEqualValue(start) &
+                  r.recordedAt.isSmallerThanValue(end),
+            ))
+            .get();
+    final totals = {
+      for (final id in catalogProductIds)
+        id: ProductSalesTotals(productId: id, netMilliLitres: 0, salesPaise: 0),
+    };
+    var todaySales = 0;
+    var unclassified = 0;
+    for (final reading in readings) {
+      todaySales += reading.salesAmountPaise;
+      final productId = reading.productId;
+      if (productId == null || !totals.containsKey(productId)) {
+        unclassified += reading.netSalesMilliLitres;
+        continue;
+      }
+      final current = totals[productId]!;
+      totals[productId] = ProductSalesTotals(
+        productId: productId,
+        netMilliLitres: current.netMilliLitres + reading.netSalesMilliLitres,
+        salesPaise: current.salesPaise + reading.salesAmountPaise,
+      );
+    }
+    final auth = authentication;
+    final stockRepo = auth == null
+        ? null
+        : StockRepository(database, auth, clock: _clock);
+    final stock = stockRepo == null
+        ? const <ProductStockSnapshot>[]
+        : await stockRepo.currentStock(outletId);
+    final variance = stockRepo == null
+        ? const <StockVarianceSnapshot>[]
+        : await stockRepo.previewVariance(outletId: outletId, asOf: _clock());
+    return OwnerDashboardSnapshot(
+      todaySalesPaise: todaySales,
+      todayProducts: [for (final id in catalogProductIds) totals[id]!],
+      stock: stock,
+      variance: variance,
+      unclassifiedMsMilliLitres: unclassified,
+    );
+  }
+
+  Future<({int cash, int nonCash})> _effectiveCollections(
+    String outletId,
+  ) async {
+    final handovers = await (database.select(
+      database.paymentHandovers,
+    )..where((h) => h.outletId.equals(outletId))).get();
+    var cash = 0;
+    var nonCash = 0;
+    for (final handover in handovers) {
+      final latest =
+          await (database.select(database.paymentHandoverCorrections)
+                ..where((c) => c.handoverId.equals(handover.id))
+                ..orderBy([(c) => OrderingTerm.desc(c.revisionNumber)])
+                ..limit(1))
+              .getSingleOrNull();
+      final effective = EffectivePaymentHandover.from(handover, latest);
+      cash += effective.actualCashHandedOverPaise;
+      nonCash +=
+          effective.upiPaise + effective.cardPaise + effective.otherNonCashPaise;
+    }
+    return (cash: cash, nonCash: nonCash);
   }
 }
 

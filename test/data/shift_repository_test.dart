@@ -318,7 +318,7 @@ void main() {
   group('Shift repository hardening', () {
     test('rejects a Pump Operator account from another outlet', () async {
       await database.customStatement(
-        "INSERT INTO outlets VALUES ('outlet-02','Owner','Other','D','Oil','A','C','S','1',100)",
+        "INSERT INTO outlets VALUES ('outlet-02','Owner','Other','D','Oil','A','C','S','1',0,100)",
       );
       final credential = await auth.hashCredential('remote-password');
       await database.customStatement(

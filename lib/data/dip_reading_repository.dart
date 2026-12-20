@@ -293,5 +293,30 @@ class DipReadingRepository {
     });
   }
 
+  Future<List<DipReading>> listOutletDipHistory({
+    required AuthenticatedSession? actor,
+  }) async {
+    await requireActorPermission(
+      authentication,
+      actor,
+      AppPermission.viewDipReadings,
+    );
+    final reader = actor!;
+    await verifyActorInTransaction(database, reader, {
+      AppRole.owner,
+      AppRole.manager,
+      AppRole.accountant,
+    });
+    final tanks = await (database.select(
+      database.tanks,
+    )..where((t) => t.outletId.equals(reader.outletId))).get();
+    if (tanks.isEmpty) return const [];
+    final tankIds = tanks.map((tank) => tank.id).toList();
+    return (database.select(database.dipReadings)
+          ..where((d) => d.tankId.isIn(tankIds))
+          ..orderBy([(d) => OrderingTerm.desc(d.recordedAt)]))
+        .get();
+  }
+
   static String _defaultId() => 'dip-${DateTime.now().microsecondsSinceEpoch}';
 }

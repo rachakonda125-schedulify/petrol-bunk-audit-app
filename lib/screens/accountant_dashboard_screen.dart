@@ -4,8 +4,12 @@ import '../data/authentication_repository.dart';
 import '../data/database_provider.dart';
 import '../domain/app_role.dart';
 import '../widgets/authenticated_session_guard.dart';
+import 'accountant_dip_reading_screen.dart';
+import 'analytics_screen.dart';
+import 'duty_less_screen.dart';
 import 'nozzle_reading_screen.dart';
 import 'payment_handover_screen.dart';
+import 'reports_screen.dart';
 
 class AccountantDashboardScreen extends StatelessWidget {
   const AccountantDashboardScreen({super.key, required this.session});
@@ -55,8 +59,43 @@ class AccountantDashboardScreen extends StatelessWidget {
             ),
             ListTile(
               title: const Text('Tank Dip Readings'),
-              subtitle: const Text(
-                'Dip entry remains on the existing accountant permission.',
+              subtitle: const Text('Enter daily dip measurements'),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      AccountantDipReadingScreen(session: session),
+                ),
+              ),
+            ),
+            ListTile(
+              title: const Text('Duty Less Ledger'),
+              subtitle: const Text('Review employee cash shortfalls'),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => DutyLessScreen(session: session),
+                ),
+              ),
+            ),
+            ListTile(
+              title: const Text('Analytics'),
+              subtitle: const Text('Daily, weekly and monthly sales'),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => AnalyticsScreen(session: session),
+                ),
+              ),
+            ),
+            ListTile(
+              title: const Text('Reports'),
+              subtitle: const Text('Download persisted outlet reports'),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ReportsScreen(session: session),
+                ),
               ),
             ),
           ],

@@ -7,12 +7,18 @@ import '../data/dashboard_sales_repository.dart';
 import '../data/database_provider.dart';
 import '../data/outlet_repository.dart';
 import '../domain/app_role.dart';
+import '../domain/business_day.dart';
+import 'analytics_screen.dart';
 import 'dispenser_configuration_screen.dart';
+import 'duty_less_screen.dart';
 import 'employee_management_screen.dart';
 import 'manager_accounts_screen.dart';
 import 'nozzle_product_mapping_screen.dart';
 import 'payment_handover_screen.dart';
 import 'pump_operator_accounts_screen.dart';
+import 'reports_screen.dart';
+import 'salary_history_screen.dart';
+import 'tank_management_screen.dart';
 import '../widgets/authenticated_session_guard.dart';
 
 class OwnerDashboardScreen extends StatelessWidget {
@@ -85,75 +91,109 @@ class OwnerDashboardScreen extends StatelessWidget {
                 style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 15),
-              FutureBuilder<DashboardSalesSummary>(
+              FutureBuilder<OwnerDashboardSnapshot>(
                 future: outletId == null
-                    ? Future.value(DashboardSalesSummary.empty)
-                    : DashboardSalesRepository(database ?? appDatabase)
-                        .loadOutletSummary(outletId!),
+                    ? Future.value(OwnerDashboardSnapshot.empty)
+                    : DashboardSalesRepository(
+                        database ?? appDatabase,
+                        authentication: session == null
+                            ? null
+                            : authenticationRepository,
+                      ).loadOwnerDashboard(outletId!),
                 builder: (context, snapshot) {
-                  final summary = snapshot.data ?? DashboardSalesSummary.empty;
+                  if (snapshot.hasError) {
+                    return const Text('Unable to load dashboard data.');
+                  }
+                  if (!snapshot.hasData) {
+                    return const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  final data = snapshot.data!;
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildSummaryCard(
-                        title: 'Total Fuel Sales',
-                        value: formatLitres(summary.totalNetMilliLitres),
-                        subtitle: formatRupees(summary.totalSalesPaise),
-                        icon: Icons.local_gas_station,
-                      ),
-                      const SizedBox(height: 12),
-                      _buildSummaryCard(
-                        title: 'Cash Handed Over',
-                        value: formatRupees(summary.cashHandedOverPaise),
-                        subtitle:
-                            'Non-cash ${formatRupees(summary.nonCashPaise)}',
-                        icon: Icons.payments_outlined,
+                        title: "Today's total sales",
+                        value: formatRupees(data.todaySalesPaise),
+                        subtitle: 'Business-day sales from saved readings',
+                        icon: Icons.currency_rupee,
                       ),
                       const SizedBox(height: 18),
                       const Text(
-                        'Fuel-wise Performance',
+                        "Today's fuel sales by product",
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(height: 15),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildFuelCard(
-                              title: 'Petrol (MS)',
-                              litres: formatLitres(summary.msNetMilliLitres),
-                              amount: formatRupees(summary.msSalesPaise),
-                              rate: '—',
-                            ),
+                      const SizedBox(height: 12),
+                      ...data.todayProducts.map(
+                        (product) => Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _buildFuelCard(
+                            title: productDisplayName(product.productId),
+                            litres: formatLitres(product.netMilliLitres),
+                            amount: formatRupees(product.salesPaise),
+                            rate: '—',
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildFuelCard(
-                              title: 'Diesel (HSD)',
-                              litres: formatLitres(summary.hsdNetMilliLitres),
-                              amount: formatRupees(summary.hsdSalesPaise),
-                              rate: '—',
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
+                      if (data.unclassifiedMsMilliLitres > 0)
+                        Text(
+                          'Unclassified MS: ${formatLitres(data.unclassifiedMsMilliLitres)}',
+                        ),
+                      const SizedBox(height: 18),
+                      const Text(
+                        'Current tank stock',
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (data.stock.isEmpty)
+                        const Text('No tank stock is available yet.')
+                      else
+                        ...data.stock.map(
+                          (product) => Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _buildStockCard(
+                              title: productDisplayName(product.productId),
+                              stock: product.actualMilliLitres == null
+                                  ? 'Dip reading missing'
+                                  : formatLitres(product.actualMilliLitres!),
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 18),
+                      const Text(
+                        'Expected versus actual stock difference',
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (data.variance.isEmpty)
+                        const Text('Stock variance is unavailable.')
+                      else
+                        ...data.variance.map(
+                          (row) => Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _buildStockCard(
+                              title: productDisplayName(row.productId),
+                              stock: row.incomplete
+                                  ? 'Incomplete readings'
+                                  : '${formatLitres(row.differenceMilliLitres ?? 0)}'
+                                      '${row.differencePercent == null ? '' : ' (${row.differencePercent!.toStringAsFixed(1)}%)'}',
+                            ),
+                          ),
+                        ),
                     ],
                   );
                 },
-              ),
-              const SizedBox(height: 25),
-              const Text(
-                'Available Stock',
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 15),
-              _buildStockCard(title: 'Petrol Stock (MS)', stock: 'Not entered'),
-              const SizedBox(height: 12),
-              _buildStockCard(
-                title: 'Diesel Stock (HSD)',
-                stock: 'Not entered',
               ),
               const SizedBox(height: 25),
               const Text(
@@ -297,16 +337,66 @@ class OwnerDashboardScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-              _buildOperationTile(
-                icon: Icons.water_drop_outlined,
-                title: 'Tank Dip Readings',
-                subtitle: 'Monitor fuel stock measurements',
-              ),
-              _buildOperationTile(
-                icon: Icons.bar_chart,
-                title: 'Reports',
-                subtitle: 'View sales and business reports',
-              ),
+              if (session != null)
+                _buildOperationTile(
+                  icon: Icons.propane_tank_outlined,
+                  title: 'Tank Stock Management',
+                  subtitle: 'Configure 2 to 5 tanks and product assignment',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => TankManagementScreen(session: session!),
+                    ),
+                  ),
+                ),
+              if (session != null)
+                _buildOperationTile(
+                  icon: Icons.water_drop_outlined,
+                  title: 'Duty Less Ledger',
+                  subtitle: 'Review employee cash shortfalls and recovery',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => DutyLessScreen(session: session!),
+                    ),
+                  ),
+                ),
+              if (session != null)
+                _buildOperationTile(
+                  icon: Icons.payments,
+                  title: 'Salary and Deductions',
+                  subtitle: 'Employee salary history and payment status',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => SalaryHistoryScreen(session: session!),
+                    ),
+                  ),
+                ),
+              if (session != null)
+                _buildOperationTile(
+                  icon: Icons.insights_outlined,
+                  title: 'Analytics',
+                  subtitle: 'Daily, weekly and monthly business reports',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => AnalyticsScreen(session: session!),
+                    ),
+                  ),
+                ),
+              if (session != null)
+                _buildOperationTile(
+                  icon: Icons.bar_chart,
+                  title: 'Reports',
+                  subtitle: 'Download sales, stock and audit reports',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ReportsScreen(session: session!),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

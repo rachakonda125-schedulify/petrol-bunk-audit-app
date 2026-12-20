@@ -153,10 +153,10 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     await db.customStatement(
-      "INSERT INTO outlets VALUES ('o1','Owner','One','D','Oil','A','C','S','1',100)",
+      "INSERT INTO outlets VALUES ('o1','Owner','One','D','Oil','A','C','S','1',0,100)",
     );
     await db.customStatement(
-      "INSERT INTO outlets VALUES ('o2','Owner','Two','D','Oil','A','C','S','1',100)",
+      "INSERT INTO outlets VALUES ('o2','Owner','Two','D','Oil','A','C','S','1',0,100)",
     );
     await db.customStatement(
       "INSERT INTO accounts (id,outlet_id,display_name,mobile_number,role,credential_hash,credential_salt,created_at) VALUES ('a1','o1','A','9000000001','owner','h','s',100)",
@@ -198,7 +198,7 @@ void main() {
       "INSERT INTO tanks VALUES ('tank1','o1',1,'product_diesel','HSD',6000000,1,'a1',100)",
     );
     await db.customStatement(
-      "INSERT INTO calibration_versions VALUES ('cal1','tank1',1,0,200,6729,'a1',100)",
+      "INSERT INTO calibration_versions VALUES ('cal1','tank1',1,0,200,6729,NULL,'a1',100)",
     );
     await db.customStatement(
       "INSERT INTO calibration_points VALUES ('cal1',105,5627101)",
@@ -226,7 +226,7 @@ void main() {
     );
     await expectLater(
       db.customStatement(
-        "INSERT INTO calibration_versions VALUES ('bad-cal','tank1',2,200,0,-1,'a1',101)",
+        "INSERT INTO calibration_versions VALUES ('bad-cal','tank1',2,200,0,-1,NULL,'a1',101)",
       ),
       throwsA(anything),
     );

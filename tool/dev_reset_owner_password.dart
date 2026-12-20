@@ -9,7 +9,7 @@ import 'package:petrol_bunk_audit_app/domain/app_role.dart';
 
 const String ownerPasswordResetDevEvent = 'OWNER_PASSWORD_RESET_DEV';
 const String liveApplicationDatabaseName = 'schedulify_ultra_pro.sqlite';
-const int expectedSchemaVersion = 7;
+const int expectedSchemaVersion = 8;
 
 class OwnerPasswordResetResult {
   const OwnerPasswordResetResult({

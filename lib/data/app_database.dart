@@ -17,6 +17,8 @@ class Outlets extends Table {
   TextColumn get city => text()();
   TextColumn get state => text()();
   TextColumn get pinCode => text()();
+  IntColumn get businessDayStartMinutes =>
+      integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
 
   @override
@@ -425,6 +427,7 @@ class CalibrationVersions extends Table {
   IntColumn get perMillimetreMilliLitres => integer().customConstraint(
     'NOT NULL CHECK (per_millimetre_milli_litres >= 0)',
   )();
+  TextColumn get chartReference => text().nullable()();
   TextColumn get createdByAccountId => text().references(Accounts, #id)();
   DateTimeColumn get createdAt => dateTime()();
 
@@ -675,6 +678,212 @@ class PaymentHandoverAuditEvents extends Table {
   ];
 }
 
+class PaymentHandoverCorrections extends Table {
+  TextColumn get id => text()();
+  TextColumn get handoverId => text().references(PaymentHandovers, #id)();
+  TextColumn get outletId => text().references(Outlets, #id)();
+  IntColumn get revisionNumber =>
+      integer().customConstraint('NOT NULL CHECK (revision_number > 0)')();
+  IntColumn get previousCashCollectedPaise => integer()();
+  IntColumn get previousUpiPaise => integer()();
+  IntColumn get previousCardPaise => integer()();
+  IntColumn get previousOtherNonCashPaise => integer()();
+  IntColumn get previousActualCashHandedOverPaise => integer()();
+  IntColumn get previousExpectedCashPaise => integer()();
+  IntColumn get previousCashDifferencePaise => integer()();
+  IntColumn get replacementCashCollectedPaise => integer()();
+  IntColumn get replacementUpiPaise => integer()();
+  IntColumn get replacementCardPaise => integer()();
+  IntColumn get replacementOtherNonCashPaise => integer()();
+  IntColumn get replacementActualCashHandedOverPaise => integer()();
+  IntColumn get replacementExpectedCashPaise => integer()();
+  IntColumn get replacementCashDifferencePaise => integer()();
+  TextColumn get reason =>
+      text().customConstraint('NOT NULL CHECK (length(trim(reason)) > 0)')();
+  TextColumn get actorAccountId => text()();
+  TextColumn get actorRole => text()();
+  DateTimeColumn get correctedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {handoverId, revisionNumber},
+  ];
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (actor_account_id, outlet_id) REFERENCES accounts (id, outlet_id)',
+  ];
+}
+
+class DutyLessEntries extends Table {
+  TextColumn get id => text()();
+  TextColumn get outletId => text().references(Outlets, #id)();
+  TextColumn get employeeId => text()();
+  TextColumn get handoverId => text().references(PaymentHandovers, #id)();
+  TextColumn get correctionId => text().nullable()();
+  IntColumn get amountPaise =>
+      integer().customConstraint('NOT NULL CHECK (amount_paise > 0)')();
+  TextColumn get status => text().customConstraint(
+    "NOT NULL CHECK (status IN ('PENDING', 'RECOVERED', 'WAIVED', 'ADJUSTED'))",
+  )();
+  TextColumn get reason => text().nullable()();
+  TextColumn get actorAccountId => text()();
+  DateTimeColumn get recordedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (employee_id, outlet_id) REFERENCES employees (id, outlet_id)',
+    'FOREIGN KEY (actor_account_id, outlet_id) REFERENCES accounts (id, outlet_id)',
+  ];
+}
+
+class DutyLessAuditEvents extends Table {
+  TextColumn get id => text()();
+  TextColumn get dutyLessEntryId => text().references(DutyLessEntries, #id)();
+  TextColumn get outletId => text().references(Outlets, #id)();
+  TextColumn get previousStatus => text().nullable()();
+  TextColumn get newStatus => text()();
+  IntColumn get amountPaise => integer()();
+  TextColumn get reason =>
+      text().customConstraint('NOT NULL CHECK (length(trim(reason)) > 0)')();
+  TextColumn get actorAccountId => text()();
+  TextColumn get actorRole => text()();
+  DateTimeColumn get occurredAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (actor_account_id, outlet_id) REFERENCES accounts (id, outlet_id)',
+  ];
+}
+
+class EmployeeSalaryEntries extends Table {
+  TextColumn get id => text()();
+  TextColumn get outletId => text().references(Outlets, #id)();
+  TextColumn get employeeId => text()();
+  IntColumn get periodYear => integer()();
+  IntColumn get periodMonth =>
+      integer().customConstraint('NOT NULL CHECK (period_month BETWEEN 1 AND 12)')();
+  IntColumn get grossSalaryPaise =>
+      integer().customConstraint('NOT NULL CHECK (gross_salary_paise >= 0)')();
+  TextColumn get paymentStatus => text().customConstraint(
+    "NOT NULL CHECK (payment_status IN ('PENDING', 'PAID'))",
+  )();
+  DateTimeColumn get paidAt => dateTime().nullable()();
+  TextColumn get actorAccountId => text()();
+  DateTimeColumn get recordedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {employeeId, periodYear, periodMonth},
+  ];
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (employee_id, outlet_id) REFERENCES employees (id, outlet_id)',
+    'FOREIGN KEY (actor_account_id, outlet_id) REFERENCES accounts (id, outlet_id)',
+  ];
+}
+
+class EmployeeSalaryDeductions extends Table {
+  TextColumn get id => text()();
+  TextColumn get salaryEntryId => text().references(EmployeeSalaryEntries, #id)();
+  TextColumn get outletId => text().references(Outlets, #id)();
+  TextColumn get employeeId => text()();
+  TextColumn get dutyLessEntryId => text().nullable()();
+  IntColumn get amountPaise =>
+      integer().customConstraint('NOT NULL CHECK (amount_paise > 0)')();
+  TextColumn get reason =>
+      text().customConstraint('NOT NULL CHECK (length(trim(reason)) > 0)')();
+  TextColumn get actorAccountId => text()();
+  DateTimeColumn get recordedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (employee_id, outlet_id) REFERENCES employees (id, outlet_id)',
+    'FOREIGN KEY (actor_account_id, outlet_id) REFERENCES accounts (id, outlet_id)',
+  ];
+}
+
+class TankReceipts extends Table {
+  TextColumn get id => text()();
+  TextColumn get outletId => text().references(Outlets, #id)();
+  TextColumn get tankId => text().references(Tanks, #id)();
+  TextColumn get productId => text().references(Products, #id)();
+  IntColumn get quantityMilliLitres => integer().customConstraint(
+    'NOT NULL CHECK (quantity_milli_litres > 0)',
+  )();
+  TextColumn get actorAccountId => text()();
+  DateTimeColumn get receivedAt => dateTime()();
+  TextColumn get notes => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (actor_account_id, outlet_id) REFERENCES accounts (id, outlet_id)',
+  ];
+}
+
+class StockAdjustments extends Table {
+  TextColumn get id => text()();
+  TextColumn get outletId => text().references(Outlets, #id)();
+  TextColumn get tankId => text().references(Tanks, #id)();
+  TextColumn get productId => text().references(Products, #id)();
+  IntColumn get quantityMilliLitres => integer()();
+  TextColumn get reason =>
+      text().customConstraint('NOT NULL CHECK (length(trim(reason)) > 0)')();
+  TextColumn get actorAccountId => text()();
+  DateTimeColumn get adjustedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (actor_account_id, outlet_id) REFERENCES accounts (id, outlet_id)',
+  ];
+}
+
+class StockReconciliations extends Table {
+  TextColumn get id => text()();
+  TextColumn get outletId => text().references(Outlets, #id)();
+  TextColumn get productId => text().references(Products, #id)();
+  DateTimeColumn get businessDate => dateTime()();
+  IntColumn get openingMilliLitres => integer()();
+  IntColumn get receiptsMilliLitres => integer()();
+  IntColumn get salesMilliLitres => integer()();
+  IntColumn get adjustmentsMilliLitres => integer()();
+  IntColumn get expectedClosingMilliLitres => integer()();
+  IntColumn get actualClosingMilliLitres => integer().nullable()();
+  IntColumn get differenceMilliLitres => integer().nullable()();
+  TextColumn get actorAccountId => text()();
+  DateTimeColumn get recordedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (actor_account_id, outlet_id) REFERENCES accounts (id, outlet_id)',
+  ];
+}
+
 class CalibrationEditAuditEvents extends Table {
   TextColumn get id => text()();
   TextColumn get tankId => text()();
@@ -731,6 +940,14 @@ class CalibrationEditAuditEvents extends Table {
     EmployeeAuditEvents,
     PaymentHandovers,
     PaymentHandoverAuditEvents,
+    PaymentHandoverCorrections,
+    DutyLessEntries,
+    DutyLessAuditEvents,
+    EmployeeSalaryEntries,
+    EmployeeSalaryDeductions,
+    TankReceipts,
+    StockAdjustments,
+    StockReconciliations,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -747,7 +964,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -758,6 +975,7 @@ class AppDatabase extends _$AppDatabase {
       await _installImmutableShiftMappingTriggers(m.database);
       await _installOperatorIdentityTriggers(m.database);
       await _installPhase3Triggers(m.database);
+      await _installPhase4Triggers(m.database);
     },
     onUpgrade: (m, from, to) async => m.database.transaction(() async {
       if (from < 2) {
@@ -1003,6 +1221,39 @@ class AppDatabase extends _$AppDatabase {
         if (violations.isNotEmpty) {
           throw StateError(
             'Foreign key check failed after schema v7 migration.',
+          );
+        }
+      }
+
+      if (from < 8) {
+        await m.addColumn(outlets, outlets.businessDayStartMinutes);
+        final calibrationColumns = await m.database
+            .customSelect('PRAGMA table_info(calibration_versions)')
+            .get();
+        final hasChartReference = calibrationColumns.any(
+          (row) => row.read<String>('name') == 'chart_reference',
+        );
+        if (!hasChartReference) {
+          await m.addColumn(
+            calibrationVersions,
+            calibrationVersions.chartReference,
+          );
+        }
+        await m.createTable(paymentHandoverCorrections);
+        await m.createTable(dutyLessEntries);
+        await m.createTable(dutyLessAuditEvents);
+        await m.createTable(employeeSalaryEntries);
+        await m.createTable(employeeSalaryDeductions);
+        await m.createTable(tankReceipts);
+        await m.createTable(stockAdjustments);
+        await m.createTable(stockReconciliations);
+        await _installPhase4Triggers(m.database);
+        final violations = await m.database
+            .customSelect('PRAGMA foreign_key_check')
+            .get();
+        if (violations.isNotEmpty) {
+          throw StateError(
+            'Foreign key check failed after schema v8 migration.',
           );
         }
       }
@@ -1295,6 +1546,35 @@ class AppDatabase extends _$AppDatabase {
       )
       BEGIN SELECT RAISE(ABORT, 'Payment handover actor is not authorized for this shift'); END
     ''');
+  }
+
+  Future<void> _installPhase4Triggers(GeneratedDatabase database) async {
+    for (final table in [
+      'payment_handover_corrections',
+      'duty_less_audit_events',
+      'employee_salary_deductions',
+      'tank_receipts',
+      'stock_adjustments',
+      'stock_reconciliations',
+    ]) {
+      await database.customStatement('''
+        CREATE TRIGGER IF NOT EXISTS ${table}_immutable_update
+        BEFORE UPDATE ON $table
+        BEGIN SELECT RAISE(ABORT, 'Audit history is immutable'); END
+      ''');
+      await database.customStatement('''
+        CREATE TRIGGER IF NOT EXISTS ${table}_immutable_delete
+        BEFORE DELETE ON $table
+        BEGIN SELECT RAISE(ABORT, 'Audit history is immutable'); END
+      ''');
+    }
+    for (final table in ['duty_less_entries', 'employee_salary_entries']) {
+      await database.customStatement('''
+        CREATE TRIGGER IF NOT EXISTS ${table}_immutable_delete
+        BEFORE DELETE ON $table
+        BEGIN SELECT RAISE(ABORT, 'Audit history is immutable'); END
+      ''');
+    }
   }
 
   Future<void> _installImmutableShiftMappingTriggers(
