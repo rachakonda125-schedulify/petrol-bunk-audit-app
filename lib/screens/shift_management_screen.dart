@@ -5,6 +5,7 @@ import '../data/authentication_repository.dart';
 import '../data/database_provider.dart';
 import '../data/outlet_repository.dart';
 import '../data/shift_repository.dart';
+import '../domain/app_role.dart';
 import '../widgets/authenticated_session_guard.dart';
 
 class ShiftManagementScreen extends StatefulWidget {
@@ -22,22 +23,32 @@ class ShiftManagementScreen extends StatefulWidget {
 }
 
 class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
-  final _employeeNameController = TextEditingController();
-
   late final OutletRepository _outletRepository;
   late final ShiftRepository _shiftRepository;
+  late final Future<List<Account>> _operatorsFuture;
   late Future<List<Nozzle>> _nozzlesFuture;
   late Future<List<Shift>> _openShiftsFuture;
 
   final Set<String> _selectedNozzleIds = {};
   bool _isSaving = false;
   String? _closingShiftId;
+  Account? _selectedOperator;
 
   @override
   void initState() {
     super.initState();
     _outletRepository = OutletRepository(appDatabase);
-    _shiftRepository = ShiftRepository(appDatabase);
+    _shiftRepository = ShiftRepository(
+      appDatabase,
+      authentication: authenticationRepository,
+    );
+    final role = widget.session?.role;
+    _operatorsFuture = role == AppRole.owner || role == AppRole.manager
+        ? authenticationRepository.getPumpOperators(
+            actor: widget.session,
+            activeOnly: true,
+          )
+        : Future.value(const <Account>[]);
     _nozzlesFuture = _outletRepository.getActiveNozzlesForOutlet(
       widget.outletId,
     );
@@ -50,10 +61,7 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
   }
 
   @override
-  void dispose() {
-    _employeeNameController.dispose();
-    super.dispose();
-  }
+  void dispose() => super.dispose();
 
   void _refreshOpenShifts() {
     setState(() {
@@ -68,10 +76,9 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
     )) {
       return;
     }
-    final employeeName = _employeeNameController.text.trim();
-
-    if (employeeName.isEmpty) {
-      _showMessage('Please enter the employee name.');
+    final selectedOperator = _selectedOperator;
+    if (selectedOperator == null) {
+      _showMessage('Select an active Pump Operator account.');
       return;
     }
 
@@ -89,15 +96,16 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
 
     try {
       await _shiftRepository.createShiftWithNozzles(
+        actor: widget.session,
         id: shiftId,
         outletId: widget.outletId,
-        employeeName: employeeName,
+        operatorAccountId: selectedOperator.id,
         nozzleIds: selectedIds,
       );
 
       if (!mounted) return;
 
-      _employeeNameController.clear();
+      _selectedOperator = null;
       _selectedNozzleIds.clear();
       _refreshOpenShifts();
       _showMessage('Shift created and nozzles assigned successfully.');
@@ -387,6 +395,12 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final role = widget.session?.role;
+    if (role != AppRole.owner && role != AppRole.manager) {
+      return const Scaffold(
+        body: Center(child: Text('Owner or Manager access is required.')),
+      );
+    }
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FB),
       appBar: AppBar(
@@ -429,23 +443,53 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Enter the employee name and assign the nozzles '
+                  'Select the Pump Operator and assign the nozzles '
                   'they will operate during this duty period.',
                   style: TextStyle(color: Colors.blueGrey),
                 ),
                 const SizedBox(height: 20),
-                TextField(
-                  controller: _employeeNameController,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: InputDecoration(
-                    labelText: 'Employee Name *',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    filled: true,
-                    fillColor: Colors.white,
-                    prefixIcon: const Icon(Icons.person_outline),
-                  ),
+                FutureBuilder<List<Account>>(
+                  future: _operatorsFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return const Text(
+                        'Unable to load Pump Operator accounts.',
+                      );
+                    }
+                    final operators = snapshot.data ?? const <Account>[];
+                    if (operators.isEmpty) {
+                      return const Text(
+                        'Create an active Pump Operator account before assigning a shift.',
+                      );
+                    }
+                    return DropdownButtonFormField<Account>(
+                      initialValue:
+                          operators.any(
+                            (account) => account.id == _selectedOperator?.id,
+                          )
+                          ? _selectedOperator
+                          : null,
+                      decoration: const InputDecoration(
+                        labelText: 'Pump Operator *',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.person_outline),
+                      ),
+                      items: operators
+                          .map(
+                            (account) => DropdownMenuItem(
+                              value: account,
+                              child: Text(
+                                '${account.displayName} (${account.mobileNumber})',
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: _isSaving
+                          ? null
+                          : (account) =>
+                                setState(() => _selectedOperator = account),
+                    );
+                  },
                 ),
                 const SizedBox(height: 18),
                 Card(

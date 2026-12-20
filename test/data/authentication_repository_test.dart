@@ -1,5 +1,5 @@
 import 'package:drift/native.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petrol_bunk_audit_app/data/app_database.dart';
 import 'package:petrol_bunk_audit_app/data/authentication_repository.dart';
@@ -74,6 +74,119 @@ void main() {
     await expectLater(
       auth.signInOwner(mobileNumber: '9876543210', password: 'wrong'),
       throwsStateError,
+    );
+  });
+
+  test('Owner provisions Pump Operators; sign-in checks credentials, role, activity and outlet', () async {
+    final owner = await auth.signInOwner(
+      mobileNumber: '9876543210',
+      password: 'CorrectHorse1!',
+    );
+    await auth.createPumpOperator(
+      actor: owner,
+      id: 'operator-01',
+      displayName: 'Operator One',
+      mobileNumber: '9876543290',
+      initialCredential: 'OperatorSecret1!',
+    );
+    final operator = await secondAuth.signInPumpOperator(
+      mobileNumber: '9876543290',
+      credential: 'OperatorSecret1!',
+    );
+    expect(operator.role, AppRole.pumpOperator);
+    expect(operator.outletId, owner.outletId);
+    await expectLater(
+      secondAuth.signInPumpOperator(
+        mobileNumber: '9876543290',
+        credential: 'wrong-password',
+      ),
+      throwsStateError,
+    );
+    await expectLater(
+      secondAuth.signInOwner(
+        mobileNumber: '9876543290',
+        password: 'OperatorSecret1!',
+      ),
+      throwsStateError,
+    );
+
+    await auth.deactivatePumpOperator(
+      actor: owner,
+      pumpOperatorId: 'operator-01',
+    );
+    await auth.createPumpOperator(
+      actor: owner,
+      id: 'operator-01-replacement',
+      displayName: 'Operator One',
+      mobileNumber: '9876543291',
+      initialCredential: 'ReplacementSecret1!',
+    );
+    final replacement = await secondAuth.signInPumpOperator(
+      mobileNumber: '9876543291',
+      credential: 'ReplacementSecret1!',
+    );
+    expect(replacement.accountId, 'operator-01-replacement');
+    await expectLater(
+      secondAuth.signInPumpOperator(
+        mobileNumber: '9876543290',
+        credential: 'OperatorSecret1!',
+      ),
+      throwsStateError,
+    );
+    await expectLater(
+      secondAuth.requirePermission(
+        operator,
+        AppPermission.recordNozzleReadings,
+      ),
+      throwsStateError,
+    );
+    final audit =
+        await (database.select(database.accountAuditEvents)
+              ..where((event) => event.accountId.equals('operator-01'))
+              ..orderBy([(event) => OrderingTerm.asc(event.occurredAt)]))
+            .get();
+    expect(audit.map((event) => event.eventType), [
+      'PUMP_OPERATOR_CREATED',
+      'PUMP_OPERATOR_DEACTIVATED',
+    ]);
+    expect(
+      audit.every((event) => event.actorAccountId == owner.accountId),
+      isTrue,
+    );
+  });
+
+  test('Manager and Accountant cannot create Pump Operator accounts', () async {
+    final owner = await auth.signInOwner(
+      mobileNumber: '9876543210',
+      password: 'CorrectHorse1!',
+    );
+    await auth.createManager(
+      actor: owner,
+      id: 'operator-denial-manager',
+      displayName: 'Manager',
+      mobileNumber: '9876543281',
+      initialPin: '12345678',
+    );
+    final manager = await secondAuth.signInManager(
+      mobileNumber: '9876543281',
+      pin: '12345678',
+    );
+    await expectLater(
+      secondAuth.createPumpOperator(
+        actor: manager,
+        id: 'manager-created-operator',
+        displayName: 'No',
+        mobileNumber: '9876543282',
+        initialCredential: 'secret',
+      ),
+      throwsStateError,
+    );
+    expect(
+      AppRolePermissions.allows(
+        AppRole.accountant,
+        AppPermission.managePumpOperatorAccounts,
+      ),
+      isFalse,
     );
   });
 
@@ -336,6 +449,10 @@ void main() {
       AppPermission.manageCalibration,
       AppPermission.manageDipReadings,
       AppPermission.manageManagerAccounts,
+      AppPermission.manageProductPrices,
+      AppPermission.manageNozzleProductMapping,
+      AppPermission.correctDipReadings,
+      AppPermission.managePumpOperatorAccounts,
     ]) {
       expect(
         AppRolePermissions.allows(AppRole.pumpOperator, permission),
@@ -344,6 +461,20 @@ void main() {
     }
     expect(
       AppRolePermissions.allows(AppRole.manager, AppPermission.manageTanks),
+      isTrue,
+    );
+    expect(
+      AppRolePermissions.allows(
+        AppRole.manager,
+        AppPermission.manageProductPrices,
+      ),
+      isTrue,
+    );
+    expect(
+      AppRolePermissions.allows(
+        AppRole.owner,
+        AppPermission.manageNozzleProductMapping,
+      ),
       isTrue,
     );
     expect(
@@ -358,6 +489,80 @@ void main() {
         AppRole.manager,
         AppPermission.manageDipReadings,
       ),
+      isFalse,
+    );
+    expect(
+      AppRolePermissions.allows(
+        AppRole.accountant,
+        AppPermission.manageDipReadings,
+      ),
+      isTrue,
+    );
+    expect(
+      AppRolePermissions.allows(
+        AppRole.accountant,
+        AppPermission.recordNozzleReadings,
+      ),
+      isFalse,
+    );
+    expect(
+      AppRolePermissions.allows(
+        AppRole.pumpOperator,
+        AppPermission.recordNozzleReadings,
+      ),
+      isTrue,
+    );
+    expect(
+      AppRolePermissions.allows(
+        AppRole.owner,
+        AppPermission.managePumpOperatorAccounts,
+      ),
+      isTrue,
+    );
+    expect(
+      AppRolePermissions.allows(
+        AppRole.manager,
+        AppPermission.managePumpOperatorAccounts,
+      ),
+      isFalse,
+    );
+    expect(
+      AppRolePermissions.allows(
+        AppRole.manager,
+        AppPermission.viewPumpOperatorAccounts,
+      ),
+      isTrue,
+    );
+    expect(
+      AppRolePermissions.allows(
+        AppRole.pumpOperator,
+        AppPermission.viewPumpOperatorAccounts,
+      ),
+      isFalse,
+    );
+    expect(
+      AppRolePermissions.allows(
+        AppRole.accountant,
+        AppPermission.manageCalibration,
+      ),
+      isFalse,
+    );
+    expect(
+      AppRolePermissions.allows(
+        AppRole.manager,
+        AppPermission.correctDipReadings,
+      ),
+      isTrue,
+    );
+    expect(
+      AppRolePermissions.allows(
+        AppRole.manager,
+        AppPermission.manageNozzleProductMapping,
+      ),
+      isFalse,
+    );
+    expect(
+      AppRolePermissions.allows(AppRole.owner, AppPermission.manageCalibration),
       isTrue,
     );
     expect(

@@ -5,6 +5,7 @@ import '../data/database_provider.dart';
 import '../data/authentication_repository.dart';
 import '../data/nozzle_reading_repository.dart';
 import '../data/shift_repository.dart';
+import '../domain/app_role.dart';
 import '../widgets/authenticated_session_guard.dart';
 
 class NozzleReadingScreen extends StatefulWidget {
@@ -12,6 +13,9 @@ class NozzleReadingScreen extends StatefulWidget {
   final int msNozzleCount;
   final int hsdNozzleCount;
   final AuthenticatedSession? session;
+  final AppDatabase? database;
+  final AuthenticationRepository? authentication;
+  final String? initialShiftId;
 
   const NozzleReadingScreen({
     super.key,
@@ -19,6 +23,9 @@ class NozzleReadingScreen extends StatefulWidget {
     required this.msNozzleCount,
     required this.hsdNozzleCount,
     this.session,
+    this.database,
+    this.authentication,
+    this.initialShiftId,
   });
 
   @override
@@ -28,6 +35,8 @@ class NozzleReadingScreen extends StatefulWidget {
 class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
   late final NozzleReadingRepository _repository;
   late final ShiftRepository _shiftRepository;
+  late final AppDatabase _database;
+  late final AuthenticationRepository _authentication;
   late Future<List<Shift>> _shiftsFuture;
 
   Shift? _selectedShift;
@@ -36,26 +45,52 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
   final Set<String> _savedNozzleIds = {};
   bool _loadingNozzles = false;
   bool _saving = false;
+  bool _initialSelectionScheduled = false;
 
   @override
   void initState() {
     super.initState();
-    _repository = NozzleReadingRepository(appDatabase);
-    _shiftRepository = ShiftRepository(appDatabase);
+    _database = widget.database ?? appDatabase;
+    _authentication = widget.authentication ?? authenticationRepository;
+    _repository = NozzleReadingRepository(
+      _database,
+      authentication: _authentication,
+    );
+    _shiftRepository = ShiftRepository(_database);
     _shiftsFuture = _loadShifts();
     if (widget.session != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        AuthenticatedSessionGuard.ensureActive(context, widget.session);
+        AuthenticatedSessionGuard.ensureActive(
+          context,
+          widget.session,
+          repository: _authentication,
+        );
       });
     }
   }
 
-  Future<List<Shift>> _loadShifts() {
+  Future<List<Shift>> _loadShifts() async {
+    final session = widget.session;
+    if (session == null || session.role != AppRole.pumpOperator) {
+      throw StateError(
+        'Sign in as the assigned Pump Operator to enter readings.',
+      );
+    }
+    await _authentication.requirePermission(
+      session,
+      AppPermission.recordNozzleReadings,
+    );
     final outletId = widget.outletId;
     if (outletId == null || outletId.isEmpty) {
       throw StateError('Outlet ID is missing. Return to the outlet dashboard.');
     }
-    return _shiftRepository.getOpenShifts(outletId);
+    if (outletId != session.outletId) {
+      throw StateError('Shift outlet does not match the signed-in operator.');
+    }
+    final shifts = await _shiftRepository.getOpenShifts(outletId);
+    return shifts
+        .where((shift) => shift.operatorAccountId == session.accountId)
+        .toList();
   }
 
   Future<void> _selectShift(Shift? shift) async {
@@ -63,6 +98,7 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
     if (!await AuthenticatedSessionGuard.ensureActive(
       context,
       widget.session,
+      repository: _authentication,
     )) {
       return;
     }
@@ -141,14 +177,6 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
     return (parsed * 1000).round();
   }
 
-  static int _toPaise(String value) {
-    final parsed = double.tryParse(value.trim());
-    if (parsed == null || !parsed.isFinite || parsed <= 0) {
-      throw const FormatException('Enter a valid fuel price.');
-    }
-    return (parsed * 100).round();
-  }
-
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
@@ -158,6 +186,7 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
     if (!await AuthenticatedSessionGuard.ensureActive(
       context,
       widget.session,
+      repository: _authentication,
     )) {
       return;
     }
@@ -185,6 +214,7 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
         if (!await AuthenticatedSessionGuard.ensureActive(
           context,
           widget.session,
+          repository: _authentication,
         )) {
           return;
         }
@@ -192,7 +222,8 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
         final opening = _toMilliLitres(fields.opening.text, 'opening reading');
         final closing = _toMilliLitres(fields.closing.text, 'closing reading');
 
-        await _repository.saveNozzleReading(
+        await _repository.saveProductAwareNozzleReading(
+          actor: widget.session,
           id: '${shift.id}_${nozzle.id}',
           shiftId: shift.id,
           nozzleId: nozzle.id,
@@ -214,7 +245,6 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
             fields.densityReturned.text,
             'density testing returned',
           ),
-          fuelPricePaisePerLitre: _toPaise(fields.price.text),
         );
         savedCount++;
         _savedNozzleIds.add(nozzle.id);
@@ -337,11 +367,12 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
               fields.densityReturned,
               readOnly: saved,
             ),
-            _numberField(
-              'Fuel Price per Litre (₹)',
-              fields.price,
-              readOnly: saved,
-            ),
+            if (saved)
+              _numberField(
+                'Applied Price Snapshot (₹/L)',
+                fields.price,
+                readOnly: true,
+              ),
             if (saved)
               Text(
                 'Net sales: ${_netLitres(nozzle.id)} L',
@@ -396,6 +427,21 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
             }
 
             final shifts = snapshot.data ?? [];
+            final initialShiftId = widget.initialShiftId;
+            if (initialShiftId != null &&
+                _selectedShift == null &&
+                !_loadingNozzles &&
+                !_initialSelectionScheduled) {
+              final target = shifts.where(
+                (shift) => shift.id == initialShiftId,
+              );
+              if (target.isNotEmpty) {
+                _initialSelectionScheduled = true;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) _selectShift(target.first);
+                });
+              }
+            }
             if (shifts.isEmpty) {
               return const Center(
                 child: Padding(

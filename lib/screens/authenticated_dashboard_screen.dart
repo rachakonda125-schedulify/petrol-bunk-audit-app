@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/database_provider.dart';
 import '../data/authentication_repository.dart';
 import '../data/outlet_repository.dart';
+import '../domain/app_role.dart';
 import 'owner_dashboard_screen.dart';
 
 class AuthenticatedDashboardScreen extends StatelessWidget {
@@ -11,6 +12,9 @@ class AuthenticatedDashboardScreen extends StatelessWidget {
   final AuthenticatedSession session;
 
   Future<Widget> _buildDashboard() async {
+    if (session.role != AppRole.owner && session.role != AppRole.manager) {
+      throw StateError('Owner or Manager access is required.');
+    }
     await authenticationRepository.requireActiveSession(session);
     final repository = OutletRepository(appDatabase);
     final outlet = await repository.getOutlet(session.outletId);

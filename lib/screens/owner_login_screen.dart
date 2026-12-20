@@ -4,6 +4,7 @@ import '../data/database_provider.dart';
 import 'authenticated_dashboard_screen.dart';
 import 'manager_login_screen.dart';
 import 'owner_registration_screen.dart';
+import 'pump_operator_login_screen.dart';
 
 class OwnerLoginScreen extends StatefulWidget {
   const OwnerLoginScreen({super.key});
@@ -271,6 +272,15 @@ class _OwnerLoginScreenState extends State<OwnerLoginScreen> {
                         ),
                       ),
                       child: const Text('Manager sign in'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const PumpOperatorLoginScreen(),
+                        ),
+                      ),
+                      child: const Text('Pump Operator sign in'),
                     ),
 
                     const SizedBox(height: 30),

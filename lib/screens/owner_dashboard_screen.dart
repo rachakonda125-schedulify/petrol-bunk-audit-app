@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'nozzle_reading_screen.dart';
 import 'shift_management_screen.dart';
 import '../data/authentication_repository.dart';
 import '../domain/app_role.dart';
 import 'manager_accounts_screen.dart';
+import 'pump_operator_accounts_screen.dart';
 import '../widgets/authenticated_session_guard.dart';
 
 class OwnerDashboardScreen extends StatelessWidget {
@@ -31,6 +31,13 @@ class OwnerDashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (session != null &&
+        session!.role != AppRole.owner &&
+        session!.role != AppRole.manager) {
+      return const Scaffold(
+        body: Center(child: Text('Owner or Manager access is required.')),
+      );
+    }
     final dashboard = Scaffold(
       backgroundColor: const Color(0xFFF5F7FB),
       appBar: AppBar(
@@ -146,24 +153,6 @@ class OwnerDashboardScreen extends StatelessWidget {
               ),
               const SizedBox(height: 15),
               _buildOperationTile(
-                icon: Icons.speed,
-                title: 'Nozzle Readings',
-                subtitle: 'Record readings for $totalNozzles nozzles',
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => NozzleReadingScreen(
-                        outletId: outletId,
-                        msNozzleCount: msNozzleCount,
-                        hsdNozzleCount: hsdNozzleCount,
-                        session: session,
-                      ),
-                    ),
-                  );
-                },
-              ),
-              _buildOperationTile(
                 icon: Icons.swap_horiz,
                 title: 'Shift Management',
                 subtitle: 'Create employee shifts and assign nozzles',
@@ -199,6 +188,19 @@ class OwnerDashboardScreen extends StatelessWidget {
                     context,
                     MaterialPageRoute(
                       builder: (_) => ManagerAccountsScreen(session: session!),
+                    ),
+                  ),
+                ),
+              if (session?.role == AppRole.owner)
+                _buildOperationTile(
+                  icon: Icons.local_gas_station_outlined,
+                  title: 'Pump Operator Accounts',
+                  subtitle: 'Create or deactivate Pump Operator sign-ins',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          PumpOperatorAccountsScreen(session: session!),
                     ),
                   ),
                 ),

@@ -95,6 +95,16 @@ class AuthenticationRepository {
     return _signIn(mobileNumber, pin, AppRole.manager);
   }
 
+  Future<AuthenticatedSession> signInAccountant({
+    required String mobileNumber,
+    required String credential,
+  }) => _signIn(mobileNumber, credential, AppRole.accountant);
+
+  Future<AuthenticatedSession> signInPumpOperator({
+    required String mobileNumber,
+    required String credential,
+  }) => _signIn(mobileNumber, credential, AppRole.pumpOperator);
+
   Future<AuthenticatedSession> _signIn(
     String mobileNumber,
     String secret,
@@ -235,7 +245,7 @@ class AuthenticationRepository {
   }
 
   Future<void> requireActiveSession(AuthenticatedSession? session) async {
-    if (session == null || !session.allows(AppPermission.manageTanks)) {
+    if (session == null) {
       throw StateError('This authenticated session is no longer active.');
     }
     final authenticatedSession = session;
@@ -307,6 +317,120 @@ class AuthenticationRepository {
         at: now,
       );
     });
+  }
+
+  Future<void> createPumpOperator({
+    required AuthenticatedSession? actor,
+    required String id,
+    required String displayName,
+    required String mobileNumber,
+    required String initialCredential,
+  }) async {
+    await requirePermission(actor, AppPermission.managePumpOperatorAccounts);
+    final owner = actor!;
+    final name = displayName.trim();
+    final mobile = mobileNumber.trim();
+    if (name.isEmpty || mobile.isEmpty || initialCredential.isEmpty) {
+      throw ArgumentError(
+        'Pump Operator name, mobile number, and initial credential are required.',
+      );
+    }
+    final credential = await _credentialSecurity.hash(initialCredential);
+    final now = _clock();
+    await database.transaction(() async {
+      await requirePermission(actor, AppPermission.managePumpOperatorAccounts);
+      await database
+          .into(database.accounts)
+          .insert(
+            AccountsCompanion.insert(
+              id: id,
+              outletId: Value(owner.outletId),
+              displayName: name,
+              mobileNumber: mobile,
+              email: const Value.absent(),
+              role: AppRole.pumpOperator.name,
+              credentialHash: credential.hash,
+              credentialSalt: credential.salt,
+              createdByAccountId: Value(owner.accountId),
+              createdAt: now,
+            ),
+          );
+      await _writeAudit(
+        accountId: id,
+        actorId: owner.accountId,
+        eventType: 'PUMP_OPERATOR_CREATED',
+        at: now,
+      );
+    });
+  }
+
+  Future<void> deactivatePumpOperator({
+    required AuthenticatedSession? actor,
+    required String pumpOperatorId,
+  }) async {
+    await requirePermission(actor, AppPermission.managePumpOperatorAccounts);
+    final owner = actor!;
+    final now = _clock();
+    await database.transaction(() async {
+      await requirePermission(actor, AppPermission.managePumpOperatorAccounts);
+      final operator = await _ownedPumpOperator(owner, pumpOperatorId);
+      if (!operator.isActive) {
+        throw StateError('Pump Operator account is already inactive.');
+      }
+      await (database.update(
+        database.accounts,
+      )..where((a) => a.id.equals(operator.id))).write(
+        AccountsCompanion(
+          isActive: const Value(false),
+          deactivatedAt: Value(now),
+        ),
+      );
+      await _writeAudit(
+        accountId: operator.id,
+        actorId: owner.accountId,
+        eventType: 'PUMP_OPERATOR_DEACTIVATED',
+        at: now,
+      );
+      if (_currentSession?.accountId == operator.id) _currentSession = null;
+    });
+  }
+
+  Future<List<Account>> getPumpOperators({
+    required AuthenticatedSession? actor,
+    bool activeOnly = false,
+  }) async {
+    await requirePermission(actor, AppPermission.viewPumpOperatorAccounts);
+    final ownerOrManager = actor!;
+    return database.transaction(() async {
+      await requirePermission(actor, AppPermission.viewPumpOperatorAccounts);
+      return (database.select(database.accounts)
+            ..where((a) {
+              final outletAndRole =
+                  a.outletId.equals(ownerOrManager.outletId) &
+                  a.role.equals(AppRole.pumpOperator.name);
+              return activeOnly
+                  ? outletAndRole & a.isActive.equals(true)
+                  : outletAndRole;
+            })
+            ..orderBy([(a) => OrderingTerm.asc(a.displayName)]))
+          .get();
+    });
+  }
+
+  Future<Account> _ownedPumpOperator(
+    AuthenticatedSession owner,
+    String id,
+  ) async {
+    final operator =
+        await (database.select(database.accounts)..where(
+              (a) =>
+                  a.id.equals(id) &
+                  a.outletId.equals(owner.outletId) &
+                  a.role.equals(AppRole.pumpOperator.name),
+            ))
+            .getSingleOrNull();
+    if (operator == null) throw StateError('Pump Operator account not found.');
+    return operator;
   }
 
   Future<void> resetManagerPin({

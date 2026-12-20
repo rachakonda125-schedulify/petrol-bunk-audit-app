@@ -1,11 +1,15 @@
 import 'package:drift/drift.dart';
 
+import '../domain/app_role.dart';
+import 'authentication_repository.dart';
 import 'app_database.dart';
+import 'repository_authorization.dart';
 
 class ShiftRepository {
   final AppDatabase database;
+  final AuthenticationRepository? authentication;
 
-  ShiftRepository(this.database);
+  ShiftRepository(this.database, {this.authentication});
 
   static const String openStatus = 'OPEN';
   static const String closedStatus = 'CLOSED';
@@ -15,20 +19,21 @@ class ShiftRepository {
   // --------------------------------------------------
 
   Future<void> createShiftWithNozzles({
+    required AuthenticatedSession? actor,
     required String id,
     required String outletId,
-    required String employeeName,
+    required String operatorAccountId,
     required List<String> nozzleIds,
     DateTime? startedAt,
   }) async {
-    final name = employeeName.trim();
+    final auth = authentication;
+    if (auth == null) {
+      throw StateError('Authenticated shift management is not configured.');
+    }
+    await requireActorPermission(auth, actor, AppPermission.manageShifts);
 
     if (id.trim().isEmpty) {
       throw ArgumentError('Shift ID is required.');
-    }
-
-    if (name.isEmpty) {
-      throw ArgumentError('Enter employee name.');
     }
 
     if (nozzleIds.isEmpty) {
@@ -41,10 +46,33 @@ class ShiftRepository {
     }
 
     await database.transaction(() async {
+      await verifyActorInTransaction(database, actor!, {
+        AppRole.owner,
+        AppRole.manager,
+      });
       final outlet = await (database.select(
         database.outlets,
       )..where((o) => o.id.equals(outletId))).getSingleOrNull();
       if (outlet == null) throw StateError('Outlet not found.');
+      if (actor.outletId != outletId) {
+        throw StateError(
+          'Shift outlet does not match the authenticated manager.',
+        );
+      }
+      final operator =
+          await (database.select(database.accounts)..where(
+                (a) =>
+                    a.id.equals(operatorAccountId) &
+                    a.outletId.equals(outletId) &
+                    a.role.equals(AppRole.pumpOperator.name) &
+                    a.isActive.equals(true),
+              ))
+              .getSingleOrNull();
+      if (operator == null) {
+        throw StateError(
+          'Select an active Pump Operator account for this outlet.',
+        );
+      }
 
       final selectedNozzles = <Nozzle>[];
       for (final nozzleId in uniqueIds) {
@@ -94,7 +122,8 @@ class ShiftRepository {
             ShiftsCompanion.insert(
               id: id,
               outletId: outletId,
-              employeeName: name,
+              operatorAccountId: Value(operator.id),
+              employeeName: operator.displayName,
               startedAt: start,
               createdAt: DateTime.now(),
             ),
@@ -112,6 +141,75 @@ class ShiftRepository {
               ),
             );
       }
+    });
+  }
+
+  Future<void> linkLegacyShiftToOperator({
+    required AuthenticatedSession? actor,
+    required String shiftId,
+    required String operatorAccountId,
+    required String reason,
+  }) async {
+    final auth = authentication;
+    if (auth == null) {
+      throw StateError('Authenticated shift management is not configured.');
+    }
+    await requireActorPermission(
+      auth,
+      actor,
+      AppPermission.linkLegacyShiftOperators,
+    );
+    final cleanReason = reason.trim();
+    if (cleanReason.isEmpty) {
+      throw ArgumentError('A reason is required to link a historical shift.');
+    }
+    await database.transaction(() async {
+      await verifyActorInTransaction(database, actor!, {
+        AppRole.owner,
+        AppRole.manager,
+      });
+      final shift = await (database.select(
+        database.shifts,
+      )..where((s) => s.id.equals(shiftId))).getSingleOrNull();
+      if (shift == null) {
+        throw StateError('Shift not found.');
+      }
+      if (shift.operatorAccountId != null) {
+        throw StateError('This shift is already linked to an operator.');
+      }
+      final operator =
+          await (database.select(database.accounts)..where(
+                (a) =>
+                    a.id.equals(operatorAccountId) &
+                    a.outletId.equals(shift.outletId) &
+                    a.role.equals(AppRole.pumpOperator.name) &
+                    a.isActive.equals(true),
+              ))
+              .getSingleOrNull();
+      if (operator == null) {
+        throw StateError(
+          'Operator must be active and belong to the shift outlet.',
+        );
+      }
+      final now = DateTime.now();
+      await database
+          .into(database.shiftOperatorMappingEvents)
+          .insert(
+            ShiftOperatorMappingEventsCompanion.insert(
+              id: 'shift_link_${now.microsecondsSinceEpoch}',
+              shiftId: shift.id,
+              outletId: shift.outletId,
+              previousOperatorAccountId: const Value(null),
+              operatorAccountId: operator.id,
+              actorAccountId: actor.accountId,
+              actorRole: actor.role.name,
+              reason: cleanReason,
+              occurredAt: now,
+            ),
+          );
+      await (database.update(database.shifts)
+            ..where((s) => s.id.equals(shiftId)))
+          .write(ShiftsCompanion(operatorAccountId: Value(operator.id)));
     });
   }
 
