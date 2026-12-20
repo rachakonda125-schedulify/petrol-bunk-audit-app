@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/app_database.dart';
 import '../data/database_provider.dart';
 import '../data/authentication_repository.dart';
+import '../data/employee_repository.dart';
 import '../data/nozzle_reading_repository.dart';
 import '../data/shift_repository.dart';
 import '../domain/app_role.dart';
@@ -71,9 +72,11 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
 
   Future<List<Shift>> _loadShifts() async {
     final session = widget.session;
-    if (session == null || session.role != AppRole.pumpOperator) {
+    if (session == null ||
+        (session.role != AppRole.pumpOperator &&
+            session.role != AppRole.accountant)) {
       throw StateError(
-        'Sign in as the assigned Pump Operator to enter readings.',
+        'Sign in as the assigned Pump Operator or Accountant to enter readings.',
       );
     }
     await _authentication.requirePermission(
@@ -88,9 +91,22 @@ class _NozzleReadingScreenState extends State<NozzleReadingScreen> {
       throw StateError('Shift outlet does not match the signed-in operator.');
     }
     final shifts = await _shiftRepository.getOpenShifts(outletId);
-    return shifts
-        .where((shift) => shift.operatorAccountId == session.accountId)
-        .toList();
+    if (session.role == AppRole.accountant) return shifts;
+    final visible = <Shift>[];
+    for (final shift in shifts) {
+      if (shift.operatorAccountId == session.accountId) {
+        visible.add(shift);
+        continue;
+      }
+      final employees = await EmployeeRepository(
+        _database,
+        _authentication,
+      ).getEmployeesForShift(shift.id);
+      if (employees.any((employee) => employee.accountId == session.accountId)) {
+        visible.add(shift);
+      }
+    }
+    return visible;
   }
 
   Future<void> _selectShift(Shift? shift) async {

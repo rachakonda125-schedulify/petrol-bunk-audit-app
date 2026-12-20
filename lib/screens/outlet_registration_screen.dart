@@ -5,17 +5,22 @@ import '../data/database_provider.dart';
 import '../data/outlet_repository.dart';
 import '../data/registration_credential_draft.dart';
 import 'dispenser_configuration_screen.dart';
+import 'owner_login_screen.dart';
 
 class OutletRegistrationScreen extends StatefulWidget {
   final String ownerName;
   final String mobileNumber;
   final String email;
+  final OutletRepository? repository;
+  final AuthenticationRepository? authentication;
 
   const OutletRegistrationScreen({
     super.key,
     required this.ownerName,
     required this.mobileNumber,
     required this.email,
+    this.repository,
+    this.authentication,
   });
 
   @override
@@ -38,6 +43,13 @@ class _OutletRegistrationScreenState extends State<OutletRegistrationScreen> {
   int? _numberOfPumps;
   int? _msNozzles;
   int? _hsdNozzles;
+  bool _isSubmitting = false;
+  String? _savedOutletId;
+
+  OutletRepository get _repository =>
+      widget.repository ?? OutletRepository(appDatabase);
+  AuthenticationRepository get _authentication =>
+      widget.authentication ?? authenticationRepository;
 
   final List<String> _states = [
     'Andhra Pradesh',
@@ -61,6 +73,7 @@ class _OutletRegistrationScreenState extends State<OutletRegistrationScreen> {
   }
 
   Future<void> _registerOutlet() async {
+    if (_isSubmitting) return;
     if (!_formKey.currentState!.validate()) return;
 
     if (_numberOfPumps == null) {
@@ -70,9 +83,10 @@ class _OutletRegistrationScreenState extends State<OutletRegistrationScreen> {
       return;
     }
 
-    final outletId = 'outlet_${DateTime.now().microsecondsSinceEpoch}';
+    final outletId = _savedOutletId ??
+        'outlet_${DateTime.now().microsecondsSinceEpoch}';
 
-    final repository = OutletRepository(appDatabase);
+    final repository = _repository;
     final password = RegistrationCredentialDraft.instance.passwordFor(
       ownerName: widget.ownerName,
       mobileNumber: widget.mobileNumber,
@@ -88,32 +102,36 @@ class _OutletRegistrationScreenState extends State<OutletRegistrationScreen> {
       return;
     }
 
+    setState(() => _isSubmitting = true);
     try {
-      final credential = await authenticationRepository.hashCredential(
+      final credential = await _authentication.hashCredential(
         password,
       );
-      final accountId = 'owner_${DateTime.now().microsecondsSinceEpoch}';
-      await repository.saveOutlet(
-        id: outletId,
-        ownerName: widget.ownerName,
-        name: _outletNameController.text.trim(),
-        dealerCode: _dealerCodeController.text.trim(),
-        oilCompany: _oilCompany!,
-        address: _addressController.text.trim(),
-        city: _cityController.text.trim(),
-        state: _state!,
-        pinCode: _pinCodeController.text.trim(),
-        numberOfPumps: _numberOfPumps!,
-        ownerAccount: OwnerAccountSetup(
-          accountId: accountId,
-          displayName: widget.ownerName,
-          mobileNumber: widget.mobileNumber,
-          email: widget.email,
-          credential: credential,
-        ),
-      );
+      if (_savedOutletId == null) {
+        final accountId = 'owner_${DateTime.now().microsecondsSinceEpoch}';
+        await repository.saveOutlet(
+          id: outletId,
+          ownerName: widget.ownerName,
+          name: _outletNameController.text.trim(),
+          dealerCode: _dealerCodeController.text.trim(),
+          oilCompany: _oilCompany!,
+          address: _addressController.text.trim(),
+          city: _cityController.text.trim(),
+          state: _state!,
+          pinCode: _pinCodeController.text.trim(),
+          numberOfPumps: _numberOfPumps!,
+          ownerAccount: OwnerAccountSetup(
+            accountId: accountId,
+            displayName: widget.ownerName,
+            mobileNumber: widget.mobileNumber,
+            email: widget.email,
+            credential: credential,
+          ),
+        );
+        _savedOutletId = outletId;
+      }
 
-      final session = await authenticationRepository.signInOwner(
+      final session = await _authentication.signInOwner(
         mobileNumber: widget.mobileNumber,
         password: password,
       );
@@ -121,26 +139,65 @@ class _OutletRegistrationScreenState extends State<OutletRegistrationScreen> {
 
       if (!mounted) return;
 
-      Navigator.pushReplacement(
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Outlet registered successfully.')),
+      );
+
+      Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(
           builder: (context) => DispenserConfigurationScreen(
             outletId: outletId,
             repository: repository,
             session: session,
+            expectedMsNozzles: _msNozzles ?? 0,
+            expectedHsdNozzles: _hsdNozzles ?? 0,
           ),
         ),
+        (_) => false,
       );
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Could not complete registration. Check the details and try again.',
+      if (_savedOutletId != null) {
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Outlet registered'),
+            content: const Text(
+              'Registration succeeded, but automatic sign-in or navigation '
+              'needs attention. Your outlet is saved. Sign in with the '
+              'mobile number and password you created.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(builder: (_) => const OwnerLoginScreen()),
+                    (_) => false,
+                  );
+                },
+                child: const Text('GO TO OWNER LOGIN'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('TRY AGAIN'),
+              ),
+            ],
           ),
-        ),
-      );
+        );
+      } else {
+        final message = error is StateError
+            ? error.message
+            : 'Could not complete registration. Check the details and try again.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -419,12 +476,21 @@ class _OutletRegistrationScreenState extends State<OutletRegistrationScreen> {
                     SizedBox(
                       height: 54,
                       child: ElevatedButton(
-                        onPressed: _registerOutlet,
+                        onPressed: _isSubmitting ? null : _registerOutlet,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF1746A2),
                           foregroundColor: Colors.white,
                         ),
-                        child: const Text('REGISTER OUTLET'),
+                        child: _isSubmitting
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('REGISTER OUTLET'),
                       ),
                     ),
                   ],

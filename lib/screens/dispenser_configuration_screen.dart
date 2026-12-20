@@ -9,12 +9,16 @@ class DispenserConfigurationScreen extends StatelessWidget {
   final String outletId;
   final OutletRepository repository;
   final AuthenticatedSession? session;
+  final int expectedMsNozzles;
+  final int expectedHsdNozzles;
 
   const DispenserConfigurationScreen({
     super.key,
     required this.outletId,
     required this.repository,
     this.session,
+    this.expectedMsNozzles = 0,
+    this.expectedHsdNozzles = 0,
   });
 
   Future<void> _continueToDashboard(BuildContext context) async {
@@ -59,6 +63,7 @@ class DispenserConfigurationScreen extends StatelessWidget {
             msNozzleCount: msCount,
             hsdNozzleCount: hsdCount,
             session: session,
+            database: repository.database,
           ),
         ),
       );
@@ -97,6 +102,13 @@ class DispenserConfigurationScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              Text(
+                'Outlet registered. Planned nozzle configuration: '
+                '$expectedMsNozzles MS and $expectedHsdNozzles HSD '
+                '(${expectedMsNozzles + expectedHsdNozzles} total).',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 12),
               const Text(
                 'Configure each physical dispensing machine separately.',
                 style: TextStyle(fontSize: 15),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 
 import '../domain/app_role.dart';
 import 'app_database.dart';
@@ -559,6 +560,14 @@ class AuthenticationRepository {
         );
   }
 
+  /// dart2js evaluates `1 << 32` as 0, and `Random.nextInt(0)` throws.
+  /// `1 << 31` stays a positive bound on Flutter Web, Android, and the Dart VM.
+  @visibleForTesting
+  static const int idRandomBound = 1 << 31;
+
+  @visibleForTesting
+  String generateId(String prefix) => _newId(prefix);
+
   String _newId(String prefix) =>
-      '${prefix}_${_clock().microsecondsSinceEpoch}_${_secureRandom.nextInt(1 << 32)}';
+      '${prefix}_${_clock().microsecondsSinceEpoch}_${_secureRandom.nextInt(idRandomBound)}';
 }

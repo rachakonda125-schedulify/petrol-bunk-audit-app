@@ -270,6 +270,7 @@ void main() {
         repository.closeShift(
           shiftId: 'shift-01',
           endedAt: startedAt.add(const Duration(hours: 8)),
+          actor: owner,
         ),
         throwsStateError,
       );
@@ -289,6 +290,7 @@ void main() {
       await repository.closeShift(
         shiftId: 'shift-01',
         endedAt: startedAt.add(const Duration(hours: 8)),
+        actor: owner,
       );
 
       await repository.createShiftWithNozzles(
@@ -545,6 +547,7 @@ void main() {
       await repository.closeShift(
         shiftId: 'shift-01',
         endedAt: startedAt.add(const Duration(hours: 8)),
+        actor: owner,
       );
 
       await expectLater(

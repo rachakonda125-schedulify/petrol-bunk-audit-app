@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../domain/app_role.dart';
 import 'authentication_repository.dart';
 import 'app_database.dart';
+import 'employee_repository.dart';
 import 'repository_authorization.dart';
 
 class ShiftRepository {
@@ -22,7 +23,10 @@ class ShiftRepository {
     required AuthenticatedSession? actor,
     required String id,
     required String outletId,
-    required String operatorAccountId,
+    String? operatorAccountId,
+    String? secondOperatorAccountId,
+    List<String>? employeeIds,
+    Map<String, String>? nozzleEmployeeIds,
     required List<String> nozzleIds,
     DateTime? startedAt,
   }) async {
@@ -59,19 +63,116 @@ class ShiftRepository {
           'Shift outlet does not match the authenticated manager.',
         );
       }
-      final operator =
-          await (database.select(database.accounts)..where(
-                (a) =>
-                    a.id.equals(operatorAccountId) &
-                    a.outletId.equals(outletId) &
-                    a.role.equals(AppRole.pumpOperator.name) &
-                    a.isActive.equals(true),
-              ))
-              .getSingleOrNull();
-      if (operator == null) {
-        throw StateError(
-          'Select an active Pump Operator account for this outlet.',
+      final employees = EmployeeRepository(database, auth);
+      final assignedEmployees = <Employee>[];
+      Account? primaryOperator;
+      if (employeeIds != null && employeeIds.isNotEmpty) {
+        final uniqueEmployees = employeeIds.toSet();
+        if (uniqueEmployees.length != employeeIds.length) {
+          throw ArgumentError('An employee was selected more than once.');
+        }
+        if (uniqueEmployees.length > 2) {
+          throw ArgumentError('A shift can have at most two employees.');
+        }
+        for (final employeeId in employeeIds) {
+          final employee =
+              await (database.select(database.employees)..where(
+                    (e) =>
+                        e.id.equals(employeeId) &
+                        e.outletId.equals(outletId) &
+                        e.isActive.equals(true),
+                  ))
+                  .getSingleOrNull();
+          if (employee == null) {
+            throw StateError('Select active employees for this outlet.');
+          }
+          assignedEmployees.add(employee);
+        }
+        final linkedId = assignedEmployees
+            .map((employee) => employee.accountId)
+            .firstWhere((id) => id != null, orElse: () => null);
+        if (linkedId != null) {
+          primaryOperator =
+              await (database.select(database.accounts)..where(
+                    (a) =>
+                        a.id.equals(linkedId) &
+                        a.outletId.equals(outletId) &
+                        a.role.equals(AppRole.pumpOperator.name) &
+                        a.isActive.equals(true),
+                  ))
+                  .getSingleOrNull();
+        }
+      } else {
+        if (operatorAccountId == null || operatorAccountId.trim().isEmpty) {
+          throw ArgumentError('Select at least one employee for this shift.');
+        }
+        primaryOperator =
+            await (database.select(database.accounts)..where(
+                  (a) =>
+                      a.id.equals(operatorAccountId) &
+                      a.outletId.equals(outletId) &
+                      a.role.equals(AppRole.pumpOperator.name) &
+                      a.isActive.equals(true),
+                ))
+                .getSingleOrNull();
+        if (primaryOperator == null) {
+          throw StateError(
+            'Select an active Pump Operator account for this outlet.',
+          );
+        }
+        assignedEmployees.add(
+          await employees.ensureEmployeeForOperatorAccount(
+            actor: actor,
+            operator: primaryOperator,
+          ),
         );
+        if (secondOperatorAccountId != null &&
+            secondOperatorAccountId.trim().isNotEmpty) {
+          if (secondOperatorAccountId == operatorAccountId) {
+            throw ArgumentError('Select two different employees for the shift.');
+          }
+          final secondOperator =
+              await (database.select(database.accounts)..where(
+                    (a) =>
+                        a.id.equals(secondOperatorAccountId) &
+                        a.outletId.equals(outletId) &
+                        a.role.equals(AppRole.pumpOperator.name) &
+                        a.isActive.equals(true),
+                  ))
+                  .getSingleOrNull();
+          if (secondOperator == null) {
+            throw StateError(
+              'Select an active Pump Operator account for this outlet.',
+            );
+          }
+          assignedEmployees.add(
+            await employees.ensureEmployeeForOperatorAccount(
+              actor: actor,
+              operator: secondOperator,
+            ),
+          );
+        }
+      }
+
+      for (final employee in assignedEmployees) {
+        final overlapping =
+            await (database.select(database.shiftEmployees).join([
+                  innerJoin(
+                    database.shifts,
+                    database.shifts.id.equalsExp(
+                      database.shiftEmployees.shiftId,
+                    ),
+                  ),
+                ])..where(
+                  database.shiftEmployees.employeeId.equals(employee.id) &
+                      database.shifts.status.equals(openStatus),
+                ))
+                .get();
+        if (overlapping.isNotEmpty) {
+          throw StateError(
+            '${employee.displayName} is already assigned to an open shift.',
+          );
+        }
       }
 
       final selectedNozzles = <Nozzle>[];
@@ -116,20 +217,45 @@ class ShiftRepository {
       }
 
       final start = startedAt ?? DateTime.now();
+      final employeeNames = assignedEmployees
+          .map((employee) => employee.displayName)
+          .join(' / ');
       await database
           .into(database.shifts)
           .insert(
             ShiftsCompanion.insert(
               id: id,
               outletId: outletId,
-              operatorAccountId: Value(operator.id),
-              employeeName: operator.displayName,
+              operatorAccountId: Value(primaryOperator?.id),
+              employeeName: employeeNames,
               startedAt: start,
               createdAt: DateTime.now(),
             ),
           );
 
+      for (var i = 0; i < assignedEmployees.length; i++) {
+        await database
+            .into(database.shiftEmployees)
+            .insert(
+              ShiftEmployeesCompanion.insert(
+                id: '${id}_employee_${i + 1}',
+                shiftId: id,
+                employeeId: assignedEmployees[i].id,
+                outletId: outletId,
+                slot: i + 1,
+                assignedAt: DateTime.now(),
+              ),
+            );
+      }
+
       for (final nozzle in selectedNozzles) {
+        final responsibleId =
+            nozzleEmployeeIds?[nozzle.id] ?? assignedEmployees.first.id;
+        if (!assignedEmployees.any((employee) => employee.id == responsibleId)) {
+          throw StateError(
+            'Nozzle ${nozzle.nozzleNumber} must be assigned to a shift employee.',
+          );
+        }
         await database
             .into(database.shiftNozzleAssignments)
             .insert(
@@ -137,6 +263,7 @@ class ShiftRepository {
                 id: '${id}_${nozzle.id}',
                 shiftId: id,
                 nozzleId: nozzle.id,
+                employeeId: Value(responsibleId),
                 assignedAt: DateTime.now(),
               ),
             );
@@ -275,8 +402,19 @@ class ShiftRepository {
   Future<void> closeShift({
     required String shiftId,
     required DateTime endedAt,
+    AuthenticatedSession? actor,
   }) async {
+    final auth = authentication;
+    if (auth != null) {
+      await requireActorPermission(auth, actor, AppPermission.manageShifts);
+    }
     await database.transaction(() async {
+      if (auth != null) {
+        await verifyActorInTransaction(database, actor!, {
+          AppRole.owner,
+          AppRole.manager,
+        });
+      }
       final shift = await (database.select(
         database.shifts,
       )..where((s) => s.id.equals(shiftId))).getSingleOrNull();
@@ -287,6 +425,9 @@ class ShiftRepository {
 
       if (shift.status != openStatus || shift.endedAt != null) {
         throw StateError('This shift is already closed.');
+      }
+      if (auth != null && actor!.outletId != shift.outletId) {
+        throw StateError('Shift outlet does not match the signed-in account.');
       }
 
       if (!endedAt.isAfter(shift.startedAt)) {

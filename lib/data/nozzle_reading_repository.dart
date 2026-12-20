@@ -87,6 +87,7 @@ class NozzleReadingRepository {
     await database.transaction(() async {
       await verifyActorInTransaction(database, operator, {
         AppRole.pumpOperator,
+        AppRole.accountant,
       });
       final shift = await (database.select(
         database.shifts,
@@ -94,9 +95,27 @@ class NozzleReadingRepository {
       if (shift == null ||
           shift.status != ShiftRepository.openStatus ||
           shift.endedAt != null ||
-          shift.outletId != operator.outletId ||
-          shift.operatorAccountId != operator.accountId) {
+          shift.outletId != operator.outletId) {
         throw StateError('Select an active open shift for this outlet.');
+      }
+      if (operator.role == AppRole.pumpOperator) {
+        final assignedByAccount = shift.operatorAccountId == operator.accountId;
+        final assignedByEmployee =
+            await (database.select(database.shiftEmployees).join([
+                  innerJoin(
+                    database.employees,
+                    database.employees.id.equalsExp(
+                      database.shiftEmployees.employeeId,
+                    ),
+                  ),
+                ])..where(
+                  database.shiftEmployees.shiftId.equals(shiftId) &
+                      database.employees.accountId.equals(operator.accountId),
+                ))
+                .get();
+        if (!assignedByAccount && assignedByEmployee.isEmpty) {
+          throw StateError('Select an active open shift for this outlet.');
+        }
       }
       final nozzle =
           await (database.select(database.nozzles)..where(
@@ -194,6 +213,7 @@ class NozzleReadingRepository {
               shiftId: Value(shiftId),
               productId: Value(product.id),
               recordedByAccountId: Value(operator.accountId),
+              responsibleEmployeeId: Value(assignment.employeeId),
               openingMilliLitres: openingMilliLitres,
               closingMilliLitres: closingMilliLitres,
               ordinaryTestingDispensedMilliLitres:

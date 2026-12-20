@@ -2,8 +2,16 @@ import 'package:material_ui/material_ui.dart';
 
 import 'shift_management_screen.dart';
 import '../data/authentication_repository.dart';
+import '../data/app_database.dart';
+import '../data/dashboard_sales_repository.dart';
+import '../data/database_provider.dart';
+import '../data/outlet_repository.dart';
 import '../domain/app_role.dart';
+import 'dispenser_configuration_screen.dart';
+import 'employee_management_screen.dart';
 import 'manager_accounts_screen.dart';
+import 'nozzle_product_mapping_screen.dart';
+import 'payment_handover_screen.dart';
 import 'pump_operator_accounts_screen.dart';
 import '../widgets/authenticated_session_guard.dart';
 
@@ -15,6 +23,7 @@ class OwnerDashboardScreen extends StatelessWidget {
   final int msNozzleCount;
   final int hsdNozzleCount;
   final AuthenticatedSession? session;
+  final AppDatabase? database;
 
   const OwnerDashboardScreen({
     super.key,
@@ -25,6 +34,7 @@ class OwnerDashboardScreen extends StatelessWidget {
     required this.msNozzleCount,
     required this.hsdNozzleCount,
     this.session,
+    this.database,
   });
 
   int get totalNozzles => msNozzleCount + hsdNozzleCount;
@@ -75,38 +85,63 @@ class OwnerDashboardScreen extends StatelessWidget {
                 style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 15),
-              _buildSummaryCard(
-                title: 'Total Fuel Sales',
-                value: '0 L',
-                subtitle: '₹0.00',
-                icon: Icons.local_gas_station,
-              ),
-              const SizedBox(height: 18),
-              const Text(
-                'Fuel-wise Performance',
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 15),
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildFuelCard(
-                      title: 'Petrol (MS)',
-                      litres: '0 L',
-                      amount: '₹0.00',
-                      rate: '—',
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildFuelCard(
-                      title: 'Diesel (HSD)',
-                      litres: '0 L',
-                      amount: '₹0.00',
-                      rate: '—',
-                    ),
-                  ),
-                ],
+              FutureBuilder<DashboardSalesSummary>(
+                future: outletId == null
+                    ? Future.value(DashboardSalesSummary.empty)
+                    : DashboardSalesRepository(database ?? appDatabase)
+                        .loadOutletSummary(outletId!),
+                builder: (context, snapshot) {
+                  final summary = snapshot.data ?? DashboardSalesSummary.empty;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildSummaryCard(
+                        title: 'Total Fuel Sales',
+                        value: formatLitres(summary.totalNetMilliLitres),
+                        subtitle: formatRupees(summary.totalSalesPaise),
+                        icon: Icons.local_gas_station,
+                      ),
+                      const SizedBox(height: 12),
+                      _buildSummaryCard(
+                        title: 'Cash Handed Over',
+                        value: formatRupees(summary.cashHandedOverPaise),
+                        subtitle:
+                            'Non-cash ${formatRupees(summary.nonCashPaise)}',
+                        icon: Icons.payments_outlined,
+                      ),
+                      const SizedBox(height: 18),
+                      const Text(
+                        'Fuel-wise Performance',
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 15),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildFuelCard(
+                              title: 'Petrol (MS)',
+                              litres: formatLitres(summary.msNetMilliLitres),
+                              amount: formatRupees(summary.msSalesPaise),
+                              rate: '—',
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildFuelCard(
+                              title: 'Diesel (HSD)',
+                              litres: formatLitres(summary.hsdNetMilliLitres),
+                              amount: formatRupees(summary.hsdSalesPaise),
+                              rate: '—',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 25),
               const Text(
@@ -152,6 +187,64 @@ class OwnerDashboardScreen extends StatelessWidget {
                 style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 15),
+              _buildOperationTile(
+                icon: Icons.settings_input_component,
+                title: 'Dispenser Configuration',
+                subtitle: 'Finish faces and nozzles for each machine',
+                onTap: () {
+                  if (outletId == null || outletId!.isEmpty) return;
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => DispenserConfigurationScreen(
+                        outletId: outletId!,
+                        repository: OutletRepository(database ?? appDatabase),
+                        session: session,
+                        expectedMsNozzles: 4,
+                        expectedHsdNozzles: 4,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              if (session != null)
+                _buildOperationTile(
+                  icon: Icons.badge_outlined,
+                  title: 'Employees',
+                  subtitle: 'Create pump employees with optional login',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          EmployeeManagementScreen(session: session!),
+                    ),
+                  ),
+                ),
+              if (session?.role == AppRole.owner)
+                _buildOperationTile(
+                  icon: Icons.category_outlined,
+                  title: 'Nozzle Product Mapping',
+                  subtitle: 'Classify MS nozzles after physical verification',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          NozzleProductMappingScreen(session: session!),
+                    ),
+                  ),
+                ),
+              if (session != null)
+                _buildOperationTile(
+                  icon: Icons.payments_outlined,
+                  title: 'Payment Handover',
+                  subtitle: 'Record cash, UPI, card and cash differences',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PaymentHandoverScreen(session: session!),
+                    ),
+                  ),
+                ),
               _buildOperationTile(
                 icon: Icons.swap_horiz,
                 title: 'Shift Management',

@@ -146,6 +146,7 @@ class ShiftNozzleAssignments extends Table {
   TextColumn get id => text()();
   TextColumn get shiftId => text().references(Shifts, #id)();
   TextColumn get nozzleId => text().references(Nozzles, #id)();
+  TextColumn get employeeId => text().nullable()();
   DateTimeColumn get assignedAt => dateTime()();
 
   @override
@@ -154,6 +155,78 @@ class ShiftNozzleAssignments extends Table {
   @override
   List<Set<Column>> get uniqueKeys => [
     {shiftId, nozzleId},
+  ];
+}
+
+class Employees extends Table {
+  TextColumn get id => text()();
+  TextColumn get outletId => text().references(Outlets, #id)();
+  TextColumn get displayName => text()();
+  TextColumn get mobileNumber => text().nullable()();
+  TextColumn get accountId => text().nullable()();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get deactivatedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {id, outletId},
+    {accountId},
+  ];
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (account_id, outlet_id) REFERENCES accounts (id, outlet_id)',
+  ];
+}
+
+class ShiftEmployees extends Table {
+  TextColumn get id => text()();
+  TextColumn get shiftId => text().references(Shifts, #id)();
+  TextColumn get employeeId => text()();
+  TextColumn get outletId => text().references(Outlets, #id)();
+  IntColumn get slot =>
+      integer().customConstraint('NOT NULL CHECK (slot IN (1, 2))')();
+  DateTimeColumn get assignedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {shiftId, employeeId},
+    {shiftId, slot},
+  ];
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (employee_id, outlet_id) REFERENCES employees (id, outlet_id)',
+  ];
+}
+
+class EmployeeAuditEvents extends Table {
+  TextColumn get id => text()();
+  TextColumn get employeeId => text().references(Employees, #id)();
+  TextColumn get outletId => text().references(Outlets, #id)();
+  TextColumn get actorAccountId => text()();
+  TextColumn get actorRole => text().customConstraint(
+    "NOT NULL CHECK (actor_role IN ('owner', 'manager'))",
+  )();
+  TextColumn get eventType => text().customConstraint(
+    "NOT NULL CHECK (event_type IN ('EMPLOYEE_CREATED', 'EMPLOYEE_DEACTIVATED', 'EMPLOYEE_LINKED_ACCOUNT'))",
+  )();
+  TextColumn get details => text().nullable()();
+  DateTimeColumn get occurredAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (actor_account_id, outlet_id) REFERENCES accounts (id, outlet_id)',
   ];
 }
 
@@ -176,6 +249,7 @@ class NozzleReadings extends Table {
   TextColumn get shiftId => text().nullable().references(Shifts, #id)();
   TextColumn get productId => text().nullable().references(Products, #id)();
   TextColumn get recordedByAccountId => text().nullable()();
+  TextColumn get responsibleEmployeeId => text().nullable()();
 
   IntColumn get openingMilliLitres => integer()();
   IntColumn get closingMilliLitres => integer()();
@@ -540,6 +614,67 @@ class NozzleProductMappingEvents extends Table {
   ];
 }
 
+class PaymentHandovers extends Table {
+  TextColumn get id => text()();
+  TextColumn get shiftId => text().references(Shifts, #id)();
+  TextColumn get outletId => text().references(Outlets, #id)();
+  TextColumn get recordedByAccountId => text()();
+  TextColumn get responsibleEmployeeId => text().nullable()();
+  IntColumn get cashCollectedPaise =>
+      integer().customConstraint('NOT NULL CHECK (cash_collected_paise >= 0)')();
+  IntColumn get upiPaise =>
+      integer().customConstraint('NOT NULL CHECK (upi_paise >= 0)')();
+  IntColumn get cardPaise =>
+      integer().customConstraint('NOT NULL CHECK (card_paise >= 0)')();
+  IntColumn get otherNonCashPaise => integer().customConstraint(
+    'NOT NULL CHECK (other_non_cash_paise >= 0)',
+  )();
+  IntColumn get actualCashHandedOverPaise => integer().customConstraint(
+    'NOT NULL CHECK (actual_cash_handed_over_paise >= 0)',
+  )();
+  IntColumn get totalSalesPaise =>
+      integer().customConstraint('NOT NULL CHECK (total_sales_paise >= 0)')();
+  IntColumn get expectedCashPaise => integer()();
+  IntColumn get cashDifferencePaise => integer()();
+  TextColumn get explanation => text().nullable()();
+  DateTimeColumn get recordedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {shiftId},
+  ];
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (recorded_by_account_id, outlet_id) REFERENCES accounts (id, outlet_id)',
+    'FOREIGN KEY (responsible_employee_id, outlet_id) REFERENCES employees (id, outlet_id)',
+  ];
+}
+
+class PaymentHandoverAuditEvents extends Table {
+  TextColumn get id => text()();
+  TextColumn get handoverId => text().references(PaymentHandovers, #id)();
+  TextColumn get outletId => text().references(Outlets, #id)();
+  TextColumn get actorAccountId => text()();
+  TextColumn get actorRole => text()();
+  TextColumn get eventType => text().customConstraint(
+    "NOT NULL CHECK (event_type IN ('HANDOVER_RECORDED', 'HANDOVER_CORRECTED'))",
+  )();
+  TextColumn get details => text().nullable()();
+  DateTimeColumn get occurredAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (actor_account_id, outlet_id) REFERENCES accounts (id, outlet_id)',
+  ];
+}
+
 class CalibrationEditAuditEvents extends Table {
   TextColumn get id => text()();
   TextColumn get tankId => text()();
@@ -591,14 +726,28 @@ class CalibrationEditAuditEvents extends Table {
     NozzleProductMappingEvents,
     CalibrationEditAuditEvents,
     ShiftOperatorMappingEvents,
+    Employees,
+    ShiftEmployees,
+    EmployeeAuditEvents,
+    PaymentHandovers,
+    PaymentHandoverAuditEvents,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
-    : super(executor ?? driftDatabase(name: 'schedulify_ultra_pro'));
+    : super(
+        executor ??
+            driftDatabase(
+              name: 'schedulify_ultra_pro',
+              web: DriftWebOptions(
+                sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+                driftWorker: Uri.parse('drift_worker.js'),
+              ),
+            ),
+      );
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -608,6 +757,7 @@ class AppDatabase extends _$AppDatabase {
       await _installImmutableAuditTriggers(m.database);
       await _installImmutableShiftMappingTriggers(m.database);
       await _installOperatorIdentityTriggers(m.database);
+      await _installPhase3Triggers(m.database);
     },
     onUpgrade: (m, from, to) async => m.database.transaction(() async {
       if (from < 2) {
@@ -764,6 +914,95 @@ class AppDatabase extends _$AppDatabase {
         if (violations.isNotEmpty) {
           throw StateError(
             'Foreign key check failed after schema v6 migration.',
+          );
+        }
+      }
+
+      if (from < 7) {
+        await m.createTable(employees);
+        await m.createTable(shiftEmployees);
+        await m.createTable(employeeAuditEvents);
+        await m.createTable(paymentHandovers);
+        await m.createTable(paymentHandoverAuditEvents);
+        await m.addColumn(
+          shiftNozzleAssignments,
+          shiftNozzleAssignments.employeeId,
+        );
+        await m.addColumn(
+          nozzleReadings,
+          nozzleReadings.responsibleEmployeeId,
+        );
+        await m.database.customStatement('''
+          INSERT INTO employees (
+            id, outlet_id, display_name, mobile_number, account_id,
+            is_active, created_at, deactivated_at
+          )
+          SELECT 'employee_' || id, outlet_id, display_name, mobile_number, id,
+                 is_active, created_at, deactivated_at
+          FROM accounts
+          WHERE role = 'pumpOperator' AND outlet_id IS NOT NULL
+        ''');
+        await m.database.customStatement('''
+          INSERT INTO shift_employees (
+            id, shift_id, employee_id, outlet_id, slot, assigned_at
+          )
+          SELECT 'shift_employee_' || s.id, s.id, 'employee_' || s.operator_account_id,
+                 s.outlet_id, 1, s.started_at
+          FROM shifts s
+          WHERE s.operator_account_id IS NOT NULL
+            AND EXISTS (
+              SELECT 1 FROM employees e
+              WHERE e.id = 'employee_' || s.operator_account_id
+            )
+        ''');
+        await m.database.customStatement(
+          'DROP TRIGGER IF EXISTS shifts_require_operator_insert',
+        );
+        await m.database.customStatement(
+          'DROP TRIGGER IF EXISTS nozzle_reading_requires_shift_operator',
+        );
+        await m.database.customStatement('''
+          CREATE TRIGGER shifts_require_operator_insert
+          BEFORE INSERT ON shifts
+          WHEN NEW.operator_account_id IS NOT NULL AND NOT EXISTS (
+            SELECT 1 FROM accounts a WHERE a.id = NEW.operator_account_id
+              AND a.outlet_id = NEW.outlet_id AND a.is_active = 1
+              AND a.role = 'pumpOperator'
+          )
+          BEGIN SELECT RAISE(ABORT, 'Shift operator must be an active same-outlet Pump Operator'); END
+        ''');
+        await m.database.customStatement('''
+          CREATE TRIGGER nozzle_reading_requires_shift_operator
+          BEFORE INSERT ON nozzle_readings
+          WHEN NEW.shift_id IS NOT NULL AND (
+            NEW.recorded_by_account_id IS NULL OR NOT EXISTS (
+              SELECT 1 FROM shifts s
+              JOIN accounts a ON a.id = NEW.recorded_by_account_id
+              WHERE s.id = NEW.shift_id AND s.outlet_id = NEW.outlet_id
+                AND s.status = 'OPEN' AND s.ended_at IS NULL
+                AND a.outlet_id = s.outlet_id AND a.is_active = 1
+                AND (
+                  (a.role = 'pumpOperator' AND (
+                    s.operator_account_id = a.id OR EXISTS (
+                      SELECT 1 FROM shift_employees se
+                      JOIN employees e ON e.id = se.employee_id
+                      WHERE se.shift_id = s.id AND e.account_id = a.id
+                        AND e.outlet_id = s.outlet_id AND e.is_active = 1
+                    )
+                  ))
+                  OR a.role = 'accountant'
+                )
+            )
+          )
+          BEGIN SELECT RAISE(ABORT, 'Reading actor must be an assigned Pump Operator or Accountant for this open shift'); END
+        ''');
+        await _installPhase3Triggers(m.database);
+        final violations = await m.database
+            .customSelect('PRAGMA foreign_key_check')
+            .get();
+        if (violations.isNotEmpty) {
+          throw StateError(
+            'Foreign key check failed after schema v7 migration.',
           );
         }
       }
@@ -962,12 +1201,12 @@ class AppDatabase extends _$AppDatabase {
     await database.customStatement('''
       CREATE TRIGGER shifts_require_operator_insert
       BEFORE INSERT ON shifts
-      WHEN NEW.operator_account_id IS NULL OR NOT EXISTS (
+      WHEN NEW.operator_account_id IS NOT NULL AND NOT EXISTS (
         SELECT 1 FROM accounts a WHERE a.id = NEW.operator_account_id
           AND a.outlet_id = NEW.outlet_id AND a.is_active = 1
           AND a.role = 'pumpOperator'
       )
-      BEGIN SELECT RAISE(ABORT, 'New shift requires an active same-outlet Pump Operator'); END
+      BEGIN SELECT RAISE(ABORT, 'Shift operator must be an active same-outlet Pump Operator'); END
     ''');
     await database.customStatement('''
       CREATE TRIGGER shifts_operator_update_audited
@@ -985,15 +1224,76 @@ class AppDatabase extends _$AppDatabase {
       BEFORE INSERT ON nozzle_readings
       WHEN NEW.shift_id IS NOT NULL AND (
         NEW.recorded_by_account_id IS NULL OR NOT EXISTS (
-          SELECT 1 FROM shifts s JOIN accounts a ON a.id = NEW.recorded_by_account_id
+          SELECT 1 FROM shifts s
+          JOIN accounts a ON a.id = NEW.recorded_by_account_id
           WHERE s.id = NEW.shift_id AND s.outlet_id = NEW.outlet_id
-            AND s.operator_account_id = NEW.recorded_by_account_id
             AND s.status = 'OPEN' AND s.ended_at IS NULL
             AND a.outlet_id = s.outlet_id AND a.is_active = 1
-            AND a.role = 'pumpOperator'
+            AND (
+              (a.role = 'pumpOperator' AND (
+                s.operator_account_id = a.id OR EXISTS (
+                  SELECT 1 FROM shift_employees se
+                  JOIN employees e ON e.id = se.employee_id
+                  WHERE se.shift_id = s.id AND e.account_id = a.id
+                    AND e.outlet_id = s.outlet_id AND e.is_active = 1
+                )
+              ))
+              OR a.role = 'accountant'
+            )
         )
       )
-      BEGIN SELECT RAISE(ABORT, 'Reading actor must be the active operator assigned to this open shift'); END
+      BEGIN SELECT RAISE(ABORT, 'Reading actor must be an assigned Pump Operator or Accountant for this open shift'); END
+    ''');
+  }
+
+  Future<void> _installPhase3Triggers(GeneratedDatabase database) async {
+    await database.customStatement('''
+      CREATE TRIGGER IF NOT EXISTS employee_audit_events_immutable_update
+      BEFORE UPDATE ON employee_audit_events
+      BEGIN SELECT RAISE(ABORT, 'Audit history is immutable'); END
+    ''');
+    await database.customStatement('''
+      CREATE TRIGGER IF NOT EXISTS employee_audit_events_immutable_delete
+      BEFORE DELETE ON employee_audit_events
+      BEGIN SELECT RAISE(ABORT, 'Audit history is immutable'); END
+    ''');
+    await database.customStatement('''
+      CREATE TRIGGER IF NOT EXISTS payment_handovers_immutable_update
+      BEFORE UPDATE ON payment_handovers
+      BEGIN SELECT RAISE(ABORT, 'Payment handover records are immutable'); END
+    ''');
+    await database.customStatement('''
+      CREATE TRIGGER IF NOT EXISTS payment_handovers_immutable_delete
+      BEFORE DELETE ON payment_handovers
+      BEGIN SELECT RAISE(ABORT, 'Payment handover records are immutable'); END
+    ''');
+    await database.customStatement('''
+      CREATE TRIGGER IF NOT EXISTS payment_handover_audit_events_immutable_update
+      BEFORE UPDATE ON payment_handover_audit_events
+      BEGIN SELECT RAISE(ABORT, 'Audit history is immutable'); END
+    ''');
+    await database.customStatement('''
+      CREATE TRIGGER IF NOT EXISTS payment_handover_audit_events_immutable_delete
+      BEFORE DELETE ON payment_handover_audit_events
+      BEGIN SELECT RAISE(ABORT, 'Audit history is immutable'); END
+    ''');
+    await database.customStatement('''
+      CREATE TRIGGER IF NOT EXISTS shift_employees_limit_two
+      BEFORE INSERT ON shift_employees
+      WHEN (SELECT COUNT(*) FROM shift_employees WHERE shift_id = NEW.shift_id) >= 2
+      BEGIN SELECT RAISE(ABORT, 'A shift can have at most two employees'); END
+    ''');
+    await database.customStatement('''
+      CREATE TRIGGER IF NOT EXISTS payment_handover_actor_scope
+      BEFORE INSERT ON payment_handovers
+      WHEN NOT EXISTS (
+        SELECT 1 FROM accounts a
+        JOIN shifts s ON s.id = NEW.shift_id
+        WHERE a.id = NEW.recorded_by_account_id AND a.outlet_id = NEW.outlet_id
+          AND a.is_active = 1 AND a.role IN ('owner', 'manager', 'accountant')
+          AND s.outlet_id = NEW.outlet_id
+      )
+      BEGIN SELECT RAISE(ABORT, 'Payment handover actor is not authorized for this shift'); END
     ''');
   }
 

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:drift/native.dart';
 import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -503,7 +505,7 @@ void main() {
         AppRole.accountant,
         AppPermission.recordNozzleReadings,
       ),
-      isFalse,
+      isTrue,
     );
     expect(
       AppRolePermissions.allows(
@@ -739,6 +741,88 @@ void main() {
       (await database.select(database.accountAuditEvents).getSingle())
           .accountId,
       'migrated-owner',
+    );
+  });
+
+  test('session token generation uses a web-safe positive random bound', () {
+    expect(AuthenticationRepository.idRandomBound, 1 << 31);
+    expect(AuthenticationRepository.idRandomBound, greaterThan(0));
+    expect(
+      () => Random().nextInt(AuthenticationRepository.idRandomBound),
+      returnsNormally,
+    );
+
+    final first = auth.generateId('session');
+    final second = auth.generateId('session');
+    expect(first, matches(RegExp(r'^session_\d+_\d+$')));
+    expect(second, matches(RegExp(r'^session_\d+_\d+$')));
+    expect(first, isNot(second));
+  });
+
+  test('valid Owner credentials create a session after token generation', () async {
+    final session = await auth.signInOwner(
+      mobileNumber: '9876543210',
+      password: 'CorrectHorse1!',
+    );
+    expect(session.role, AppRole.owner);
+    expect(session.outletId, 'outlet-01');
+    expect(session.allows(AppPermission.manageTanks), isTrue);
+    expect(auth.currentSession, same(session));
+    expect(await auth.isSessionActive(session), isTrue);
+  });
+
+  test('invalid Owner credentials are still rejected', () async {
+    await expectLater(
+      auth.signInOwner(mobileNumber: '9876543210', password: 'WrongPassword1!'),
+      throwsStateError,
+    );
+    expect(auth.currentSession, isNull);
+  });
+
+  test('Manager and Pump Operator authentication still succeed', () async {
+    final owner = await auth.signInOwner(
+      mobileNumber: '9876543210',
+      password: 'CorrectHorse1!',
+    );
+    await auth.createManager(
+      actor: owner,
+      id: 'session-manager',
+      displayName: 'Manager',
+      mobileNumber: '9876543211',
+      initialPin: '24682468',
+    );
+    await auth.createPumpOperator(
+      actor: owner,
+      id: 'session-operator',
+      displayName: 'Operator',
+      mobileNumber: '9876543212',
+      initialCredential: 'OperatorSecret1!',
+    );
+
+    final manager = await secondAuth.signInManager(
+      mobileNumber: '9876543211',
+      pin: '24682468',
+    );
+    expect(manager.role, AppRole.manager);
+    expect(manager.allows(AppPermission.manageTanks), isTrue);
+
+    final operator = await secondAuth.signInPumpOperator(
+      mobileNumber: '9876543212',
+      credential: 'OperatorSecret1!',
+    );
+    expect(operator.role, AppRole.pumpOperator);
+    expect(operator.allows(AppPermission.recordNozzleReadings), isTrue);
+
+    await expectLater(
+      secondAuth.signInManager(mobileNumber: '9876543211', pin: '00000000'),
+      throwsStateError,
+    );
+    await expectLater(
+      secondAuth.signInPumpOperator(
+        mobileNumber: '9876543212',
+        credential: 'wrong-password',
+      ),
+      throwsStateError,
     );
   });
 }

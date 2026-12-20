@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/app_database.dart';
 import '../data/authentication_repository.dart';
 import '../data/database_provider.dart';
+import '../data/employee_repository.dart';
 import '../data/shift_repository.dart';
 import '../domain/app_role.dart';
 import '../widgets/authenticated_session_guard.dart';
@@ -43,9 +44,19 @@ class _PumpOperatorDashboardScreenState
     final repository = ShiftRepository(_database);
     final openShifts = await repository.getOpenShifts(widget.session.outletId);
     final assigned = <_AssignedShift>[];
-    for (final shift in openShifts.where(
-      (item) => item.operatorAccountId == widget.session.accountId,
-    )) {
+    final employeeRepository = EmployeeRepository(
+      _database,
+      _authentication,
+    );
+    for (final shift in openShifts) {
+      final assignedEmployees = await employeeRepository.getEmployeesForShift(
+        shift.id,
+      );
+      final isAssigned = shift.operatorAccountId == widget.session.accountId ||
+          assignedEmployees.any(
+            (employee) => employee.accountId == widget.session.accountId,
+          );
+      if (!isAssigned) continue;
       final nozzles = await repository.getNozzlesAssignedToShift(
         shift.id,
         activeOnly: true,

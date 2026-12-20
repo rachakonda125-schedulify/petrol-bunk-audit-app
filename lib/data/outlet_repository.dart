@@ -44,6 +44,15 @@ class OutletRepository {
           );
 
       if (ownerAccount != null) {
+        final mobileNumber = ownerAccount.mobileNumber.trim();
+        final existingAccount = await (database.select(
+          database.accounts,
+        )..where((account) => account.mobileNumber.equals(mobileNumber)))
+            .getSingleOrNull();
+        if (existingAccount != null) {
+          throw StateError('This mobile number is already registered.');
+        }
+
         await database
             .into(database.accounts)
             .insert(
@@ -51,7 +60,7 @@ class OutletRepository {
                 id: ownerAccount.accountId,
                 outletId: Value(id),
                 displayName: ownerAccount.displayName,
-                mobileNumber: ownerAccount.mobileNumber,
+                mobileNumber: mobileNumber,
                 email: Value(ownerAccount.email),
                 role: 'owner',
                 credentialHash: ownerAccount.credential.hash,
@@ -248,6 +257,9 @@ class OutletRepository {
             nozzleNumber: nozzleNumber.trim(),
             positionNumber: Value(positionNumber),
             fuelType: fuel,
+            productId: fuel == 'HSD'
+                ? const Value('product_diesel')
+                : const Value.absent(),
             createdAt: DateTime.now(),
           ),
         );
@@ -325,6 +337,12 @@ class OutletRepository {
         fuelType: Value(fuel),
         physicallyVerifiedFuelType: Value(checked),
         isVerified: const Value(true),
+        productId: fuel == 'HSD'
+            ? const Value('product_diesel')
+            : const Value.absent(),
+        physicallyVerifiedProductId: fuel == 'HSD'
+            ? const Value('product_diesel')
+            : const Value.absent(),
       ),
     );
   }
@@ -377,8 +395,29 @@ class OutletRepository {
       NozzlesCompanion(
         physicallyVerifiedFuelType: Value(checked),
         isVerified: const Value(true),
+        productId: checked == 'HSD'
+            ? const Value('product_diesel')
+            : const Value.absent(),
+        physicallyVerifiedProductId: checked == 'HSD'
+            ? const Value('product_diesel')
+            : const Value.absent(),
       ),
     );
+  }
+
+  Future<bool> isDispenserConfigurationComplete(String outletId) async {
+    final pumps = await getPumps(outletId);
+    if (pumps.isEmpty) return false;
+    for (final pump in pumps) {
+      final faces = await getPumpFaces(pump.id);
+      if (faces.isEmpty) return false;
+      var nozzleCount = 0;
+      for (final face in faces) {
+        nozzleCount += (await getNozzlesForFace(face.id)).length;
+      }
+      if (nozzleCount == 0) return false;
+    }
+    return true;
   }
 
   Future<Outlet?> getOutlet(String outletId) => (database.select(

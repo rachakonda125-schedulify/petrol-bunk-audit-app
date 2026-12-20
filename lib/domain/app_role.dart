@@ -15,6 +15,8 @@ enum AppPermission {
   viewPumpOperatorAccounts,
   manageShifts,
   linkLegacyShiftOperators,
+  manageEmployees,
+  recordPaymentHandover,
 }
 
 class AppRolePermissions {
@@ -22,6 +24,7 @@ class AppRolePermissions {
       switch (permission) {
         AppPermission.manageTanks ||
         AppPermission.manageShifts ||
+        AppPermission.manageEmployees ||
         AppPermission.manageCalibration ||
         AppPermission.manageProductPrices ||
         AppPermission.correctDipReadings =>
@@ -34,7 +37,12 @@ class AppRolePermissions {
         AppPermission.linkLegacyShiftOperators =>
           role == AppRole.owner || role == AppRole.manager,
         AppPermission.manageDipReadings => role == AppRole.accountant,
-        AppPermission.recordNozzleReadings => role == AppRole.pumpOperator,
+        AppPermission.recordNozzleReadings =>
+          role == AppRole.pumpOperator || role == AppRole.accountant,
+        AppPermission.recordPaymentHandover =>
+          role == AppRole.owner ||
+              role == AppRole.manager ||
+              role == AppRole.accountant,
         AppPermission.viewDipReadings =>
           role == AppRole.owner ||
               role == AppRole.manager ||

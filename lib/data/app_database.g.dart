@@ -3814,6 +3814,17 @@ class $ShiftNozzleAssignmentsTable extends ShiftNozzleAssignments
       'REFERENCES nozzles (id)',
     ),
   );
+  static const VerificationMeta _employeeIdMeta = const VerificationMeta(
+    'employeeId',
+  );
+  @override
+  late final GeneratedColumn<String> employeeId = GeneratedColumn<String>(
+    'employee_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _assignedAtMeta = const VerificationMeta(
     'assignedAt',
   );
@@ -3826,7 +3837,13 @@ class $ShiftNozzleAssignmentsTable extends ShiftNozzleAssignments
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, shiftId, nozzleId, assignedAt];
+  List<GeneratedColumn> get $columns => [
+    id,
+    shiftId,
+    nozzleId,
+    employeeId,
+    assignedAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3859,6 +3876,12 @@ class $ShiftNozzleAssignmentsTable extends ShiftNozzleAssignments
       );
     } else if (isInserting) {
       context.missing(_nozzleIdMeta);
+    }
+    if (data.containsKey('employee_id')) {
+      context.handle(
+        _employeeIdMeta,
+        employeeId.isAcceptableOrUnknown(data['employee_id']!, _employeeIdMeta),
+      );
     }
     if (data.containsKey('assigned_at')) {
       context.handle(
@@ -3893,6 +3916,10 @@ class $ShiftNozzleAssignmentsTable extends ShiftNozzleAssignments
         DriftSqlType.string,
         data['${effectivePrefix}nozzle_id'],
       )!,
+      employeeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}employee_id'],
+      ),
       assignedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}assigned_at'],
@@ -3911,11 +3938,13 @@ class ShiftNozzleAssignment extends DataClass
   final String id;
   final String shiftId;
   final String nozzleId;
+  final String? employeeId;
   final DateTime assignedAt;
   const ShiftNozzleAssignment({
     required this.id,
     required this.shiftId,
     required this.nozzleId,
+    this.employeeId,
     required this.assignedAt,
   });
   @override
@@ -3924,6 +3953,9 @@ class ShiftNozzleAssignment extends DataClass
     map['id'] = Variable<String>(id);
     map['shift_id'] = Variable<String>(shiftId);
     map['nozzle_id'] = Variable<String>(nozzleId);
+    if (!nullToAbsent || employeeId != null) {
+      map['employee_id'] = Variable<String>(employeeId);
+    }
     map['assigned_at'] = Variable<DateTime>(assignedAt);
     return map;
   }
@@ -3933,6 +3965,9 @@ class ShiftNozzleAssignment extends DataClass
       id: Value(id),
       shiftId: Value(shiftId),
       nozzleId: Value(nozzleId),
+      employeeId: employeeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(employeeId),
       assignedAt: Value(assignedAt),
     );
   }
@@ -3946,6 +3981,7 @@ class ShiftNozzleAssignment extends DataClass
       id: serializer.fromJson<String>(json['id']),
       shiftId: serializer.fromJson<String>(json['shiftId']),
       nozzleId: serializer.fromJson<String>(json['nozzleId']),
+      employeeId: serializer.fromJson<String?>(json['employeeId']),
       assignedAt: serializer.fromJson<DateTime>(json['assignedAt']),
     );
   }
@@ -3956,6 +3992,7 @@ class ShiftNozzleAssignment extends DataClass
       'id': serializer.toJson<String>(id),
       'shiftId': serializer.toJson<String>(shiftId),
       'nozzleId': serializer.toJson<String>(nozzleId),
+      'employeeId': serializer.toJson<String?>(employeeId),
       'assignedAt': serializer.toJson<DateTime>(assignedAt),
     };
   }
@@ -3964,11 +4001,13 @@ class ShiftNozzleAssignment extends DataClass
     String? id,
     String? shiftId,
     String? nozzleId,
+    Value<String?> employeeId = const Value.absent(),
     DateTime? assignedAt,
   }) => ShiftNozzleAssignment(
     id: id ?? this.id,
     shiftId: shiftId ?? this.shiftId,
     nozzleId: nozzleId ?? this.nozzleId,
+    employeeId: employeeId.present ? employeeId.value : this.employeeId,
     assignedAt: assignedAt ?? this.assignedAt,
   );
   ShiftNozzleAssignment copyWithCompanion(
@@ -3978,6 +4017,9 @@ class ShiftNozzleAssignment extends DataClass
       id: data.id.present ? data.id.value : this.id,
       shiftId: data.shiftId.present ? data.shiftId.value : this.shiftId,
       nozzleId: data.nozzleId.present ? data.nozzleId.value : this.nozzleId,
+      employeeId: data.employeeId.present
+          ? data.employeeId.value
+          : this.employeeId,
       assignedAt: data.assignedAt.present
           ? data.assignedAt.value
           : this.assignedAt,
@@ -3990,13 +4032,15 @@ class ShiftNozzleAssignment extends DataClass
           ..write('id: $id, ')
           ..write('shiftId: $shiftId, ')
           ..write('nozzleId: $nozzleId, ')
+          ..write('employeeId: $employeeId, ')
           ..write('assignedAt: $assignedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, shiftId, nozzleId, assignedAt);
+  int get hashCode =>
+      Object.hash(id, shiftId, nozzleId, employeeId, assignedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4004,6 +4048,7 @@ class ShiftNozzleAssignment extends DataClass
           other.id == this.id &&
           other.shiftId == this.shiftId &&
           other.nozzleId == this.nozzleId &&
+          other.employeeId == this.employeeId &&
           other.assignedAt == this.assignedAt);
 }
 
@@ -4012,12 +4057,14 @@ class ShiftNozzleAssignmentsCompanion
   final Value<String> id;
   final Value<String> shiftId;
   final Value<String> nozzleId;
+  final Value<String?> employeeId;
   final Value<DateTime> assignedAt;
   final Value<int> rowid;
   const ShiftNozzleAssignmentsCompanion({
     this.id = const Value.absent(),
     this.shiftId = const Value.absent(),
     this.nozzleId = const Value.absent(),
+    this.employeeId = const Value.absent(),
     this.assignedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -4025,6 +4072,7 @@ class ShiftNozzleAssignmentsCompanion
     required String id,
     required String shiftId,
     required String nozzleId,
+    this.employeeId = const Value.absent(),
     required DateTime assignedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -4035,6 +4083,7 @@ class ShiftNozzleAssignmentsCompanion
     Expression<String>? id,
     Expression<String>? shiftId,
     Expression<String>? nozzleId,
+    Expression<String>? employeeId,
     Expression<DateTime>? assignedAt,
     Expression<int>? rowid,
   }) {
@@ -4042,6 +4091,7 @@ class ShiftNozzleAssignmentsCompanion
       if (id != null) 'id': id,
       if (shiftId != null) 'shift_id': shiftId,
       if (nozzleId != null) 'nozzle_id': nozzleId,
+      if (employeeId != null) 'employee_id': employeeId,
       if (assignedAt != null) 'assigned_at': assignedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -4051,6 +4101,7 @@ class ShiftNozzleAssignmentsCompanion
     Value<String>? id,
     Value<String>? shiftId,
     Value<String>? nozzleId,
+    Value<String?>? employeeId,
     Value<DateTime>? assignedAt,
     Value<int>? rowid,
   }) {
@@ -4058,6 +4109,7 @@ class ShiftNozzleAssignmentsCompanion
       id: id ?? this.id,
       shiftId: shiftId ?? this.shiftId,
       nozzleId: nozzleId ?? this.nozzleId,
+      employeeId: employeeId ?? this.employeeId,
       assignedAt: assignedAt ?? this.assignedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -4075,6 +4127,9 @@ class ShiftNozzleAssignmentsCompanion
     if (nozzleId.present) {
       map['nozzle_id'] = Variable<String>(nozzleId.value);
     }
+    if (employeeId.present) {
+      map['employee_id'] = Variable<String>(employeeId.value);
+    }
     if (assignedAt.present) {
       map['assigned_at'] = Variable<DateTime>(assignedAt.value);
     }
@@ -4090,6 +4145,7 @@ class ShiftNozzleAssignmentsCompanion
           ..write('id: $id, ')
           ..write('shiftId: $shiftId, ')
           ..write('nozzleId: $nozzleId, ')
+          ..write('employeeId: $employeeId, ')
           ..write('assignedAt: $assignedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -4174,6 +4230,17 @@ class $NozzleReadingsTable extends NozzleReadings
   late final GeneratedColumn<String> recordedByAccountId =
       GeneratedColumn<String>(
         'recorded_by_account_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _responsibleEmployeeIdMeta =
+      const VerificationMeta('responsibleEmployeeId');
+  @override
+  late final GeneratedColumn<String> responsibleEmployeeId =
+      GeneratedColumn<String>(
+        'responsible_employee_id',
         aliasedName,
         true,
         type: DriftSqlType.string,
@@ -4293,6 +4360,7 @@ class $NozzleReadingsTable extends NozzleReadings
     shiftId,
     productId,
     recordedByAccountId,
+    responsibleEmployeeId,
     openingMilliLitres,
     closingMilliLitres,
     ordinaryTestingDispensedMilliLitres,
@@ -4355,6 +4423,15 @@ class $NozzleReadingsTable extends NozzleReadings
         recordedByAccountId.isAcceptableOrUnknown(
           data['recorded_by_account_id']!,
           _recordedByAccountIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('responsible_employee_id')) {
+      context.handle(
+        _responsibleEmployeeIdMeta,
+        responsibleEmployeeId.isAcceptableOrUnknown(
+          data['responsible_employee_id']!,
+          _responsibleEmployeeIdMeta,
         ),
       );
     }
@@ -4502,6 +4579,10 @@ class $NozzleReadingsTable extends NozzleReadings
         DriftSqlType.string,
         data['${effectivePrefix}recorded_by_account_id'],
       ),
+      responsibleEmployeeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}responsible_employee_id'],
+      ),
       openingMilliLitres: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}opening_milli_litres'],
@@ -4558,6 +4639,7 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
   final String? shiftId;
   final String? productId;
   final String? recordedByAccountId;
+  final String? responsibleEmployeeId;
   final int openingMilliLitres;
   final int closingMilliLitres;
   final int ordinaryTestingDispensedMilliLitres;
@@ -4575,6 +4657,7 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
     this.shiftId,
     this.productId,
     this.recordedByAccountId,
+    this.responsibleEmployeeId,
     required this.openingMilliLitres,
     required this.closingMilliLitres,
     required this.ordinaryTestingDispensedMilliLitres,
@@ -4600,6 +4683,9 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
     }
     if (!nullToAbsent || recordedByAccountId != null) {
       map['recorded_by_account_id'] = Variable<String>(recordedByAccountId);
+    }
+    if (!nullToAbsent || responsibleEmployeeId != null) {
+      map['responsible_employee_id'] = Variable<String>(responsibleEmployeeId);
     }
     map['opening_milli_litres'] = Variable<int>(openingMilliLitres);
     map['closing_milli_litres'] = Variable<int>(closingMilliLitres);
@@ -4636,6 +4722,9 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
       recordedByAccountId: recordedByAccountId == null && nullToAbsent
           ? const Value.absent()
           : Value(recordedByAccountId),
+      responsibleEmployeeId: responsibleEmployeeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(responsibleEmployeeId),
       openingMilliLitres: Value(openingMilliLitres),
       closingMilliLitres: Value(closingMilliLitres),
       ordinaryTestingDispensedMilliLitres: Value(
@@ -4671,6 +4760,9 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
       recordedByAccountId: serializer.fromJson<String?>(
         json['recordedByAccountId'],
       ),
+      responsibleEmployeeId: serializer.fromJson<String?>(
+        json['responsibleEmployeeId'],
+      ),
       openingMilliLitres: serializer.fromJson<int>(json['openingMilliLitres']),
       closingMilliLitres: serializer.fromJson<int>(json['closingMilliLitres']),
       ordinaryTestingDispensedMilliLitres: serializer.fromJson<int>(
@@ -4705,6 +4797,9 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
       'shiftId': serializer.toJson<String?>(shiftId),
       'productId': serializer.toJson<String?>(productId),
       'recordedByAccountId': serializer.toJson<String?>(recordedByAccountId),
+      'responsibleEmployeeId': serializer.toJson<String?>(
+        responsibleEmployeeId,
+      ),
       'openingMilliLitres': serializer.toJson<int>(openingMilliLitres),
       'closingMilliLitres': serializer.toJson<int>(closingMilliLitres),
       'ordinaryTestingDispensedMilliLitres': serializer.toJson<int>(
@@ -4733,6 +4828,7 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
     Value<String?> shiftId = const Value.absent(),
     Value<String?> productId = const Value.absent(),
     Value<String?> recordedByAccountId = const Value.absent(),
+    Value<String?> responsibleEmployeeId = const Value.absent(),
     int? openingMilliLitres,
     int? closingMilliLitres,
     int? ordinaryTestingDispensedMilliLitres,
@@ -4752,6 +4848,9 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
     recordedByAccountId: recordedByAccountId.present
         ? recordedByAccountId.value
         : this.recordedByAccountId,
+    responsibleEmployeeId: responsibleEmployeeId.present
+        ? responsibleEmployeeId.value
+        : this.responsibleEmployeeId,
     openingMilliLitres: openingMilliLitres ?? this.openingMilliLitres,
     closingMilliLitres: closingMilliLitres ?? this.closingMilliLitres,
     ordinaryTestingDispensedMilliLitres:
@@ -4782,6 +4881,9 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
       recordedByAccountId: data.recordedByAccountId.present
           ? data.recordedByAccountId.value
           : this.recordedByAccountId,
+      responsibleEmployeeId: data.responsibleEmployeeId.present
+          ? data.responsibleEmployeeId.value
+          : this.responsibleEmployeeId,
       openingMilliLitres: data.openingMilliLitres.present
           ? data.openingMilliLitres.value
           : this.openingMilliLitres,
@@ -4828,6 +4930,7 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
           ..write('shiftId: $shiftId, ')
           ..write('productId: $productId, ')
           ..write('recordedByAccountId: $recordedByAccountId, ')
+          ..write('responsibleEmployeeId: $responsibleEmployeeId, ')
           ..write('openingMilliLitres: $openingMilliLitres, ')
           ..write('closingMilliLitres: $closingMilliLitres, ')
           ..write(
@@ -4858,6 +4961,7 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
     shiftId,
     productId,
     recordedByAccountId,
+    responsibleEmployeeId,
     openingMilliLitres,
     closingMilliLitres,
     ordinaryTestingDispensedMilliLitres,
@@ -4879,6 +4983,7 @@ class NozzleReading extends DataClass implements Insertable<NozzleReading> {
           other.shiftId == this.shiftId &&
           other.productId == this.productId &&
           other.recordedByAccountId == this.recordedByAccountId &&
+          other.responsibleEmployeeId == this.responsibleEmployeeId &&
           other.openingMilliLitres == this.openingMilliLitres &&
           other.closingMilliLitres == this.closingMilliLitres &&
           other.ordinaryTestingDispensedMilliLitres ==
@@ -4902,6 +5007,7 @@ class NozzleReadingsCompanion extends UpdateCompanion<NozzleReading> {
   final Value<String?> shiftId;
   final Value<String?> productId;
   final Value<String?> recordedByAccountId;
+  final Value<String?> responsibleEmployeeId;
   final Value<int> openingMilliLitres;
   final Value<int> closingMilliLitres;
   final Value<int> ordinaryTestingDispensedMilliLitres;
@@ -4920,6 +5026,7 @@ class NozzleReadingsCompanion extends UpdateCompanion<NozzleReading> {
     this.shiftId = const Value.absent(),
     this.productId = const Value.absent(),
     this.recordedByAccountId = const Value.absent(),
+    this.responsibleEmployeeId = const Value.absent(),
     this.openingMilliLitres = const Value.absent(),
     this.closingMilliLitres = const Value.absent(),
     this.ordinaryTestingDispensedMilliLitres = const Value.absent(),
@@ -4939,6 +5046,7 @@ class NozzleReadingsCompanion extends UpdateCompanion<NozzleReading> {
     this.shiftId = const Value.absent(),
     this.productId = const Value.absent(),
     this.recordedByAccountId = const Value.absent(),
+    this.responsibleEmployeeId = const Value.absent(),
     required int openingMilliLitres,
     required int closingMilliLitres,
     required int ordinaryTestingDispensedMilliLitres,
@@ -4978,6 +5086,7 @@ class NozzleReadingsCompanion extends UpdateCompanion<NozzleReading> {
     Expression<String>? shiftId,
     Expression<String>? productId,
     Expression<String>? recordedByAccountId,
+    Expression<String>? responsibleEmployeeId,
     Expression<int>? openingMilliLitres,
     Expression<int>? closingMilliLitres,
     Expression<int>? ordinaryTestingDispensedMilliLitres,
@@ -4998,6 +5107,8 @@ class NozzleReadingsCompanion extends UpdateCompanion<NozzleReading> {
       if (productId != null) 'product_id': productId,
       if (recordedByAccountId != null)
         'recorded_by_account_id': recordedByAccountId,
+      if (responsibleEmployeeId != null)
+        'responsible_employee_id': responsibleEmployeeId,
       if (openingMilliLitres != null)
         'opening_milli_litres': openingMilliLitres,
       if (closingMilliLitres != null)
@@ -5031,6 +5142,7 @@ class NozzleReadingsCompanion extends UpdateCompanion<NozzleReading> {
     Value<String?>? shiftId,
     Value<String?>? productId,
     Value<String?>? recordedByAccountId,
+    Value<String?>? responsibleEmployeeId,
     Value<int>? openingMilliLitres,
     Value<int>? closingMilliLitres,
     Value<int>? ordinaryTestingDispensedMilliLitres,
@@ -5050,6 +5162,8 @@ class NozzleReadingsCompanion extends UpdateCompanion<NozzleReading> {
       shiftId: shiftId ?? this.shiftId,
       productId: productId ?? this.productId,
       recordedByAccountId: recordedByAccountId ?? this.recordedByAccountId,
+      responsibleEmployeeId:
+          responsibleEmployeeId ?? this.responsibleEmployeeId,
       openingMilliLitres: openingMilliLitres ?? this.openingMilliLitres,
       closingMilliLitres: closingMilliLitres ?? this.closingMilliLitres,
       ordinaryTestingDispensedMilliLitres:
@@ -5094,6 +5208,11 @@ class NozzleReadingsCompanion extends UpdateCompanion<NozzleReading> {
     if (recordedByAccountId.present) {
       map['recorded_by_account_id'] = Variable<String>(
         recordedByAccountId.value,
+      );
+    }
+    if (responsibleEmployeeId.present) {
+      map['responsible_employee_id'] = Variable<String>(
+        responsibleEmployeeId.value,
       );
     }
     if (openingMilliLitres.present) {
@@ -5151,6 +5270,7 @@ class NozzleReadingsCompanion extends UpdateCompanion<NozzleReading> {
           ..write('shiftId: $shiftId, ')
           ..write('productId: $productId, ')
           ..write('recordedByAccountId: $recordedByAccountId, ')
+          ..write('responsibleEmployeeId: $responsibleEmployeeId, ')
           ..write('openingMilliLitres: $openingMilliLitres, ')
           ..write('closingMilliLitres: $closingMilliLitres, ')
           ..write(
@@ -12129,6 +12249,2983 @@ class ShiftOperatorMappingEventsCompanion
   }
 }
 
+class $EmployeesTable extends Employees
+    with TableInfo<$EmployeesTable, Employee> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EmployeesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _outletIdMeta = const VerificationMeta(
+    'outletId',
+  );
+  @override
+  late final GeneratedColumn<String> outletId = GeneratedColumn<String>(
+    'outlet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES outlets (id)',
+    ),
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mobileNumberMeta = const VerificationMeta(
+    'mobileNumber',
+  );
+  @override
+  late final GeneratedColumn<String> mobileNumber = GeneratedColumn<String>(
+    'mobile_number',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isActiveMeta = const VerificationMeta(
+    'isActive',
+  );
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+    'is_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deactivatedAtMeta = const VerificationMeta(
+    'deactivatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deactivatedAt =
+      GeneratedColumn<DateTime>(
+        'deactivated_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    outletId,
+    displayName,
+    mobileNumber,
+    accountId,
+    isActive,
+    createdAt,
+    deactivatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'employees';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Employee> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('outlet_id')) {
+      context.handle(
+        _outletIdMeta,
+        outletId.isAcceptableOrUnknown(data['outlet_id']!, _outletIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_outletIdMeta);
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_displayNameMeta);
+    }
+    if (data.containsKey('mobile_number')) {
+      context.handle(
+        _mobileNumberMeta,
+        mobileNumber.isAcceptableOrUnknown(
+          data['mobile_number']!,
+          _mobileNumberMeta,
+        ),
+      );
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(
+        _isActiveMeta,
+        isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('deactivated_at')) {
+      context.handle(
+        _deactivatedAtMeta,
+        deactivatedAt.isAcceptableOrUnknown(
+          data['deactivated_at']!,
+          _deactivatedAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {id, outletId},
+    {accountId},
+  ];
+  @override
+  Employee map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Employee(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      outletId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}outlet_id'],
+      )!,
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      )!,
+      mobileNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mobile_number'],
+      ),
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      ),
+      isActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_active'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      deactivatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deactivated_at'],
+      ),
+    );
+  }
+
+  @override
+  $EmployeesTable createAlias(String alias) {
+    return $EmployeesTable(attachedDatabase, alias);
+  }
+}
+
+class Employee extends DataClass implements Insertable<Employee> {
+  final String id;
+  final String outletId;
+  final String displayName;
+  final String? mobileNumber;
+  final String? accountId;
+  final bool isActive;
+  final DateTime createdAt;
+  final DateTime? deactivatedAt;
+  const Employee({
+    required this.id,
+    required this.outletId,
+    required this.displayName,
+    this.mobileNumber,
+    this.accountId,
+    required this.isActive,
+    required this.createdAt,
+    this.deactivatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['outlet_id'] = Variable<String>(outletId);
+    map['display_name'] = Variable<String>(displayName);
+    if (!nullToAbsent || mobileNumber != null) {
+      map['mobile_number'] = Variable<String>(mobileNumber);
+    }
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<String>(accountId);
+    }
+    map['is_active'] = Variable<bool>(isActive);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || deactivatedAt != null) {
+      map['deactivated_at'] = Variable<DateTime>(deactivatedAt);
+    }
+    return map;
+  }
+
+  EmployeesCompanion toCompanion(bool nullToAbsent) {
+    return EmployeesCompanion(
+      id: Value(id),
+      outletId: Value(outletId),
+      displayName: Value(displayName),
+      mobileNumber: mobileNumber == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mobileNumber),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      isActive: Value(isActive),
+      createdAt: Value(createdAt),
+      deactivatedAt: deactivatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deactivatedAt),
+    );
+  }
+
+  factory Employee.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Employee(
+      id: serializer.fromJson<String>(json['id']),
+      outletId: serializer.fromJson<String>(json['outletId']),
+      displayName: serializer.fromJson<String>(json['displayName']),
+      mobileNumber: serializer.fromJson<String?>(json['mobileNumber']),
+      accountId: serializer.fromJson<String?>(json['accountId']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      deactivatedAt: serializer.fromJson<DateTime?>(json['deactivatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'outletId': serializer.toJson<String>(outletId),
+      'displayName': serializer.toJson<String>(displayName),
+      'mobileNumber': serializer.toJson<String?>(mobileNumber),
+      'accountId': serializer.toJson<String?>(accountId),
+      'isActive': serializer.toJson<bool>(isActive),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'deactivatedAt': serializer.toJson<DateTime?>(deactivatedAt),
+    };
+  }
+
+  Employee copyWith({
+    String? id,
+    String? outletId,
+    String? displayName,
+    Value<String?> mobileNumber = const Value.absent(),
+    Value<String?> accountId = const Value.absent(),
+    bool? isActive,
+    DateTime? createdAt,
+    Value<DateTime?> deactivatedAt = const Value.absent(),
+  }) => Employee(
+    id: id ?? this.id,
+    outletId: outletId ?? this.outletId,
+    displayName: displayName ?? this.displayName,
+    mobileNumber: mobileNumber.present ? mobileNumber.value : this.mobileNumber,
+    accountId: accountId.present ? accountId.value : this.accountId,
+    isActive: isActive ?? this.isActive,
+    createdAt: createdAt ?? this.createdAt,
+    deactivatedAt: deactivatedAt.present
+        ? deactivatedAt.value
+        : this.deactivatedAt,
+  );
+  Employee copyWithCompanion(EmployeesCompanion data) {
+    return Employee(
+      id: data.id.present ? data.id.value : this.id,
+      outletId: data.outletId.present ? data.outletId.value : this.outletId,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      mobileNumber: data.mobileNumber.present
+          ? data.mobileNumber.value
+          : this.mobileNumber,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      deactivatedAt: data.deactivatedAt.present
+          ? data.deactivatedAt.value
+          : this.deactivatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Employee(')
+          ..write('id: $id, ')
+          ..write('outletId: $outletId, ')
+          ..write('displayName: $displayName, ')
+          ..write('mobileNumber: $mobileNumber, ')
+          ..write('accountId: $accountId, ')
+          ..write('isActive: $isActive, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('deactivatedAt: $deactivatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    outletId,
+    displayName,
+    mobileNumber,
+    accountId,
+    isActive,
+    createdAt,
+    deactivatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Employee &&
+          other.id == this.id &&
+          other.outletId == this.outletId &&
+          other.displayName == this.displayName &&
+          other.mobileNumber == this.mobileNumber &&
+          other.accountId == this.accountId &&
+          other.isActive == this.isActive &&
+          other.createdAt == this.createdAt &&
+          other.deactivatedAt == this.deactivatedAt);
+}
+
+class EmployeesCompanion extends UpdateCompanion<Employee> {
+  final Value<String> id;
+  final Value<String> outletId;
+  final Value<String> displayName;
+  final Value<String?> mobileNumber;
+  final Value<String?> accountId;
+  final Value<bool> isActive;
+  final Value<DateTime> createdAt;
+  final Value<DateTime?> deactivatedAt;
+  final Value<int> rowid;
+  const EmployeesCompanion({
+    this.id = const Value.absent(),
+    this.outletId = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.mobileNumber = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.deactivatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EmployeesCompanion.insert({
+    required String id,
+    required String outletId,
+    required String displayName,
+    this.mobileNumber = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.isActive = const Value.absent(),
+    required DateTime createdAt,
+    this.deactivatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       outletId = Value(outletId),
+       displayName = Value(displayName),
+       createdAt = Value(createdAt);
+  static Insertable<Employee> custom({
+    Expression<String>? id,
+    Expression<String>? outletId,
+    Expression<String>? displayName,
+    Expression<String>? mobileNumber,
+    Expression<String>? accountId,
+    Expression<bool>? isActive,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? deactivatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (outletId != null) 'outlet_id': outletId,
+      if (displayName != null) 'display_name': displayName,
+      if (mobileNumber != null) 'mobile_number': mobileNumber,
+      if (accountId != null) 'account_id': accountId,
+      if (isActive != null) 'is_active': isActive,
+      if (createdAt != null) 'created_at': createdAt,
+      if (deactivatedAt != null) 'deactivated_at': deactivatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EmployeesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? outletId,
+    Value<String>? displayName,
+    Value<String?>? mobileNumber,
+    Value<String?>? accountId,
+    Value<bool>? isActive,
+    Value<DateTime>? createdAt,
+    Value<DateTime?>? deactivatedAt,
+    Value<int>? rowid,
+  }) {
+    return EmployeesCompanion(
+      id: id ?? this.id,
+      outletId: outletId ?? this.outletId,
+      displayName: displayName ?? this.displayName,
+      mobileNumber: mobileNumber ?? this.mobileNumber,
+      accountId: accountId ?? this.accountId,
+      isActive: isActive ?? this.isActive,
+      createdAt: createdAt ?? this.createdAt,
+      deactivatedAt: deactivatedAt ?? this.deactivatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (outletId.present) {
+      map['outlet_id'] = Variable<String>(outletId.value);
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (mobileNumber.present) {
+      map['mobile_number'] = Variable<String>(mobileNumber.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (deactivatedAt.present) {
+      map['deactivated_at'] = Variable<DateTime>(deactivatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EmployeesCompanion(')
+          ..write('id: $id, ')
+          ..write('outletId: $outletId, ')
+          ..write('displayName: $displayName, ')
+          ..write('mobileNumber: $mobileNumber, ')
+          ..write('accountId: $accountId, ')
+          ..write('isActive: $isActive, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('deactivatedAt: $deactivatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ShiftEmployeesTable extends ShiftEmployees
+    with TableInfo<$ShiftEmployeesTable, ShiftEmployee> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ShiftEmployeesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _shiftIdMeta = const VerificationMeta(
+    'shiftId',
+  );
+  @override
+  late final GeneratedColumn<String> shiftId = GeneratedColumn<String>(
+    'shift_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES shifts (id)',
+    ),
+  );
+  static const VerificationMeta _employeeIdMeta = const VerificationMeta(
+    'employeeId',
+  );
+  @override
+  late final GeneratedColumn<String> employeeId = GeneratedColumn<String>(
+    'employee_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _outletIdMeta = const VerificationMeta(
+    'outletId',
+  );
+  @override
+  late final GeneratedColumn<String> outletId = GeneratedColumn<String>(
+    'outlet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES outlets (id)',
+    ),
+  );
+  static const VerificationMeta _slotMeta = const VerificationMeta('slot');
+  @override
+  late final GeneratedColumn<int> slot = GeneratedColumn<int>(
+    'slot',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (slot IN (1, 2))',
+  );
+  static const VerificationMeta _assignedAtMeta = const VerificationMeta(
+    'assignedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> assignedAt = GeneratedColumn<DateTime>(
+    'assigned_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    shiftId,
+    employeeId,
+    outletId,
+    slot,
+    assignedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'shift_employees';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ShiftEmployee> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('shift_id')) {
+      context.handle(
+        _shiftIdMeta,
+        shiftId.isAcceptableOrUnknown(data['shift_id']!, _shiftIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_shiftIdMeta);
+    }
+    if (data.containsKey('employee_id')) {
+      context.handle(
+        _employeeIdMeta,
+        employeeId.isAcceptableOrUnknown(data['employee_id']!, _employeeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_employeeIdMeta);
+    }
+    if (data.containsKey('outlet_id')) {
+      context.handle(
+        _outletIdMeta,
+        outletId.isAcceptableOrUnknown(data['outlet_id']!, _outletIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_outletIdMeta);
+    }
+    if (data.containsKey('slot')) {
+      context.handle(
+        _slotMeta,
+        slot.isAcceptableOrUnknown(data['slot']!, _slotMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_slotMeta);
+    }
+    if (data.containsKey('assigned_at')) {
+      context.handle(
+        _assignedAtMeta,
+        assignedAt.isAcceptableOrUnknown(data['assigned_at']!, _assignedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_assignedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {shiftId, employeeId},
+    {shiftId, slot},
+  ];
+  @override
+  ShiftEmployee map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ShiftEmployee(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      shiftId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}shift_id'],
+      )!,
+      employeeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}employee_id'],
+      )!,
+      outletId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}outlet_id'],
+      )!,
+      slot: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}slot'],
+      )!,
+      assignedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}assigned_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ShiftEmployeesTable createAlias(String alias) {
+    return $ShiftEmployeesTable(attachedDatabase, alias);
+  }
+}
+
+class ShiftEmployee extends DataClass implements Insertable<ShiftEmployee> {
+  final String id;
+  final String shiftId;
+  final String employeeId;
+  final String outletId;
+  final int slot;
+  final DateTime assignedAt;
+  const ShiftEmployee({
+    required this.id,
+    required this.shiftId,
+    required this.employeeId,
+    required this.outletId,
+    required this.slot,
+    required this.assignedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['shift_id'] = Variable<String>(shiftId);
+    map['employee_id'] = Variable<String>(employeeId);
+    map['outlet_id'] = Variable<String>(outletId);
+    map['slot'] = Variable<int>(slot);
+    map['assigned_at'] = Variable<DateTime>(assignedAt);
+    return map;
+  }
+
+  ShiftEmployeesCompanion toCompanion(bool nullToAbsent) {
+    return ShiftEmployeesCompanion(
+      id: Value(id),
+      shiftId: Value(shiftId),
+      employeeId: Value(employeeId),
+      outletId: Value(outletId),
+      slot: Value(slot),
+      assignedAt: Value(assignedAt),
+    );
+  }
+
+  factory ShiftEmployee.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ShiftEmployee(
+      id: serializer.fromJson<String>(json['id']),
+      shiftId: serializer.fromJson<String>(json['shiftId']),
+      employeeId: serializer.fromJson<String>(json['employeeId']),
+      outletId: serializer.fromJson<String>(json['outletId']),
+      slot: serializer.fromJson<int>(json['slot']),
+      assignedAt: serializer.fromJson<DateTime>(json['assignedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'shiftId': serializer.toJson<String>(shiftId),
+      'employeeId': serializer.toJson<String>(employeeId),
+      'outletId': serializer.toJson<String>(outletId),
+      'slot': serializer.toJson<int>(slot),
+      'assignedAt': serializer.toJson<DateTime>(assignedAt),
+    };
+  }
+
+  ShiftEmployee copyWith({
+    String? id,
+    String? shiftId,
+    String? employeeId,
+    String? outletId,
+    int? slot,
+    DateTime? assignedAt,
+  }) => ShiftEmployee(
+    id: id ?? this.id,
+    shiftId: shiftId ?? this.shiftId,
+    employeeId: employeeId ?? this.employeeId,
+    outletId: outletId ?? this.outletId,
+    slot: slot ?? this.slot,
+    assignedAt: assignedAt ?? this.assignedAt,
+  );
+  ShiftEmployee copyWithCompanion(ShiftEmployeesCompanion data) {
+    return ShiftEmployee(
+      id: data.id.present ? data.id.value : this.id,
+      shiftId: data.shiftId.present ? data.shiftId.value : this.shiftId,
+      employeeId: data.employeeId.present
+          ? data.employeeId.value
+          : this.employeeId,
+      outletId: data.outletId.present ? data.outletId.value : this.outletId,
+      slot: data.slot.present ? data.slot.value : this.slot,
+      assignedAt: data.assignedAt.present
+          ? data.assignedAt.value
+          : this.assignedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ShiftEmployee(')
+          ..write('id: $id, ')
+          ..write('shiftId: $shiftId, ')
+          ..write('employeeId: $employeeId, ')
+          ..write('outletId: $outletId, ')
+          ..write('slot: $slot, ')
+          ..write('assignedAt: $assignedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, shiftId, employeeId, outletId, slot, assignedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ShiftEmployee &&
+          other.id == this.id &&
+          other.shiftId == this.shiftId &&
+          other.employeeId == this.employeeId &&
+          other.outletId == this.outletId &&
+          other.slot == this.slot &&
+          other.assignedAt == this.assignedAt);
+}
+
+class ShiftEmployeesCompanion extends UpdateCompanion<ShiftEmployee> {
+  final Value<String> id;
+  final Value<String> shiftId;
+  final Value<String> employeeId;
+  final Value<String> outletId;
+  final Value<int> slot;
+  final Value<DateTime> assignedAt;
+  final Value<int> rowid;
+  const ShiftEmployeesCompanion({
+    this.id = const Value.absent(),
+    this.shiftId = const Value.absent(),
+    this.employeeId = const Value.absent(),
+    this.outletId = const Value.absent(),
+    this.slot = const Value.absent(),
+    this.assignedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ShiftEmployeesCompanion.insert({
+    required String id,
+    required String shiftId,
+    required String employeeId,
+    required String outletId,
+    required int slot,
+    required DateTime assignedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       shiftId = Value(shiftId),
+       employeeId = Value(employeeId),
+       outletId = Value(outletId),
+       slot = Value(slot),
+       assignedAt = Value(assignedAt);
+  static Insertable<ShiftEmployee> custom({
+    Expression<String>? id,
+    Expression<String>? shiftId,
+    Expression<String>? employeeId,
+    Expression<String>? outletId,
+    Expression<int>? slot,
+    Expression<DateTime>? assignedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (shiftId != null) 'shift_id': shiftId,
+      if (employeeId != null) 'employee_id': employeeId,
+      if (outletId != null) 'outlet_id': outletId,
+      if (slot != null) 'slot': slot,
+      if (assignedAt != null) 'assigned_at': assignedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ShiftEmployeesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? shiftId,
+    Value<String>? employeeId,
+    Value<String>? outletId,
+    Value<int>? slot,
+    Value<DateTime>? assignedAt,
+    Value<int>? rowid,
+  }) {
+    return ShiftEmployeesCompanion(
+      id: id ?? this.id,
+      shiftId: shiftId ?? this.shiftId,
+      employeeId: employeeId ?? this.employeeId,
+      outletId: outletId ?? this.outletId,
+      slot: slot ?? this.slot,
+      assignedAt: assignedAt ?? this.assignedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (shiftId.present) {
+      map['shift_id'] = Variable<String>(shiftId.value);
+    }
+    if (employeeId.present) {
+      map['employee_id'] = Variable<String>(employeeId.value);
+    }
+    if (outletId.present) {
+      map['outlet_id'] = Variable<String>(outletId.value);
+    }
+    if (slot.present) {
+      map['slot'] = Variable<int>(slot.value);
+    }
+    if (assignedAt.present) {
+      map['assigned_at'] = Variable<DateTime>(assignedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ShiftEmployeesCompanion(')
+          ..write('id: $id, ')
+          ..write('shiftId: $shiftId, ')
+          ..write('employeeId: $employeeId, ')
+          ..write('outletId: $outletId, ')
+          ..write('slot: $slot, ')
+          ..write('assignedAt: $assignedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $EmployeeAuditEventsTable extends EmployeeAuditEvents
+    with TableInfo<$EmployeeAuditEventsTable, EmployeeAuditEvent> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EmployeeAuditEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _employeeIdMeta = const VerificationMeta(
+    'employeeId',
+  );
+  @override
+  late final GeneratedColumn<String> employeeId = GeneratedColumn<String>(
+    'employee_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES employees (id)',
+    ),
+  );
+  static const VerificationMeta _outletIdMeta = const VerificationMeta(
+    'outletId',
+  );
+  @override
+  late final GeneratedColumn<String> outletId = GeneratedColumn<String>(
+    'outlet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES outlets (id)',
+    ),
+  );
+  static const VerificationMeta _actorAccountIdMeta = const VerificationMeta(
+    'actorAccountId',
+  );
+  @override
+  late final GeneratedColumn<String> actorAccountId = GeneratedColumn<String>(
+    'actor_account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actorRoleMeta = const VerificationMeta(
+    'actorRole',
+  );
+  @override
+  late final GeneratedColumn<String> actorRole = GeneratedColumn<String>(
+    'actor_role',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL CHECK (actor_role IN (\'owner\', \'manager\'))',
+  );
+  static const VerificationMeta _eventTypeMeta = const VerificationMeta(
+    'eventType',
+  );
+  @override
+  late final GeneratedColumn<String> eventType = GeneratedColumn<String>(
+    'event_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (event_type IN (\'EMPLOYEE_CREATED\', \'EMPLOYEE_DEACTIVATED\', \'EMPLOYEE_LINKED_ACCOUNT\'))',
+  );
+  static const VerificationMeta _detailsMeta = const VerificationMeta(
+    'details',
+  );
+  @override
+  late final GeneratedColumn<String> details = GeneratedColumn<String>(
+    'details',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _occurredAtMeta = const VerificationMeta(
+    'occurredAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> occurredAt = GeneratedColumn<DateTime>(
+    'occurred_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    employeeId,
+    outletId,
+    actorAccountId,
+    actorRole,
+    eventType,
+    details,
+    occurredAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'employee_audit_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EmployeeAuditEvent> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('employee_id')) {
+      context.handle(
+        _employeeIdMeta,
+        employeeId.isAcceptableOrUnknown(data['employee_id']!, _employeeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_employeeIdMeta);
+    }
+    if (data.containsKey('outlet_id')) {
+      context.handle(
+        _outletIdMeta,
+        outletId.isAcceptableOrUnknown(data['outlet_id']!, _outletIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_outletIdMeta);
+    }
+    if (data.containsKey('actor_account_id')) {
+      context.handle(
+        _actorAccountIdMeta,
+        actorAccountId.isAcceptableOrUnknown(
+          data['actor_account_id']!,
+          _actorAccountIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_actorAccountIdMeta);
+    }
+    if (data.containsKey('actor_role')) {
+      context.handle(
+        _actorRoleMeta,
+        actorRole.isAcceptableOrUnknown(data['actor_role']!, _actorRoleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_actorRoleMeta);
+    }
+    if (data.containsKey('event_type')) {
+      context.handle(
+        _eventTypeMeta,
+        eventType.isAcceptableOrUnknown(data['event_type']!, _eventTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_eventTypeMeta);
+    }
+    if (data.containsKey('details')) {
+      context.handle(
+        _detailsMeta,
+        details.isAcceptableOrUnknown(data['details']!, _detailsMeta),
+      );
+    }
+    if (data.containsKey('occurred_at')) {
+      context.handle(
+        _occurredAtMeta,
+        occurredAt.isAcceptableOrUnknown(data['occurred_at']!, _occurredAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_occurredAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  EmployeeAuditEvent map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EmployeeAuditEvent(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      employeeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}employee_id'],
+      )!,
+      outletId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}outlet_id'],
+      )!,
+      actorAccountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}actor_account_id'],
+      )!,
+      actorRole: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}actor_role'],
+      )!,
+      eventType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_type'],
+      )!,
+      details: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}details'],
+      ),
+      occurredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}occurred_at'],
+      )!,
+    );
+  }
+
+  @override
+  $EmployeeAuditEventsTable createAlias(String alias) {
+    return $EmployeeAuditEventsTable(attachedDatabase, alias);
+  }
+}
+
+class EmployeeAuditEvent extends DataClass
+    implements Insertable<EmployeeAuditEvent> {
+  final String id;
+  final String employeeId;
+  final String outletId;
+  final String actorAccountId;
+  final String actorRole;
+  final String eventType;
+  final String? details;
+  final DateTime occurredAt;
+  const EmployeeAuditEvent({
+    required this.id,
+    required this.employeeId,
+    required this.outletId,
+    required this.actorAccountId,
+    required this.actorRole,
+    required this.eventType,
+    this.details,
+    required this.occurredAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['employee_id'] = Variable<String>(employeeId);
+    map['outlet_id'] = Variable<String>(outletId);
+    map['actor_account_id'] = Variable<String>(actorAccountId);
+    map['actor_role'] = Variable<String>(actorRole);
+    map['event_type'] = Variable<String>(eventType);
+    if (!nullToAbsent || details != null) {
+      map['details'] = Variable<String>(details);
+    }
+    map['occurred_at'] = Variable<DateTime>(occurredAt);
+    return map;
+  }
+
+  EmployeeAuditEventsCompanion toCompanion(bool nullToAbsent) {
+    return EmployeeAuditEventsCompanion(
+      id: Value(id),
+      employeeId: Value(employeeId),
+      outletId: Value(outletId),
+      actorAccountId: Value(actorAccountId),
+      actorRole: Value(actorRole),
+      eventType: Value(eventType),
+      details: details == null && nullToAbsent
+          ? const Value.absent()
+          : Value(details),
+      occurredAt: Value(occurredAt),
+    );
+  }
+
+  factory EmployeeAuditEvent.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EmployeeAuditEvent(
+      id: serializer.fromJson<String>(json['id']),
+      employeeId: serializer.fromJson<String>(json['employeeId']),
+      outletId: serializer.fromJson<String>(json['outletId']),
+      actorAccountId: serializer.fromJson<String>(json['actorAccountId']),
+      actorRole: serializer.fromJson<String>(json['actorRole']),
+      eventType: serializer.fromJson<String>(json['eventType']),
+      details: serializer.fromJson<String?>(json['details']),
+      occurredAt: serializer.fromJson<DateTime>(json['occurredAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'employeeId': serializer.toJson<String>(employeeId),
+      'outletId': serializer.toJson<String>(outletId),
+      'actorAccountId': serializer.toJson<String>(actorAccountId),
+      'actorRole': serializer.toJson<String>(actorRole),
+      'eventType': serializer.toJson<String>(eventType),
+      'details': serializer.toJson<String?>(details),
+      'occurredAt': serializer.toJson<DateTime>(occurredAt),
+    };
+  }
+
+  EmployeeAuditEvent copyWith({
+    String? id,
+    String? employeeId,
+    String? outletId,
+    String? actorAccountId,
+    String? actorRole,
+    String? eventType,
+    Value<String?> details = const Value.absent(),
+    DateTime? occurredAt,
+  }) => EmployeeAuditEvent(
+    id: id ?? this.id,
+    employeeId: employeeId ?? this.employeeId,
+    outletId: outletId ?? this.outletId,
+    actorAccountId: actorAccountId ?? this.actorAccountId,
+    actorRole: actorRole ?? this.actorRole,
+    eventType: eventType ?? this.eventType,
+    details: details.present ? details.value : this.details,
+    occurredAt: occurredAt ?? this.occurredAt,
+  );
+  EmployeeAuditEvent copyWithCompanion(EmployeeAuditEventsCompanion data) {
+    return EmployeeAuditEvent(
+      id: data.id.present ? data.id.value : this.id,
+      employeeId: data.employeeId.present
+          ? data.employeeId.value
+          : this.employeeId,
+      outletId: data.outletId.present ? data.outletId.value : this.outletId,
+      actorAccountId: data.actorAccountId.present
+          ? data.actorAccountId.value
+          : this.actorAccountId,
+      actorRole: data.actorRole.present ? data.actorRole.value : this.actorRole,
+      eventType: data.eventType.present ? data.eventType.value : this.eventType,
+      details: data.details.present ? data.details.value : this.details,
+      occurredAt: data.occurredAt.present
+          ? data.occurredAt.value
+          : this.occurredAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EmployeeAuditEvent(')
+          ..write('id: $id, ')
+          ..write('employeeId: $employeeId, ')
+          ..write('outletId: $outletId, ')
+          ..write('actorAccountId: $actorAccountId, ')
+          ..write('actorRole: $actorRole, ')
+          ..write('eventType: $eventType, ')
+          ..write('details: $details, ')
+          ..write('occurredAt: $occurredAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    employeeId,
+    outletId,
+    actorAccountId,
+    actorRole,
+    eventType,
+    details,
+    occurredAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EmployeeAuditEvent &&
+          other.id == this.id &&
+          other.employeeId == this.employeeId &&
+          other.outletId == this.outletId &&
+          other.actorAccountId == this.actorAccountId &&
+          other.actorRole == this.actorRole &&
+          other.eventType == this.eventType &&
+          other.details == this.details &&
+          other.occurredAt == this.occurredAt);
+}
+
+class EmployeeAuditEventsCompanion extends UpdateCompanion<EmployeeAuditEvent> {
+  final Value<String> id;
+  final Value<String> employeeId;
+  final Value<String> outletId;
+  final Value<String> actorAccountId;
+  final Value<String> actorRole;
+  final Value<String> eventType;
+  final Value<String?> details;
+  final Value<DateTime> occurredAt;
+  final Value<int> rowid;
+  const EmployeeAuditEventsCompanion({
+    this.id = const Value.absent(),
+    this.employeeId = const Value.absent(),
+    this.outletId = const Value.absent(),
+    this.actorAccountId = const Value.absent(),
+    this.actorRole = const Value.absent(),
+    this.eventType = const Value.absent(),
+    this.details = const Value.absent(),
+    this.occurredAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EmployeeAuditEventsCompanion.insert({
+    required String id,
+    required String employeeId,
+    required String outletId,
+    required String actorAccountId,
+    required String actorRole,
+    required String eventType,
+    this.details = const Value.absent(),
+    required DateTime occurredAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       employeeId = Value(employeeId),
+       outletId = Value(outletId),
+       actorAccountId = Value(actorAccountId),
+       actorRole = Value(actorRole),
+       eventType = Value(eventType),
+       occurredAt = Value(occurredAt);
+  static Insertable<EmployeeAuditEvent> custom({
+    Expression<String>? id,
+    Expression<String>? employeeId,
+    Expression<String>? outletId,
+    Expression<String>? actorAccountId,
+    Expression<String>? actorRole,
+    Expression<String>? eventType,
+    Expression<String>? details,
+    Expression<DateTime>? occurredAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (employeeId != null) 'employee_id': employeeId,
+      if (outletId != null) 'outlet_id': outletId,
+      if (actorAccountId != null) 'actor_account_id': actorAccountId,
+      if (actorRole != null) 'actor_role': actorRole,
+      if (eventType != null) 'event_type': eventType,
+      if (details != null) 'details': details,
+      if (occurredAt != null) 'occurred_at': occurredAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EmployeeAuditEventsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? employeeId,
+    Value<String>? outletId,
+    Value<String>? actorAccountId,
+    Value<String>? actorRole,
+    Value<String>? eventType,
+    Value<String?>? details,
+    Value<DateTime>? occurredAt,
+    Value<int>? rowid,
+  }) {
+    return EmployeeAuditEventsCompanion(
+      id: id ?? this.id,
+      employeeId: employeeId ?? this.employeeId,
+      outletId: outletId ?? this.outletId,
+      actorAccountId: actorAccountId ?? this.actorAccountId,
+      actorRole: actorRole ?? this.actorRole,
+      eventType: eventType ?? this.eventType,
+      details: details ?? this.details,
+      occurredAt: occurredAt ?? this.occurredAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (employeeId.present) {
+      map['employee_id'] = Variable<String>(employeeId.value);
+    }
+    if (outletId.present) {
+      map['outlet_id'] = Variable<String>(outletId.value);
+    }
+    if (actorAccountId.present) {
+      map['actor_account_id'] = Variable<String>(actorAccountId.value);
+    }
+    if (actorRole.present) {
+      map['actor_role'] = Variable<String>(actorRole.value);
+    }
+    if (eventType.present) {
+      map['event_type'] = Variable<String>(eventType.value);
+    }
+    if (details.present) {
+      map['details'] = Variable<String>(details.value);
+    }
+    if (occurredAt.present) {
+      map['occurred_at'] = Variable<DateTime>(occurredAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EmployeeAuditEventsCompanion(')
+          ..write('id: $id, ')
+          ..write('employeeId: $employeeId, ')
+          ..write('outletId: $outletId, ')
+          ..write('actorAccountId: $actorAccountId, ')
+          ..write('actorRole: $actorRole, ')
+          ..write('eventType: $eventType, ')
+          ..write('details: $details, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PaymentHandoversTable extends PaymentHandovers
+    with TableInfo<$PaymentHandoversTable, PaymentHandover> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PaymentHandoversTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _shiftIdMeta = const VerificationMeta(
+    'shiftId',
+  );
+  @override
+  late final GeneratedColumn<String> shiftId = GeneratedColumn<String>(
+    'shift_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES shifts (id)',
+    ),
+  );
+  static const VerificationMeta _outletIdMeta = const VerificationMeta(
+    'outletId',
+  );
+  @override
+  late final GeneratedColumn<String> outletId = GeneratedColumn<String>(
+    'outlet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES outlets (id)',
+    ),
+  );
+  static const VerificationMeta _recordedByAccountIdMeta =
+      const VerificationMeta('recordedByAccountId');
+  @override
+  late final GeneratedColumn<String> recordedByAccountId =
+      GeneratedColumn<String>(
+        'recorded_by_account_id',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _responsibleEmployeeIdMeta =
+      const VerificationMeta('responsibleEmployeeId');
+  @override
+  late final GeneratedColumn<String> responsibleEmployeeId =
+      GeneratedColumn<String>(
+        'responsible_employee_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _cashCollectedPaiseMeta =
+      const VerificationMeta('cashCollectedPaise');
+  @override
+  late final GeneratedColumn<int> cashCollectedPaise = GeneratedColumn<int>(
+    'cash_collected_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (cash_collected_paise >= 0)',
+  );
+  static const VerificationMeta _upiPaiseMeta = const VerificationMeta(
+    'upiPaise',
+  );
+  @override
+  late final GeneratedColumn<int> upiPaise = GeneratedColumn<int>(
+    'upi_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (upi_paise >= 0)',
+  );
+  static const VerificationMeta _cardPaiseMeta = const VerificationMeta(
+    'cardPaise',
+  );
+  @override
+  late final GeneratedColumn<int> cardPaise = GeneratedColumn<int>(
+    'card_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (card_paise >= 0)',
+  );
+  static const VerificationMeta _otherNonCashPaiseMeta = const VerificationMeta(
+    'otherNonCashPaise',
+  );
+  @override
+  late final GeneratedColumn<int> otherNonCashPaise = GeneratedColumn<int>(
+    'other_non_cash_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (other_non_cash_paise >= 0)',
+  );
+  static const VerificationMeta _actualCashHandedOverPaiseMeta =
+      const VerificationMeta('actualCashHandedOverPaise');
+  @override
+  late final GeneratedColumn<int> actualCashHandedOverPaise =
+      GeneratedColumn<int>(
+        'actual_cash_handed_over_paise',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+        $customConstraints:
+            'NOT NULL CHECK (actual_cash_handed_over_paise >= 0)',
+      );
+  static const VerificationMeta _totalSalesPaiseMeta = const VerificationMeta(
+    'totalSalesPaise',
+  );
+  @override
+  late final GeneratedColumn<int> totalSalesPaise = GeneratedColumn<int>(
+    'total_sales_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (total_sales_paise >= 0)',
+  );
+  static const VerificationMeta _expectedCashPaiseMeta = const VerificationMeta(
+    'expectedCashPaise',
+  );
+  @override
+  late final GeneratedColumn<int> expectedCashPaise = GeneratedColumn<int>(
+    'expected_cash_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _cashDifferencePaiseMeta =
+      const VerificationMeta('cashDifferencePaise');
+  @override
+  late final GeneratedColumn<int> cashDifferencePaise = GeneratedColumn<int>(
+    'cash_difference_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _explanationMeta = const VerificationMeta(
+    'explanation',
+  );
+  @override
+  late final GeneratedColumn<String> explanation = GeneratedColumn<String>(
+    'explanation',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _recordedAtMeta = const VerificationMeta(
+    'recordedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> recordedAt = GeneratedColumn<DateTime>(
+    'recorded_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    shiftId,
+    outletId,
+    recordedByAccountId,
+    responsibleEmployeeId,
+    cashCollectedPaise,
+    upiPaise,
+    cardPaise,
+    otherNonCashPaise,
+    actualCashHandedOverPaise,
+    totalSalesPaise,
+    expectedCashPaise,
+    cashDifferencePaise,
+    explanation,
+    recordedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'payment_handovers';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PaymentHandover> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('shift_id')) {
+      context.handle(
+        _shiftIdMeta,
+        shiftId.isAcceptableOrUnknown(data['shift_id']!, _shiftIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_shiftIdMeta);
+    }
+    if (data.containsKey('outlet_id')) {
+      context.handle(
+        _outletIdMeta,
+        outletId.isAcceptableOrUnknown(data['outlet_id']!, _outletIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_outletIdMeta);
+    }
+    if (data.containsKey('recorded_by_account_id')) {
+      context.handle(
+        _recordedByAccountIdMeta,
+        recordedByAccountId.isAcceptableOrUnknown(
+          data['recorded_by_account_id']!,
+          _recordedByAccountIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_recordedByAccountIdMeta);
+    }
+    if (data.containsKey('responsible_employee_id')) {
+      context.handle(
+        _responsibleEmployeeIdMeta,
+        responsibleEmployeeId.isAcceptableOrUnknown(
+          data['responsible_employee_id']!,
+          _responsibleEmployeeIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cash_collected_paise')) {
+      context.handle(
+        _cashCollectedPaiseMeta,
+        cashCollectedPaise.isAcceptableOrUnknown(
+          data['cash_collected_paise']!,
+          _cashCollectedPaiseMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_cashCollectedPaiseMeta);
+    }
+    if (data.containsKey('upi_paise')) {
+      context.handle(
+        _upiPaiseMeta,
+        upiPaise.isAcceptableOrUnknown(data['upi_paise']!, _upiPaiseMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_upiPaiseMeta);
+    }
+    if (data.containsKey('card_paise')) {
+      context.handle(
+        _cardPaiseMeta,
+        cardPaise.isAcceptableOrUnknown(data['card_paise']!, _cardPaiseMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cardPaiseMeta);
+    }
+    if (data.containsKey('other_non_cash_paise')) {
+      context.handle(
+        _otherNonCashPaiseMeta,
+        otherNonCashPaise.isAcceptableOrUnknown(
+          data['other_non_cash_paise']!,
+          _otherNonCashPaiseMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_otherNonCashPaiseMeta);
+    }
+    if (data.containsKey('actual_cash_handed_over_paise')) {
+      context.handle(
+        _actualCashHandedOverPaiseMeta,
+        actualCashHandedOverPaise.isAcceptableOrUnknown(
+          data['actual_cash_handed_over_paise']!,
+          _actualCashHandedOverPaiseMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_actualCashHandedOverPaiseMeta);
+    }
+    if (data.containsKey('total_sales_paise')) {
+      context.handle(
+        _totalSalesPaiseMeta,
+        totalSalesPaise.isAcceptableOrUnknown(
+          data['total_sales_paise']!,
+          _totalSalesPaiseMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_totalSalesPaiseMeta);
+    }
+    if (data.containsKey('expected_cash_paise')) {
+      context.handle(
+        _expectedCashPaiseMeta,
+        expectedCashPaise.isAcceptableOrUnknown(
+          data['expected_cash_paise']!,
+          _expectedCashPaiseMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_expectedCashPaiseMeta);
+    }
+    if (data.containsKey('cash_difference_paise')) {
+      context.handle(
+        _cashDifferencePaiseMeta,
+        cashDifferencePaise.isAcceptableOrUnknown(
+          data['cash_difference_paise']!,
+          _cashDifferencePaiseMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_cashDifferencePaiseMeta);
+    }
+    if (data.containsKey('explanation')) {
+      context.handle(
+        _explanationMeta,
+        explanation.isAcceptableOrUnknown(
+          data['explanation']!,
+          _explanationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('recorded_at')) {
+      context.handle(
+        _recordedAtMeta,
+        recordedAt.isAcceptableOrUnknown(data['recorded_at']!, _recordedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recordedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {shiftId},
+  ];
+  @override
+  PaymentHandover map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PaymentHandover(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      shiftId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}shift_id'],
+      )!,
+      outletId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}outlet_id'],
+      )!,
+      recordedByAccountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recorded_by_account_id'],
+      )!,
+      responsibleEmployeeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}responsible_employee_id'],
+      ),
+      cashCollectedPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cash_collected_paise'],
+      )!,
+      upiPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}upi_paise'],
+      )!,
+      cardPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}card_paise'],
+      )!,
+      otherNonCashPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}other_non_cash_paise'],
+      )!,
+      actualCashHandedOverPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}actual_cash_handed_over_paise'],
+      )!,
+      totalSalesPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_sales_paise'],
+      )!,
+      expectedCashPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}expected_cash_paise'],
+      )!,
+      cashDifferencePaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cash_difference_paise'],
+      )!,
+      explanation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}explanation'],
+      ),
+      recordedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}recorded_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PaymentHandoversTable createAlias(String alias) {
+    return $PaymentHandoversTable(attachedDatabase, alias);
+  }
+}
+
+class PaymentHandover extends DataClass implements Insertable<PaymentHandover> {
+  final String id;
+  final String shiftId;
+  final String outletId;
+  final String recordedByAccountId;
+  final String? responsibleEmployeeId;
+  final int cashCollectedPaise;
+  final int upiPaise;
+  final int cardPaise;
+  final int otherNonCashPaise;
+  final int actualCashHandedOverPaise;
+  final int totalSalesPaise;
+  final int expectedCashPaise;
+  final int cashDifferencePaise;
+  final String? explanation;
+  final DateTime recordedAt;
+  const PaymentHandover({
+    required this.id,
+    required this.shiftId,
+    required this.outletId,
+    required this.recordedByAccountId,
+    this.responsibleEmployeeId,
+    required this.cashCollectedPaise,
+    required this.upiPaise,
+    required this.cardPaise,
+    required this.otherNonCashPaise,
+    required this.actualCashHandedOverPaise,
+    required this.totalSalesPaise,
+    required this.expectedCashPaise,
+    required this.cashDifferencePaise,
+    this.explanation,
+    required this.recordedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['shift_id'] = Variable<String>(shiftId);
+    map['outlet_id'] = Variable<String>(outletId);
+    map['recorded_by_account_id'] = Variable<String>(recordedByAccountId);
+    if (!nullToAbsent || responsibleEmployeeId != null) {
+      map['responsible_employee_id'] = Variable<String>(responsibleEmployeeId);
+    }
+    map['cash_collected_paise'] = Variable<int>(cashCollectedPaise);
+    map['upi_paise'] = Variable<int>(upiPaise);
+    map['card_paise'] = Variable<int>(cardPaise);
+    map['other_non_cash_paise'] = Variable<int>(otherNonCashPaise);
+    map['actual_cash_handed_over_paise'] = Variable<int>(
+      actualCashHandedOverPaise,
+    );
+    map['total_sales_paise'] = Variable<int>(totalSalesPaise);
+    map['expected_cash_paise'] = Variable<int>(expectedCashPaise);
+    map['cash_difference_paise'] = Variable<int>(cashDifferencePaise);
+    if (!nullToAbsent || explanation != null) {
+      map['explanation'] = Variable<String>(explanation);
+    }
+    map['recorded_at'] = Variable<DateTime>(recordedAt);
+    return map;
+  }
+
+  PaymentHandoversCompanion toCompanion(bool nullToAbsent) {
+    return PaymentHandoversCompanion(
+      id: Value(id),
+      shiftId: Value(shiftId),
+      outletId: Value(outletId),
+      recordedByAccountId: Value(recordedByAccountId),
+      responsibleEmployeeId: responsibleEmployeeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(responsibleEmployeeId),
+      cashCollectedPaise: Value(cashCollectedPaise),
+      upiPaise: Value(upiPaise),
+      cardPaise: Value(cardPaise),
+      otherNonCashPaise: Value(otherNonCashPaise),
+      actualCashHandedOverPaise: Value(actualCashHandedOverPaise),
+      totalSalesPaise: Value(totalSalesPaise),
+      expectedCashPaise: Value(expectedCashPaise),
+      cashDifferencePaise: Value(cashDifferencePaise),
+      explanation: explanation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(explanation),
+      recordedAt: Value(recordedAt),
+    );
+  }
+
+  factory PaymentHandover.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PaymentHandover(
+      id: serializer.fromJson<String>(json['id']),
+      shiftId: serializer.fromJson<String>(json['shiftId']),
+      outletId: serializer.fromJson<String>(json['outletId']),
+      recordedByAccountId: serializer.fromJson<String>(
+        json['recordedByAccountId'],
+      ),
+      responsibleEmployeeId: serializer.fromJson<String?>(
+        json['responsibleEmployeeId'],
+      ),
+      cashCollectedPaise: serializer.fromJson<int>(json['cashCollectedPaise']),
+      upiPaise: serializer.fromJson<int>(json['upiPaise']),
+      cardPaise: serializer.fromJson<int>(json['cardPaise']),
+      otherNonCashPaise: serializer.fromJson<int>(json['otherNonCashPaise']),
+      actualCashHandedOverPaise: serializer.fromJson<int>(
+        json['actualCashHandedOverPaise'],
+      ),
+      totalSalesPaise: serializer.fromJson<int>(json['totalSalesPaise']),
+      expectedCashPaise: serializer.fromJson<int>(json['expectedCashPaise']),
+      cashDifferencePaise: serializer.fromJson<int>(
+        json['cashDifferencePaise'],
+      ),
+      explanation: serializer.fromJson<String?>(json['explanation']),
+      recordedAt: serializer.fromJson<DateTime>(json['recordedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'shiftId': serializer.toJson<String>(shiftId),
+      'outletId': serializer.toJson<String>(outletId),
+      'recordedByAccountId': serializer.toJson<String>(recordedByAccountId),
+      'responsibleEmployeeId': serializer.toJson<String?>(
+        responsibleEmployeeId,
+      ),
+      'cashCollectedPaise': serializer.toJson<int>(cashCollectedPaise),
+      'upiPaise': serializer.toJson<int>(upiPaise),
+      'cardPaise': serializer.toJson<int>(cardPaise),
+      'otherNonCashPaise': serializer.toJson<int>(otherNonCashPaise),
+      'actualCashHandedOverPaise': serializer.toJson<int>(
+        actualCashHandedOverPaise,
+      ),
+      'totalSalesPaise': serializer.toJson<int>(totalSalesPaise),
+      'expectedCashPaise': serializer.toJson<int>(expectedCashPaise),
+      'cashDifferencePaise': serializer.toJson<int>(cashDifferencePaise),
+      'explanation': serializer.toJson<String?>(explanation),
+      'recordedAt': serializer.toJson<DateTime>(recordedAt),
+    };
+  }
+
+  PaymentHandover copyWith({
+    String? id,
+    String? shiftId,
+    String? outletId,
+    String? recordedByAccountId,
+    Value<String?> responsibleEmployeeId = const Value.absent(),
+    int? cashCollectedPaise,
+    int? upiPaise,
+    int? cardPaise,
+    int? otherNonCashPaise,
+    int? actualCashHandedOverPaise,
+    int? totalSalesPaise,
+    int? expectedCashPaise,
+    int? cashDifferencePaise,
+    Value<String?> explanation = const Value.absent(),
+    DateTime? recordedAt,
+  }) => PaymentHandover(
+    id: id ?? this.id,
+    shiftId: shiftId ?? this.shiftId,
+    outletId: outletId ?? this.outletId,
+    recordedByAccountId: recordedByAccountId ?? this.recordedByAccountId,
+    responsibleEmployeeId: responsibleEmployeeId.present
+        ? responsibleEmployeeId.value
+        : this.responsibleEmployeeId,
+    cashCollectedPaise: cashCollectedPaise ?? this.cashCollectedPaise,
+    upiPaise: upiPaise ?? this.upiPaise,
+    cardPaise: cardPaise ?? this.cardPaise,
+    otherNonCashPaise: otherNonCashPaise ?? this.otherNonCashPaise,
+    actualCashHandedOverPaise:
+        actualCashHandedOverPaise ?? this.actualCashHandedOverPaise,
+    totalSalesPaise: totalSalesPaise ?? this.totalSalesPaise,
+    expectedCashPaise: expectedCashPaise ?? this.expectedCashPaise,
+    cashDifferencePaise: cashDifferencePaise ?? this.cashDifferencePaise,
+    explanation: explanation.present ? explanation.value : this.explanation,
+    recordedAt: recordedAt ?? this.recordedAt,
+  );
+  PaymentHandover copyWithCompanion(PaymentHandoversCompanion data) {
+    return PaymentHandover(
+      id: data.id.present ? data.id.value : this.id,
+      shiftId: data.shiftId.present ? data.shiftId.value : this.shiftId,
+      outletId: data.outletId.present ? data.outletId.value : this.outletId,
+      recordedByAccountId: data.recordedByAccountId.present
+          ? data.recordedByAccountId.value
+          : this.recordedByAccountId,
+      responsibleEmployeeId: data.responsibleEmployeeId.present
+          ? data.responsibleEmployeeId.value
+          : this.responsibleEmployeeId,
+      cashCollectedPaise: data.cashCollectedPaise.present
+          ? data.cashCollectedPaise.value
+          : this.cashCollectedPaise,
+      upiPaise: data.upiPaise.present ? data.upiPaise.value : this.upiPaise,
+      cardPaise: data.cardPaise.present ? data.cardPaise.value : this.cardPaise,
+      otherNonCashPaise: data.otherNonCashPaise.present
+          ? data.otherNonCashPaise.value
+          : this.otherNonCashPaise,
+      actualCashHandedOverPaise: data.actualCashHandedOverPaise.present
+          ? data.actualCashHandedOverPaise.value
+          : this.actualCashHandedOverPaise,
+      totalSalesPaise: data.totalSalesPaise.present
+          ? data.totalSalesPaise.value
+          : this.totalSalesPaise,
+      expectedCashPaise: data.expectedCashPaise.present
+          ? data.expectedCashPaise.value
+          : this.expectedCashPaise,
+      cashDifferencePaise: data.cashDifferencePaise.present
+          ? data.cashDifferencePaise.value
+          : this.cashDifferencePaise,
+      explanation: data.explanation.present
+          ? data.explanation.value
+          : this.explanation,
+      recordedAt: data.recordedAt.present
+          ? data.recordedAt.value
+          : this.recordedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaymentHandover(')
+          ..write('id: $id, ')
+          ..write('shiftId: $shiftId, ')
+          ..write('outletId: $outletId, ')
+          ..write('recordedByAccountId: $recordedByAccountId, ')
+          ..write('responsibleEmployeeId: $responsibleEmployeeId, ')
+          ..write('cashCollectedPaise: $cashCollectedPaise, ')
+          ..write('upiPaise: $upiPaise, ')
+          ..write('cardPaise: $cardPaise, ')
+          ..write('otherNonCashPaise: $otherNonCashPaise, ')
+          ..write('actualCashHandedOverPaise: $actualCashHandedOverPaise, ')
+          ..write('totalSalesPaise: $totalSalesPaise, ')
+          ..write('expectedCashPaise: $expectedCashPaise, ')
+          ..write('cashDifferencePaise: $cashDifferencePaise, ')
+          ..write('explanation: $explanation, ')
+          ..write('recordedAt: $recordedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    shiftId,
+    outletId,
+    recordedByAccountId,
+    responsibleEmployeeId,
+    cashCollectedPaise,
+    upiPaise,
+    cardPaise,
+    otherNonCashPaise,
+    actualCashHandedOverPaise,
+    totalSalesPaise,
+    expectedCashPaise,
+    cashDifferencePaise,
+    explanation,
+    recordedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PaymentHandover &&
+          other.id == this.id &&
+          other.shiftId == this.shiftId &&
+          other.outletId == this.outletId &&
+          other.recordedByAccountId == this.recordedByAccountId &&
+          other.responsibleEmployeeId == this.responsibleEmployeeId &&
+          other.cashCollectedPaise == this.cashCollectedPaise &&
+          other.upiPaise == this.upiPaise &&
+          other.cardPaise == this.cardPaise &&
+          other.otherNonCashPaise == this.otherNonCashPaise &&
+          other.actualCashHandedOverPaise == this.actualCashHandedOverPaise &&
+          other.totalSalesPaise == this.totalSalesPaise &&
+          other.expectedCashPaise == this.expectedCashPaise &&
+          other.cashDifferencePaise == this.cashDifferencePaise &&
+          other.explanation == this.explanation &&
+          other.recordedAt == this.recordedAt);
+}
+
+class PaymentHandoversCompanion extends UpdateCompanion<PaymentHandover> {
+  final Value<String> id;
+  final Value<String> shiftId;
+  final Value<String> outletId;
+  final Value<String> recordedByAccountId;
+  final Value<String?> responsibleEmployeeId;
+  final Value<int> cashCollectedPaise;
+  final Value<int> upiPaise;
+  final Value<int> cardPaise;
+  final Value<int> otherNonCashPaise;
+  final Value<int> actualCashHandedOverPaise;
+  final Value<int> totalSalesPaise;
+  final Value<int> expectedCashPaise;
+  final Value<int> cashDifferencePaise;
+  final Value<String?> explanation;
+  final Value<DateTime> recordedAt;
+  final Value<int> rowid;
+  const PaymentHandoversCompanion({
+    this.id = const Value.absent(),
+    this.shiftId = const Value.absent(),
+    this.outletId = const Value.absent(),
+    this.recordedByAccountId = const Value.absent(),
+    this.responsibleEmployeeId = const Value.absent(),
+    this.cashCollectedPaise = const Value.absent(),
+    this.upiPaise = const Value.absent(),
+    this.cardPaise = const Value.absent(),
+    this.otherNonCashPaise = const Value.absent(),
+    this.actualCashHandedOverPaise = const Value.absent(),
+    this.totalSalesPaise = const Value.absent(),
+    this.expectedCashPaise = const Value.absent(),
+    this.cashDifferencePaise = const Value.absent(),
+    this.explanation = const Value.absent(),
+    this.recordedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PaymentHandoversCompanion.insert({
+    required String id,
+    required String shiftId,
+    required String outletId,
+    required String recordedByAccountId,
+    this.responsibleEmployeeId = const Value.absent(),
+    required int cashCollectedPaise,
+    required int upiPaise,
+    required int cardPaise,
+    required int otherNonCashPaise,
+    required int actualCashHandedOverPaise,
+    required int totalSalesPaise,
+    required int expectedCashPaise,
+    required int cashDifferencePaise,
+    this.explanation = const Value.absent(),
+    required DateTime recordedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       shiftId = Value(shiftId),
+       outletId = Value(outletId),
+       recordedByAccountId = Value(recordedByAccountId),
+       cashCollectedPaise = Value(cashCollectedPaise),
+       upiPaise = Value(upiPaise),
+       cardPaise = Value(cardPaise),
+       otherNonCashPaise = Value(otherNonCashPaise),
+       actualCashHandedOverPaise = Value(actualCashHandedOverPaise),
+       totalSalesPaise = Value(totalSalesPaise),
+       expectedCashPaise = Value(expectedCashPaise),
+       cashDifferencePaise = Value(cashDifferencePaise),
+       recordedAt = Value(recordedAt);
+  static Insertable<PaymentHandover> custom({
+    Expression<String>? id,
+    Expression<String>? shiftId,
+    Expression<String>? outletId,
+    Expression<String>? recordedByAccountId,
+    Expression<String>? responsibleEmployeeId,
+    Expression<int>? cashCollectedPaise,
+    Expression<int>? upiPaise,
+    Expression<int>? cardPaise,
+    Expression<int>? otherNonCashPaise,
+    Expression<int>? actualCashHandedOverPaise,
+    Expression<int>? totalSalesPaise,
+    Expression<int>? expectedCashPaise,
+    Expression<int>? cashDifferencePaise,
+    Expression<String>? explanation,
+    Expression<DateTime>? recordedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (shiftId != null) 'shift_id': shiftId,
+      if (outletId != null) 'outlet_id': outletId,
+      if (recordedByAccountId != null)
+        'recorded_by_account_id': recordedByAccountId,
+      if (responsibleEmployeeId != null)
+        'responsible_employee_id': responsibleEmployeeId,
+      if (cashCollectedPaise != null)
+        'cash_collected_paise': cashCollectedPaise,
+      if (upiPaise != null) 'upi_paise': upiPaise,
+      if (cardPaise != null) 'card_paise': cardPaise,
+      if (otherNonCashPaise != null) 'other_non_cash_paise': otherNonCashPaise,
+      if (actualCashHandedOverPaise != null)
+        'actual_cash_handed_over_paise': actualCashHandedOverPaise,
+      if (totalSalesPaise != null) 'total_sales_paise': totalSalesPaise,
+      if (expectedCashPaise != null) 'expected_cash_paise': expectedCashPaise,
+      if (cashDifferencePaise != null)
+        'cash_difference_paise': cashDifferencePaise,
+      if (explanation != null) 'explanation': explanation,
+      if (recordedAt != null) 'recorded_at': recordedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PaymentHandoversCompanion copyWith({
+    Value<String>? id,
+    Value<String>? shiftId,
+    Value<String>? outletId,
+    Value<String>? recordedByAccountId,
+    Value<String?>? responsibleEmployeeId,
+    Value<int>? cashCollectedPaise,
+    Value<int>? upiPaise,
+    Value<int>? cardPaise,
+    Value<int>? otherNonCashPaise,
+    Value<int>? actualCashHandedOverPaise,
+    Value<int>? totalSalesPaise,
+    Value<int>? expectedCashPaise,
+    Value<int>? cashDifferencePaise,
+    Value<String?>? explanation,
+    Value<DateTime>? recordedAt,
+    Value<int>? rowid,
+  }) {
+    return PaymentHandoversCompanion(
+      id: id ?? this.id,
+      shiftId: shiftId ?? this.shiftId,
+      outletId: outletId ?? this.outletId,
+      recordedByAccountId: recordedByAccountId ?? this.recordedByAccountId,
+      responsibleEmployeeId:
+          responsibleEmployeeId ?? this.responsibleEmployeeId,
+      cashCollectedPaise: cashCollectedPaise ?? this.cashCollectedPaise,
+      upiPaise: upiPaise ?? this.upiPaise,
+      cardPaise: cardPaise ?? this.cardPaise,
+      otherNonCashPaise: otherNonCashPaise ?? this.otherNonCashPaise,
+      actualCashHandedOverPaise:
+          actualCashHandedOverPaise ?? this.actualCashHandedOverPaise,
+      totalSalesPaise: totalSalesPaise ?? this.totalSalesPaise,
+      expectedCashPaise: expectedCashPaise ?? this.expectedCashPaise,
+      cashDifferencePaise: cashDifferencePaise ?? this.cashDifferencePaise,
+      explanation: explanation ?? this.explanation,
+      recordedAt: recordedAt ?? this.recordedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (shiftId.present) {
+      map['shift_id'] = Variable<String>(shiftId.value);
+    }
+    if (outletId.present) {
+      map['outlet_id'] = Variable<String>(outletId.value);
+    }
+    if (recordedByAccountId.present) {
+      map['recorded_by_account_id'] = Variable<String>(
+        recordedByAccountId.value,
+      );
+    }
+    if (responsibleEmployeeId.present) {
+      map['responsible_employee_id'] = Variable<String>(
+        responsibleEmployeeId.value,
+      );
+    }
+    if (cashCollectedPaise.present) {
+      map['cash_collected_paise'] = Variable<int>(cashCollectedPaise.value);
+    }
+    if (upiPaise.present) {
+      map['upi_paise'] = Variable<int>(upiPaise.value);
+    }
+    if (cardPaise.present) {
+      map['card_paise'] = Variable<int>(cardPaise.value);
+    }
+    if (otherNonCashPaise.present) {
+      map['other_non_cash_paise'] = Variable<int>(otherNonCashPaise.value);
+    }
+    if (actualCashHandedOverPaise.present) {
+      map['actual_cash_handed_over_paise'] = Variable<int>(
+        actualCashHandedOverPaise.value,
+      );
+    }
+    if (totalSalesPaise.present) {
+      map['total_sales_paise'] = Variable<int>(totalSalesPaise.value);
+    }
+    if (expectedCashPaise.present) {
+      map['expected_cash_paise'] = Variable<int>(expectedCashPaise.value);
+    }
+    if (cashDifferencePaise.present) {
+      map['cash_difference_paise'] = Variable<int>(cashDifferencePaise.value);
+    }
+    if (explanation.present) {
+      map['explanation'] = Variable<String>(explanation.value);
+    }
+    if (recordedAt.present) {
+      map['recorded_at'] = Variable<DateTime>(recordedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaymentHandoversCompanion(')
+          ..write('id: $id, ')
+          ..write('shiftId: $shiftId, ')
+          ..write('outletId: $outletId, ')
+          ..write('recordedByAccountId: $recordedByAccountId, ')
+          ..write('responsibleEmployeeId: $responsibleEmployeeId, ')
+          ..write('cashCollectedPaise: $cashCollectedPaise, ')
+          ..write('upiPaise: $upiPaise, ')
+          ..write('cardPaise: $cardPaise, ')
+          ..write('otherNonCashPaise: $otherNonCashPaise, ')
+          ..write('actualCashHandedOverPaise: $actualCashHandedOverPaise, ')
+          ..write('totalSalesPaise: $totalSalesPaise, ')
+          ..write('expectedCashPaise: $expectedCashPaise, ')
+          ..write('cashDifferencePaise: $cashDifferencePaise, ')
+          ..write('explanation: $explanation, ')
+          ..write('recordedAt: $recordedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PaymentHandoverAuditEventsTable extends PaymentHandoverAuditEvents
+    with
+        TableInfo<$PaymentHandoverAuditEventsTable, PaymentHandoverAuditEvent> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PaymentHandoverAuditEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _handoverIdMeta = const VerificationMeta(
+    'handoverId',
+  );
+  @override
+  late final GeneratedColumn<String> handoverId = GeneratedColumn<String>(
+    'handover_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES payment_handovers (id)',
+    ),
+  );
+  static const VerificationMeta _outletIdMeta = const VerificationMeta(
+    'outletId',
+  );
+  @override
+  late final GeneratedColumn<String> outletId = GeneratedColumn<String>(
+    'outlet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES outlets (id)',
+    ),
+  );
+  static const VerificationMeta _actorAccountIdMeta = const VerificationMeta(
+    'actorAccountId',
+  );
+  @override
+  late final GeneratedColumn<String> actorAccountId = GeneratedColumn<String>(
+    'actor_account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actorRoleMeta = const VerificationMeta(
+    'actorRole',
+  );
+  @override
+  late final GeneratedColumn<String> actorRole = GeneratedColumn<String>(
+    'actor_role',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _eventTypeMeta = const VerificationMeta(
+    'eventType',
+  );
+  @override
+  late final GeneratedColumn<String> eventType = GeneratedColumn<String>(
+    'event_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (event_type IN (\'HANDOVER_RECORDED\', \'HANDOVER_CORRECTED\'))',
+  );
+  static const VerificationMeta _detailsMeta = const VerificationMeta(
+    'details',
+  );
+  @override
+  late final GeneratedColumn<String> details = GeneratedColumn<String>(
+    'details',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _occurredAtMeta = const VerificationMeta(
+    'occurredAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> occurredAt = GeneratedColumn<DateTime>(
+    'occurred_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    handoverId,
+    outletId,
+    actorAccountId,
+    actorRole,
+    eventType,
+    details,
+    occurredAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'payment_handover_audit_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PaymentHandoverAuditEvent> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('handover_id')) {
+      context.handle(
+        _handoverIdMeta,
+        handoverId.isAcceptableOrUnknown(data['handover_id']!, _handoverIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_handoverIdMeta);
+    }
+    if (data.containsKey('outlet_id')) {
+      context.handle(
+        _outletIdMeta,
+        outletId.isAcceptableOrUnknown(data['outlet_id']!, _outletIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_outletIdMeta);
+    }
+    if (data.containsKey('actor_account_id')) {
+      context.handle(
+        _actorAccountIdMeta,
+        actorAccountId.isAcceptableOrUnknown(
+          data['actor_account_id']!,
+          _actorAccountIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_actorAccountIdMeta);
+    }
+    if (data.containsKey('actor_role')) {
+      context.handle(
+        _actorRoleMeta,
+        actorRole.isAcceptableOrUnknown(data['actor_role']!, _actorRoleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_actorRoleMeta);
+    }
+    if (data.containsKey('event_type')) {
+      context.handle(
+        _eventTypeMeta,
+        eventType.isAcceptableOrUnknown(data['event_type']!, _eventTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_eventTypeMeta);
+    }
+    if (data.containsKey('details')) {
+      context.handle(
+        _detailsMeta,
+        details.isAcceptableOrUnknown(data['details']!, _detailsMeta),
+      );
+    }
+    if (data.containsKey('occurred_at')) {
+      context.handle(
+        _occurredAtMeta,
+        occurredAt.isAcceptableOrUnknown(data['occurred_at']!, _occurredAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_occurredAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PaymentHandoverAuditEvent map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PaymentHandoverAuditEvent(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      handoverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}handover_id'],
+      )!,
+      outletId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}outlet_id'],
+      )!,
+      actorAccountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}actor_account_id'],
+      )!,
+      actorRole: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}actor_role'],
+      )!,
+      eventType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_type'],
+      )!,
+      details: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}details'],
+      ),
+      occurredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}occurred_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PaymentHandoverAuditEventsTable createAlias(String alias) {
+    return $PaymentHandoverAuditEventsTable(attachedDatabase, alias);
+  }
+}
+
+class PaymentHandoverAuditEvent extends DataClass
+    implements Insertable<PaymentHandoverAuditEvent> {
+  final String id;
+  final String handoverId;
+  final String outletId;
+  final String actorAccountId;
+  final String actorRole;
+  final String eventType;
+  final String? details;
+  final DateTime occurredAt;
+  const PaymentHandoverAuditEvent({
+    required this.id,
+    required this.handoverId,
+    required this.outletId,
+    required this.actorAccountId,
+    required this.actorRole,
+    required this.eventType,
+    this.details,
+    required this.occurredAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['handover_id'] = Variable<String>(handoverId);
+    map['outlet_id'] = Variable<String>(outletId);
+    map['actor_account_id'] = Variable<String>(actorAccountId);
+    map['actor_role'] = Variable<String>(actorRole);
+    map['event_type'] = Variable<String>(eventType);
+    if (!nullToAbsent || details != null) {
+      map['details'] = Variable<String>(details);
+    }
+    map['occurred_at'] = Variable<DateTime>(occurredAt);
+    return map;
+  }
+
+  PaymentHandoverAuditEventsCompanion toCompanion(bool nullToAbsent) {
+    return PaymentHandoverAuditEventsCompanion(
+      id: Value(id),
+      handoverId: Value(handoverId),
+      outletId: Value(outletId),
+      actorAccountId: Value(actorAccountId),
+      actorRole: Value(actorRole),
+      eventType: Value(eventType),
+      details: details == null && nullToAbsent
+          ? const Value.absent()
+          : Value(details),
+      occurredAt: Value(occurredAt),
+    );
+  }
+
+  factory PaymentHandoverAuditEvent.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PaymentHandoverAuditEvent(
+      id: serializer.fromJson<String>(json['id']),
+      handoverId: serializer.fromJson<String>(json['handoverId']),
+      outletId: serializer.fromJson<String>(json['outletId']),
+      actorAccountId: serializer.fromJson<String>(json['actorAccountId']),
+      actorRole: serializer.fromJson<String>(json['actorRole']),
+      eventType: serializer.fromJson<String>(json['eventType']),
+      details: serializer.fromJson<String?>(json['details']),
+      occurredAt: serializer.fromJson<DateTime>(json['occurredAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'handoverId': serializer.toJson<String>(handoverId),
+      'outletId': serializer.toJson<String>(outletId),
+      'actorAccountId': serializer.toJson<String>(actorAccountId),
+      'actorRole': serializer.toJson<String>(actorRole),
+      'eventType': serializer.toJson<String>(eventType),
+      'details': serializer.toJson<String?>(details),
+      'occurredAt': serializer.toJson<DateTime>(occurredAt),
+    };
+  }
+
+  PaymentHandoverAuditEvent copyWith({
+    String? id,
+    String? handoverId,
+    String? outletId,
+    String? actorAccountId,
+    String? actorRole,
+    String? eventType,
+    Value<String?> details = const Value.absent(),
+    DateTime? occurredAt,
+  }) => PaymentHandoverAuditEvent(
+    id: id ?? this.id,
+    handoverId: handoverId ?? this.handoverId,
+    outletId: outletId ?? this.outletId,
+    actorAccountId: actorAccountId ?? this.actorAccountId,
+    actorRole: actorRole ?? this.actorRole,
+    eventType: eventType ?? this.eventType,
+    details: details.present ? details.value : this.details,
+    occurredAt: occurredAt ?? this.occurredAt,
+  );
+  PaymentHandoverAuditEvent copyWithCompanion(
+    PaymentHandoverAuditEventsCompanion data,
+  ) {
+    return PaymentHandoverAuditEvent(
+      id: data.id.present ? data.id.value : this.id,
+      handoverId: data.handoverId.present
+          ? data.handoverId.value
+          : this.handoverId,
+      outletId: data.outletId.present ? data.outletId.value : this.outletId,
+      actorAccountId: data.actorAccountId.present
+          ? data.actorAccountId.value
+          : this.actorAccountId,
+      actorRole: data.actorRole.present ? data.actorRole.value : this.actorRole,
+      eventType: data.eventType.present ? data.eventType.value : this.eventType,
+      details: data.details.present ? data.details.value : this.details,
+      occurredAt: data.occurredAt.present
+          ? data.occurredAt.value
+          : this.occurredAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaymentHandoverAuditEvent(')
+          ..write('id: $id, ')
+          ..write('handoverId: $handoverId, ')
+          ..write('outletId: $outletId, ')
+          ..write('actorAccountId: $actorAccountId, ')
+          ..write('actorRole: $actorRole, ')
+          ..write('eventType: $eventType, ')
+          ..write('details: $details, ')
+          ..write('occurredAt: $occurredAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    handoverId,
+    outletId,
+    actorAccountId,
+    actorRole,
+    eventType,
+    details,
+    occurredAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PaymentHandoverAuditEvent &&
+          other.id == this.id &&
+          other.handoverId == this.handoverId &&
+          other.outletId == this.outletId &&
+          other.actorAccountId == this.actorAccountId &&
+          other.actorRole == this.actorRole &&
+          other.eventType == this.eventType &&
+          other.details == this.details &&
+          other.occurredAt == this.occurredAt);
+}
+
+class PaymentHandoverAuditEventsCompanion
+    extends UpdateCompanion<PaymentHandoverAuditEvent> {
+  final Value<String> id;
+  final Value<String> handoverId;
+  final Value<String> outletId;
+  final Value<String> actorAccountId;
+  final Value<String> actorRole;
+  final Value<String> eventType;
+  final Value<String?> details;
+  final Value<DateTime> occurredAt;
+  final Value<int> rowid;
+  const PaymentHandoverAuditEventsCompanion({
+    this.id = const Value.absent(),
+    this.handoverId = const Value.absent(),
+    this.outletId = const Value.absent(),
+    this.actorAccountId = const Value.absent(),
+    this.actorRole = const Value.absent(),
+    this.eventType = const Value.absent(),
+    this.details = const Value.absent(),
+    this.occurredAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PaymentHandoverAuditEventsCompanion.insert({
+    required String id,
+    required String handoverId,
+    required String outletId,
+    required String actorAccountId,
+    required String actorRole,
+    required String eventType,
+    this.details = const Value.absent(),
+    required DateTime occurredAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       handoverId = Value(handoverId),
+       outletId = Value(outletId),
+       actorAccountId = Value(actorAccountId),
+       actorRole = Value(actorRole),
+       eventType = Value(eventType),
+       occurredAt = Value(occurredAt);
+  static Insertable<PaymentHandoverAuditEvent> custom({
+    Expression<String>? id,
+    Expression<String>? handoverId,
+    Expression<String>? outletId,
+    Expression<String>? actorAccountId,
+    Expression<String>? actorRole,
+    Expression<String>? eventType,
+    Expression<String>? details,
+    Expression<DateTime>? occurredAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (handoverId != null) 'handover_id': handoverId,
+      if (outletId != null) 'outlet_id': outletId,
+      if (actorAccountId != null) 'actor_account_id': actorAccountId,
+      if (actorRole != null) 'actor_role': actorRole,
+      if (eventType != null) 'event_type': eventType,
+      if (details != null) 'details': details,
+      if (occurredAt != null) 'occurred_at': occurredAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PaymentHandoverAuditEventsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? handoverId,
+    Value<String>? outletId,
+    Value<String>? actorAccountId,
+    Value<String>? actorRole,
+    Value<String>? eventType,
+    Value<String?>? details,
+    Value<DateTime>? occurredAt,
+    Value<int>? rowid,
+  }) {
+    return PaymentHandoverAuditEventsCompanion(
+      id: id ?? this.id,
+      handoverId: handoverId ?? this.handoverId,
+      outletId: outletId ?? this.outletId,
+      actorAccountId: actorAccountId ?? this.actorAccountId,
+      actorRole: actorRole ?? this.actorRole,
+      eventType: eventType ?? this.eventType,
+      details: details ?? this.details,
+      occurredAt: occurredAt ?? this.occurredAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (handoverId.present) {
+      map['handover_id'] = Variable<String>(handoverId.value);
+    }
+    if (outletId.present) {
+      map['outlet_id'] = Variable<String>(outletId.value);
+    }
+    if (actorAccountId.present) {
+      map['actor_account_id'] = Variable<String>(actorAccountId.value);
+    }
+    if (actorRole.present) {
+      map['actor_role'] = Variable<String>(actorRole.value);
+    }
+    if (eventType.present) {
+      map['event_type'] = Variable<String>(eventType.value);
+    }
+    if (details.present) {
+      map['details'] = Variable<String>(details.value);
+    }
+    if (occurredAt.present) {
+      map['occurred_at'] = Variable<DateTime>(occurredAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaymentHandoverAuditEventsCompanion(')
+          ..write('id: $id, ')
+          ..write('handoverId: $handoverId, ')
+          ..write('outletId: $outletId, ')
+          ..write('actorAccountId: $actorAccountId, ')
+          ..write('actorRole: $actorRole, ')
+          ..write('eventType: $eventType, ')
+          ..write('details: $details, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -12164,6 +15261,15 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $CalibrationEditAuditEventsTable(this);
   late final $ShiftOperatorMappingEventsTable shiftOperatorMappingEvents =
       $ShiftOperatorMappingEventsTable(this);
+  late final $EmployeesTable employees = $EmployeesTable(this);
+  late final $ShiftEmployeesTable shiftEmployees = $ShiftEmployeesTable(this);
+  late final $EmployeeAuditEventsTable employeeAuditEvents =
+      $EmployeeAuditEventsTable(this);
+  late final $PaymentHandoversTable paymentHandovers = $PaymentHandoversTable(
+    this,
+  );
+  late final $PaymentHandoverAuditEventsTable paymentHandoverAuditEvents =
+      $PaymentHandoverAuditEventsTable(this);
   late final Index nozzlesProductLookupIdx = Index(
     'nozzles_product_lookup_idx',
     'CREATE INDEX nozzles_product_lookup_idx ON nozzles (outlet_id, product_id)',
@@ -12210,6 +15316,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     nozzleProductMappingEvents,
     calibrationEditAuditEvents,
     shiftOperatorMappingEvents,
+    employees,
+    shiftEmployees,
+    employeeAuditEvents,
+    paymentHandovers,
+    paymentHandoverAuditEvents,
     nozzlesProductLookupIdx,
     productPricesHistoryIdx,
     calibrationsTankHistoryIdx,
@@ -12399,6 +15510,111 @@ final class $$OutletsTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _shiftOperatorMappingEventsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$EmployeesTable, List<Employee>>
+  _employeesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.employees,
+    aliasName: 'outlets__id__employees__outlet_id',
+  );
+
+  $$EmployeesTableProcessedTableManager get employeesRefs {
+    final manager = $$EmployeesTableTableManager(
+      $_db,
+      $_db.employees,
+    ).filter((f) => f.outletId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_employeesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ShiftEmployeesTable, List<ShiftEmployee>>
+  _shiftEmployeesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.shiftEmployees,
+    aliasName: 'outlets__id__shift_employees__outlet_id',
+  );
+
+  $$ShiftEmployeesTableProcessedTableManager get shiftEmployeesRefs {
+    final manager = $$ShiftEmployeesTableTableManager(
+      $_db,
+      $_db.shiftEmployees,
+    ).filter((f) => f.outletId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_shiftEmployeesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $EmployeeAuditEventsTable,
+    List<EmployeeAuditEvent>
+  >
+  _employeeAuditEventsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.employeeAuditEvents,
+        aliasName: 'outlets__id__employee_audit_events__outlet_id',
+      );
+
+  $$EmployeeAuditEventsTableProcessedTableManager get employeeAuditEventsRefs {
+    final manager = $$EmployeeAuditEventsTableTableManager(
+      $_db,
+      $_db.employeeAuditEvents,
+    ).filter((f) => f.outletId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _employeeAuditEventsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PaymentHandoversTable, List<PaymentHandover>>
+  _paymentHandoversRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.paymentHandovers,
+    aliasName: 'outlets__id__payment_handovers__outlet_id',
+  );
+
+  $$PaymentHandoversTableProcessedTableManager get paymentHandoversRefs {
+    final manager = $$PaymentHandoversTableTableManager(
+      $_db,
+      $_db.paymentHandovers,
+    ).filter((f) => f.outletId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _paymentHandoversRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $PaymentHandoverAuditEventsTable,
+    List<PaymentHandoverAuditEvent>
+  >
+  _paymentHandoverAuditEventsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.paymentHandoverAuditEvents,
+        aliasName: 'outlets__id__payment_handover_audit_events__outlet_id',
+      );
+
+  $$PaymentHandoverAuditEventsTableProcessedTableManager
+  get paymentHandoverAuditEventsRefs {
+    final manager = $$PaymentHandoverAuditEventsTableTableManager(
+      $_db,
+      $_db.paymentHandoverAuditEvents,
+    ).filter((f) => f.outletId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _paymentHandoverAuditEventsRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -12658,6 +15874,133 @@ class $$OutletsTableFilterComposer
               }) => $$ShiftOperatorMappingEventsTableFilterComposer(
                 $db: $db,
                 $table: $db.shiftOperatorMappingEvents,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> employeesRefs(
+    Expression<bool> Function($$EmployeesTableFilterComposer f) f,
+  ) {
+    final $$EmployeesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.employees,
+      getReferencedColumn: (t) => t.outletId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EmployeesTableFilterComposer(
+            $db: $db,
+            $table: $db.employees,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> shiftEmployeesRefs(
+    Expression<bool> Function($$ShiftEmployeesTableFilterComposer f) f,
+  ) {
+    final $$ShiftEmployeesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.shiftEmployees,
+      getReferencedColumn: (t) => t.outletId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShiftEmployeesTableFilterComposer(
+            $db: $db,
+            $table: $db.shiftEmployees,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> employeeAuditEventsRefs(
+    Expression<bool> Function($$EmployeeAuditEventsTableFilterComposer f) f,
+  ) {
+    final $$EmployeeAuditEventsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.employeeAuditEvents,
+      getReferencedColumn: (t) => t.outletId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EmployeeAuditEventsTableFilterComposer(
+            $db: $db,
+            $table: $db.employeeAuditEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> paymentHandoversRefs(
+    Expression<bool> Function($$PaymentHandoversTableFilterComposer f) f,
+  ) {
+    final $$PaymentHandoversTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.paymentHandovers,
+      getReferencedColumn: (t) => t.outletId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaymentHandoversTableFilterComposer(
+            $db: $db,
+            $table: $db.paymentHandovers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> paymentHandoverAuditEventsRefs(
+    Expression<bool> Function($$PaymentHandoverAuditEventsTableFilterComposer f)
+    f,
+  ) {
+    final $$PaymentHandoverAuditEventsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.paymentHandoverAuditEvents,
+          getReferencedColumn: (t) => t.outletId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PaymentHandoverAuditEventsTableFilterComposer(
+                $db: $db,
+                $table: $db.paymentHandoverAuditEvents,
                 $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
                 joinBuilder: joinBuilder,
                 $removeJoinBuilderFromRootComposer:
@@ -12974,6 +16317,136 @@ class $$OutletsTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> employeesRefs<T extends Object>(
+    Expression<T> Function($$EmployeesTableAnnotationComposer a) f,
+  ) {
+    final $$EmployeesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.employees,
+      getReferencedColumn: (t) => t.outletId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EmployeesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.employees,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> shiftEmployeesRefs<T extends Object>(
+    Expression<T> Function($$ShiftEmployeesTableAnnotationComposer a) f,
+  ) {
+    final $$ShiftEmployeesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.shiftEmployees,
+      getReferencedColumn: (t) => t.outletId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShiftEmployeesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.shiftEmployees,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> employeeAuditEventsRefs<T extends Object>(
+    Expression<T> Function($$EmployeeAuditEventsTableAnnotationComposer a) f,
+  ) {
+    final $$EmployeeAuditEventsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.employeeAuditEvents,
+          getReferencedColumn: (t) => t.outletId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$EmployeeAuditEventsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.employeeAuditEvents,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> paymentHandoversRefs<T extends Object>(
+    Expression<T> Function($$PaymentHandoversTableAnnotationComposer a) f,
+  ) {
+    final $$PaymentHandoversTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.paymentHandovers,
+      getReferencedColumn: (t) => t.outletId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaymentHandoversTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paymentHandovers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> paymentHandoverAuditEventsRefs<T extends Object>(
+    Expression<T> Function(
+      $$PaymentHandoverAuditEventsTableAnnotationComposer a,
+    )
+    f,
+  ) {
+    final $$PaymentHandoverAuditEventsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.paymentHandoverAuditEvents,
+          getReferencedColumn: (t) => t.outletId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PaymentHandoverAuditEventsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.paymentHandoverAuditEvents,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$OutletsTableTableManager
@@ -12998,6 +16471,11 @@ class $$OutletsTableTableManager
             bool productPricesRefs,
             bool tanksRefs,
             bool shiftOperatorMappingEventsRefs,
+            bool employeesRefs,
+            bool shiftEmployeesRefs,
+            bool employeeAuditEventsRefs,
+            bool paymentHandoversRefs,
+            bool paymentHandoverAuditEventsRefs,
           })
         > {
   $$OutletsTableTableManager(_$AppDatabase db, $OutletsTable table)
@@ -13081,6 +16559,11 @@ class $$OutletsTableTableManager
                 productPricesRefs = false,
                 tanksRefs = false,
                 shiftOperatorMappingEventsRefs = false,
+                employeesRefs = false,
+                shiftEmployeesRefs = false,
+                employeeAuditEventsRefs = false,
+                paymentHandoversRefs = false,
+                paymentHandoverAuditEventsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -13094,6 +16577,12 @@ class $$OutletsTableTableManager
                     if (tanksRefs) db.tanks,
                     if (shiftOperatorMappingEventsRefs)
                       db.shiftOperatorMappingEvents,
+                    if (employeesRefs) db.employees,
+                    if (shiftEmployeesRefs) db.shiftEmployees,
+                    if (employeeAuditEventsRefs) db.employeeAuditEvents,
+                    if (paymentHandoversRefs) db.paymentHandovers,
+                    if (paymentHandoverAuditEventsRefs)
+                      db.paymentHandoverAuditEvents,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -13250,6 +16739,106 @@ class $$OutletsTableTableManager
                           referencedColumn: 'outlet_id',
                           typedResults: items,
                         ),
+                      if (employeesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Outlet,
+                          $OutletsTable,
+                          Employee,
+                          $EmployeesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OutletsTableReferences
+                              ._employeesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OutletsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).employeesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'outlet_id',
+                          typedResults: items,
+                        ),
+                      if (shiftEmployeesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Outlet,
+                          $OutletsTable,
+                          ShiftEmployee,
+                          $ShiftEmployeesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OutletsTableReferences
+                              ._shiftEmployeesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OutletsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).shiftEmployeesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'outlet_id',
+                          typedResults: items,
+                        ),
+                      if (employeeAuditEventsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Outlet,
+                          $OutletsTable,
+                          EmployeeAuditEvent,
+                          $EmployeeAuditEventsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OutletsTableReferences
+                              ._employeeAuditEventsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OutletsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).employeeAuditEventsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'outlet_id',
+                          typedResults: items,
+                        ),
+                      if (paymentHandoversRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Outlet,
+                          $OutletsTable,
+                          PaymentHandover,
+                          $PaymentHandoversTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OutletsTableReferences
+                              ._paymentHandoversRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OutletsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).paymentHandoversRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'outlet_id',
+                          typedResults: items,
+                        ),
+                      if (paymentHandoverAuditEventsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Outlet,
+                          $OutletsTable,
+                          PaymentHandoverAuditEvent,
+                          $PaymentHandoverAuditEventsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OutletsTableReferences
+                              ._paymentHandoverAuditEventsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OutletsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).paymentHandoverAuditEventsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'outlet_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -13279,6 +16868,11 @@ typedef $$OutletsTableProcessedTableManager =
         bool productPricesRefs,
         bool tanksRefs,
         bool shiftOperatorMappingEventsRefs,
+        bool employeesRefs,
+        bool shiftEmployeesRefs,
+        bool employeeAuditEventsRefs,
+        bool paymentHandoversRefs,
+        bool paymentHandoverAuditEventsRefs,
       })
     >;
 typedef $$ProductsTableCreateCompanionBuilder = ProductsCompanion Function({
@@ -17864,6 +21458,44 @@ final class $$ShiftsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$ShiftEmployeesTable, List<ShiftEmployee>>
+  _shiftEmployeesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.shiftEmployees,
+    aliasName: 'shifts__id__shift_employees__shift_id',
+  );
+
+  $$ShiftEmployeesTableProcessedTableManager get shiftEmployeesRefs {
+    final manager = $$ShiftEmployeesTableTableManager(
+      $_db,
+      $_db.shiftEmployees,
+    ).filter((f) => f.shiftId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_shiftEmployeesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PaymentHandoversTable, List<PaymentHandover>>
+  _paymentHandoversRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.paymentHandovers,
+    aliasName: 'shifts__id__payment_handovers__shift_id',
+  );
+
+  $$PaymentHandoversTableProcessedTableManager get paymentHandoversRefs {
+    final manager = $$PaymentHandoversTableTableManager(
+      $_db,
+      $_db.paymentHandovers,
+    ).filter((f) => f.shiftId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _paymentHandoversRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ShiftsTableFilterComposer
@@ -18008,6 +21640,56 @@ class $$ShiftsTableFilterComposer
                     $removeJoinBuilderFromRootComposer,
               ),
         );
+    return f(composer);
+  }
+
+  Expression<bool> shiftEmployeesRefs(
+    Expression<bool> Function($$ShiftEmployeesTableFilterComposer f) f,
+  ) {
+    final $$ShiftEmployeesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.shiftEmployees,
+      getReferencedColumn: (t) => t.shiftId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShiftEmployeesTableFilterComposer(
+            $db: $db,
+            $table: $db.shiftEmployees,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> paymentHandoversRefs(
+    Expression<bool> Function($$PaymentHandoversTableFilterComposer f) f,
+  ) {
+    final $$PaymentHandoversTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.paymentHandovers,
+      getReferencedColumn: (t) => t.shiftId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaymentHandoversTableFilterComposer(
+            $db: $db,
+            $table: $db.paymentHandovers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
@@ -18216,6 +21898,56 @@ class $$ShiftsTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> shiftEmployeesRefs<T extends Object>(
+    Expression<T> Function($$ShiftEmployeesTableAnnotationComposer a) f,
+  ) {
+    final $$ShiftEmployeesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.shiftEmployees,
+      getReferencedColumn: (t) => t.shiftId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShiftEmployeesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.shiftEmployees,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> paymentHandoversRefs<T extends Object>(
+    Expression<T> Function($$PaymentHandoversTableAnnotationComposer a) f,
+  ) {
+    final $$PaymentHandoversTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.paymentHandovers,
+      getReferencedColumn: (t) => t.shiftId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaymentHandoversTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paymentHandovers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ShiftsTableTableManager
@@ -18236,6 +21968,8 @@ class $$ShiftsTableTableManager
             bool shiftNozzleAssignmentsRefs,
             bool nozzleReadingsRefs,
             bool shiftOperatorMappingEventsRefs,
+            bool shiftEmployeesRefs,
+            bool paymentHandoversRefs,
           })
         > {
   $$ShiftsTableTableManager(_$AppDatabase db, $ShiftsTable table)
@@ -18307,6 +22041,8 @@ class $$ShiftsTableTableManager
                 shiftNozzleAssignmentsRefs = false,
                 nozzleReadingsRefs = false,
                 shiftOperatorMappingEventsRefs = false,
+                shiftEmployeesRefs = false,
+                paymentHandoversRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -18315,6 +22051,8 @@ class $$ShiftsTableTableManager
                     if (nozzleReadingsRefs) db.nozzleReadings,
                     if (shiftOperatorMappingEventsRefs)
                       db.shiftOperatorMappingEvents,
+                    if (shiftEmployeesRefs) db.shiftEmployees,
+                    if (paymentHandoversRefs) db.paymentHandovers,
                   ],
                   addJoins:
                       <
@@ -18408,6 +22146,46 @@ class $$ShiftsTableTableManager
                           referencedColumn: 'shift_id',
                           typedResults: items,
                         ),
+                      if (shiftEmployeesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Shift,
+                          $ShiftsTable,
+                          ShiftEmployee,
+                          $ShiftEmployeesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ShiftsTableReferences
+                              ._shiftEmployeesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ShiftsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).shiftEmployeesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'shift_id',
+                          typedResults: items,
+                        ),
+                      if (paymentHandoversRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Shift,
+                          $ShiftsTable,
+                          PaymentHandover,
+                          $PaymentHandoversTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ShiftsTableReferences
+                              ._paymentHandoversRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ShiftsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).paymentHandoversRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'shift_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -18433,6 +22211,8 @@ typedef $$ShiftsTableProcessedTableManager =
         bool shiftNozzleAssignmentsRefs,
         bool nozzleReadingsRefs,
         bool shiftOperatorMappingEventsRefs,
+        bool shiftEmployeesRefs,
+        bool paymentHandoversRefs,
       })
     >;
 typedef $$ShiftNozzleAssignmentsTableCreateCompanionBuilder =
@@ -18440,6 +22220,7 @@ typedef $$ShiftNozzleAssignmentsTableCreateCompanionBuilder =
       required String id,
       required String shiftId,
       required String nozzleId,
+      Value<String?> employeeId,
       required DateTime assignedAt,
       Value<int> rowid,
     });
@@ -18448,6 +22229,7 @@ typedef $$ShiftNozzleAssignmentsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> shiftId,
       Value<String> nozzleId,
+      Value<String?> employeeId,
       Value<DateTime> assignedAt,
       Value<int> rowid,
     });
@@ -18511,6 +22293,11 @@ class $$ShiftNozzleAssignmentsTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get employeeId => $composableBuilder(
+    column: $table.employeeId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -18580,6 +22367,11 @@ class $$ShiftNozzleAssignmentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get employeeId => $composableBuilder(
+    column: $table.employeeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get assignedAt => $composableBuilder(
     column: $table.assignedAt,
     builder: (column) => ColumnOrderings(column),
@@ -18643,6 +22435,11 @@ class $$ShiftNozzleAssignmentsTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get employeeId => $composableBuilder(
+    column: $table.employeeId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get assignedAt => $composableBuilder(
     column: $table.assignedAt,
@@ -18738,12 +22535,14 @@ class $$ShiftNozzleAssignmentsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> shiftId = const Value.absent(),
                 Value<String> nozzleId = const Value.absent(),
+                Value<String?> employeeId = const Value.absent(),
                 Value<DateTime> assignedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ShiftNozzleAssignmentsCompanion(
                 id: id,
                 shiftId: shiftId,
                 nozzleId: nozzleId,
+                employeeId: employeeId,
                 assignedAt: assignedAt,
                 rowid: rowid,
               ),
@@ -18752,12 +22551,14 @@ class $$ShiftNozzleAssignmentsTableTableManager
                 required String id,
                 required String shiftId,
                 required String nozzleId,
+                Value<String?> employeeId = const Value.absent(),
                 required DateTime assignedAt,
                 Value<int> rowid = const Value.absent(),
               }) => ShiftNozzleAssignmentsCompanion.insert(
                 id: id,
                 shiftId: shiftId,
                 nozzleId: nozzleId,
+                employeeId: employeeId,
                 assignedAt: assignedAt,
                 rowid: rowid,
               ),
@@ -18850,6 +22651,7 @@ typedef $$NozzleReadingsTableCreateCompanionBuilder =
       Value<String?> shiftId,
       Value<String?> productId,
       Value<String?> recordedByAccountId,
+      Value<String?> responsibleEmployeeId,
       required int openingMilliLitres,
       required int closingMilliLitres,
       required int ordinaryTestingDispensedMilliLitres,
@@ -18870,6 +22672,7 @@ typedef $$NozzleReadingsTableUpdateCompanionBuilder =
       Value<String?> shiftId,
       Value<String?> productId,
       Value<String?> recordedByAccountId,
+      Value<String?> responsibleEmployeeId,
       Value<int> openingMilliLitres,
       Value<int> closingMilliLitres,
       Value<int> ordinaryTestingDispensedMilliLitres,
@@ -18976,6 +22779,11 @@ class $$NozzleReadingsTableFilterComposer
 
   ColumnFilters<String> get recordedByAccountId => $composableBuilder(
     column: $table.recordedByAccountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get responsibleEmployeeId => $composableBuilder(
+    column: $table.responsibleEmployeeId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -19145,6 +22953,11 @@ class $$NozzleReadingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get responsibleEmployeeId => $composableBuilder(
+    column: $table.responsibleEmployeeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get openingMilliLitres => $composableBuilder(
     column: $table.openingMilliLitres,
     builder: (column) => ColumnOrderings(column),
@@ -19306,6 +23119,11 @@ class $$NozzleReadingsTableAnnotationComposer
 
   GeneratedColumn<String> get recordedByAccountId => $composableBuilder(
     column: $table.recordedByAccountId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get responsibleEmployeeId => $composableBuilder(
+    column: $table.responsibleEmployeeId,
     builder: (column) => column,
   );
 
@@ -19497,6 +23315,7 @@ class $$NozzleReadingsTableTableManager
                 Value<String?> shiftId = const Value.absent(),
                 Value<String?> productId = const Value.absent(),
                 Value<String?> recordedByAccountId = const Value.absent(),
+                Value<String?> responsibleEmployeeId = const Value.absent(),
                 Value<int> openingMilliLitres = const Value.absent(),
                 Value<int> closingMilliLitres = const Value.absent(),
                 Value<int> ordinaryTestingDispensedMilliLitres =
@@ -19519,6 +23338,7 @@ class $$NozzleReadingsTableTableManager
                 shiftId: shiftId,
                 productId: productId,
                 recordedByAccountId: recordedByAccountId,
+                responsibleEmployeeId: responsibleEmployeeId,
                 openingMilliLitres: openingMilliLitres,
                 closingMilliLitres: closingMilliLitres,
                 ordinaryTestingDispensedMilliLitres:
@@ -19543,6 +23363,7 @@ class $$NozzleReadingsTableTableManager
                 Value<String?> shiftId = const Value.absent(),
                 Value<String?> productId = const Value.absent(),
                 Value<String?> recordedByAccountId = const Value.absent(),
+                Value<String?> responsibleEmployeeId = const Value.absent(),
                 required int openingMilliLitres,
                 required int closingMilliLitres,
                 required int ordinaryTestingDispensedMilliLitres,
@@ -19561,6 +23382,7 @@ class $$NozzleReadingsTableTableManager
                 shiftId: shiftId,
                 productId: productId,
                 recordedByAccountId: recordedByAccountId,
+                responsibleEmployeeId: responsibleEmployeeId,
                 openingMilliLitres: openingMilliLitres,
                 closingMilliLitres: closingMilliLitres,
                 ordinaryTestingDispensedMilliLitres:
@@ -26158,6 +29980,2615 @@ typedef $$ShiftOperatorMappingEventsTableProcessedTableManager =
       ShiftOperatorMappingEvent,
       PrefetchHooks Function({bool shiftId, bool outletId})
     >;
+typedef $$EmployeesTableCreateCompanionBuilder = EmployeesCompanion Function({
+  required String id,
+  required String outletId,
+  required String displayName,
+  Value<String?> mobileNumber,
+  Value<String?> accountId,
+  Value<bool> isActive,
+  required DateTime createdAt,
+  Value<DateTime?> deactivatedAt,
+  Value<int> rowid,
+});
+typedef $$EmployeesTableUpdateCompanionBuilder = EmployeesCompanion Function({
+  Value<String> id,
+  Value<String> outletId,
+  Value<String> displayName,
+  Value<String?> mobileNumber,
+  Value<String?> accountId,
+  Value<bool> isActive,
+  Value<DateTime> createdAt,
+  Value<DateTime?> deactivatedAt,
+  Value<int> rowid,
+});
+
+final class $$EmployeesTableReferences
+    extends BaseReferences<_$AppDatabase, $EmployeesTable, Employee> {
+  $$EmployeesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $OutletsTable _outletIdTable(_$AppDatabase db) =>
+      db.outlets.createAlias('employees__outlet_id__outlets__id');
+
+  $$OutletsTableProcessedTableManager get outletId {
+    final $_column = $_itemColumn<String>('outlet_id')!;
+
+    final manager = $$OutletsTableTableManager(
+      $_db,
+      $_db.outlets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_outletIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $EmployeeAuditEventsTable,
+    List<EmployeeAuditEvent>
+  >
+  _employeeAuditEventsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.employeeAuditEvents,
+        aliasName: 'employees__id__employee_audit_events__employee_id',
+      );
+
+  $$EmployeeAuditEventsTableProcessedTableManager get employeeAuditEventsRefs {
+    final manager = $$EmployeeAuditEventsTableTableManager(
+      $_db,
+      $_db.employeeAuditEvents,
+    ).filter((f) => f.employeeId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _employeeAuditEventsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$EmployeesTableFilterComposer
+    extends Composer<_$AppDatabase, $EmployeesTable> {
+  $$EmployeesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mobileNumber => $composableBuilder(
+    column: $table.mobileNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deactivatedAt => $composableBuilder(
+    column: $table.deactivatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OutletsTableFilterComposer get outletId {
+    final $$OutletsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableFilterComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> employeeAuditEventsRefs(
+    Expression<bool> Function($$EmployeeAuditEventsTableFilterComposer f) f,
+  ) {
+    final $$EmployeeAuditEventsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.employeeAuditEvents,
+      getReferencedColumn: (t) => t.employeeId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EmployeeAuditEventsTableFilterComposer(
+            $db: $db,
+            $table: $db.employeeAuditEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$EmployeesTableOrderingComposer
+    extends Composer<_$AppDatabase, $EmployeesTable> {
+  $$EmployeesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mobileNumber => $composableBuilder(
+    column: $table.mobileNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deactivatedAt => $composableBuilder(
+    column: $table.deactivatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OutletsTableOrderingComposer get outletId {
+    final $$OutletsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableOrderingComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EmployeesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EmployeesTable> {
+  $$EmployeesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get mobileNumber => $composableBuilder(
+    column: $table.mobileNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deactivatedAt => $composableBuilder(
+    column: $table.deactivatedAt,
+    builder: (column) => column,
+  );
+
+  $$OutletsTableAnnotationComposer get outletId {
+    final $$OutletsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> employeeAuditEventsRefs<T extends Object>(
+    Expression<T> Function($$EmployeeAuditEventsTableAnnotationComposer a) f,
+  ) {
+    final $$EmployeeAuditEventsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.employeeAuditEvents,
+          getReferencedColumn: (t) => t.employeeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$EmployeeAuditEventsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.employeeAuditEvents,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$EmployeesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EmployeesTable,
+          Employee,
+          $$EmployeesTableFilterComposer,
+          $$EmployeesTableOrderingComposer,
+          $$EmployeesTableAnnotationComposer,
+          $$EmployeesTableCreateCompanionBuilder,
+          $$EmployeesTableUpdateCompanionBuilder,
+          (Employee, $$EmployeesTableReferences),
+          Employee,
+          PrefetchHooks Function({bool outletId, bool employeeAuditEventsRefs})
+        > {
+  $$EmployeesTableTableManager(_$AppDatabase db, $EmployeesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EmployeesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EmployeesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$EmployeesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> outletId = const Value.absent(),
+                Value<String> displayName = const Value.absent(),
+                Value<String?> mobileNumber = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> deactivatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EmployeesCompanion(
+                id: id,
+                outletId: outletId,
+                displayName: displayName,
+                mobileNumber: mobileNumber,
+                accountId: accountId,
+                isActive: isActive,
+                createdAt: createdAt,
+                deactivatedAt: deactivatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String outletId,
+                required String displayName,
+                Value<String?> mobileNumber = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+                required DateTime createdAt,
+                Value<DateTime?> deactivatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EmployeesCompanion.insert(
+                id: id,
+                outletId: outletId,
+                displayName: displayName,
+                mobileNumber: mobileNumber,
+                accountId: accountId,
+                isActive: isActive,
+                createdAt: createdAt,
+                deactivatedAt: deactivatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EmployeesTable, Employee>(table),
+                  $$EmployeesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({outletId = false, employeeAuditEventsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (employeeAuditEventsRefs) db.employeeAuditEvents,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (outletId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.outletId,
+                            referencedTable: $$EmployeesTableReferences
+                                ._outletIdTable(db),
+                            referencedColumn: $$EmployeesTableReferences
+                                ._outletIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (employeeAuditEventsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Employee,
+                          $EmployeesTable,
+                          EmployeeAuditEvent,
+                          $EmployeeAuditEventsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$EmployeesTableReferences
+                              ._employeeAuditEventsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$EmployeesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).employeeAuditEventsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'employee_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$EmployeesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EmployeesTable,
+      Employee,
+      $$EmployeesTableFilterComposer,
+      $$EmployeesTableOrderingComposer,
+      $$EmployeesTableAnnotationComposer,
+      $$EmployeesTableCreateCompanionBuilder,
+      $$EmployeesTableUpdateCompanionBuilder,
+      (Employee, $$EmployeesTableReferences),
+      Employee,
+      PrefetchHooks Function({bool outletId, bool employeeAuditEventsRefs})
+    >;
+typedef $$ShiftEmployeesTableCreateCompanionBuilder =
+    ShiftEmployeesCompanion Function({
+      required String id,
+      required String shiftId,
+      required String employeeId,
+      required String outletId,
+      required int slot,
+      required DateTime assignedAt,
+      Value<int> rowid,
+    });
+typedef $$ShiftEmployeesTableUpdateCompanionBuilder =
+    ShiftEmployeesCompanion Function({
+      Value<String> id,
+      Value<String> shiftId,
+      Value<String> employeeId,
+      Value<String> outletId,
+      Value<int> slot,
+      Value<DateTime> assignedAt,
+      Value<int> rowid,
+    });
+
+final class $$ShiftEmployeesTableReferences
+    extends BaseReferences<_$AppDatabase, $ShiftEmployeesTable, ShiftEmployee> {
+  $$ShiftEmployeesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ShiftsTable _shiftIdTable(_$AppDatabase db) =>
+      db.shifts.createAlias('shift_employees__shift_id__shifts__id');
+
+  $$ShiftsTableProcessedTableManager get shiftId {
+    final $_column = $_itemColumn<String>('shift_id')!;
+
+    final manager = $$ShiftsTableTableManager(
+      $_db,
+      $_db.shifts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_shiftIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $OutletsTable _outletIdTable(_$AppDatabase db) =>
+      db.outlets.createAlias('shift_employees__outlet_id__outlets__id');
+
+  $$OutletsTableProcessedTableManager get outletId {
+    final $_column = $_itemColumn<String>('outlet_id')!;
+
+    final manager = $$OutletsTableTableManager(
+      $_db,
+      $_db.outlets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_outletIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ShiftEmployeesTableFilterComposer
+    extends Composer<_$AppDatabase, $ShiftEmployeesTable> {
+  $$ShiftEmployeesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get employeeId => $composableBuilder(
+    column: $table.employeeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get slot => $composableBuilder(
+    column: $table.slot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get assignedAt => $composableBuilder(
+    column: $table.assignedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ShiftsTableFilterComposer get shiftId {
+    final $$ShiftsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shiftId,
+      referencedTable: $db.shifts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShiftsTableFilterComposer(
+            $db: $db,
+            $table: $db.shifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OutletsTableFilterComposer get outletId {
+    final $$OutletsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableFilterComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ShiftEmployeesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ShiftEmployeesTable> {
+  $$ShiftEmployeesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get employeeId => $composableBuilder(
+    column: $table.employeeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get slot => $composableBuilder(
+    column: $table.slot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get assignedAt => $composableBuilder(
+    column: $table.assignedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ShiftsTableOrderingComposer get shiftId {
+    final $$ShiftsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shiftId,
+      referencedTable: $db.shifts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShiftsTableOrderingComposer(
+            $db: $db,
+            $table: $db.shifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OutletsTableOrderingComposer get outletId {
+    final $$OutletsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableOrderingComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ShiftEmployeesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ShiftEmployeesTable> {
+  $$ShiftEmployeesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get employeeId => $composableBuilder(
+    column: $table.employeeId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get slot =>
+      $composableBuilder(column: $table.slot, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get assignedAt => $composableBuilder(
+    column: $table.assignedAt,
+    builder: (column) => column,
+  );
+
+  $$ShiftsTableAnnotationComposer get shiftId {
+    final $$ShiftsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shiftId,
+      referencedTable: $db.shifts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShiftsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.shifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OutletsTableAnnotationComposer get outletId {
+    final $$OutletsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ShiftEmployeesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ShiftEmployeesTable,
+          ShiftEmployee,
+          $$ShiftEmployeesTableFilterComposer,
+          $$ShiftEmployeesTableOrderingComposer,
+          $$ShiftEmployeesTableAnnotationComposer,
+          $$ShiftEmployeesTableCreateCompanionBuilder,
+          $$ShiftEmployeesTableUpdateCompanionBuilder,
+          (ShiftEmployee, $$ShiftEmployeesTableReferences),
+          ShiftEmployee,
+          PrefetchHooks Function({bool shiftId, bool outletId})
+        > {
+  $$ShiftEmployeesTableTableManager(
+    _$AppDatabase db,
+    $ShiftEmployeesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ShiftEmployeesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ShiftEmployeesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ShiftEmployeesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> shiftId = const Value.absent(),
+                Value<String> employeeId = const Value.absent(),
+                Value<String> outletId = const Value.absent(),
+                Value<int> slot = const Value.absent(),
+                Value<DateTime> assignedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ShiftEmployeesCompanion(
+                id: id,
+                shiftId: shiftId,
+                employeeId: employeeId,
+                outletId: outletId,
+                slot: slot,
+                assignedAt: assignedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String shiftId,
+                required String employeeId,
+                required String outletId,
+                required int slot,
+                required DateTime assignedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ShiftEmployeesCompanion.insert(
+                id: id,
+                shiftId: shiftId,
+                employeeId: employeeId,
+                outletId: outletId,
+                slot: slot,
+                assignedAt: assignedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ShiftEmployeesTable, ShiftEmployee>(table),
+                  $$ShiftEmployeesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({shiftId = false, outletId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (shiftId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.shiftId,
+                        referencedTable: $$ShiftEmployeesTableReferences
+                            ._shiftIdTable(db),
+                        referencedColumn: $$ShiftEmployeesTableReferences
+                            ._shiftIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (outletId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.outletId,
+                        referencedTable: $$ShiftEmployeesTableReferences
+                            ._outletIdTable(db),
+                        referencedColumn: $$ShiftEmployeesTableReferences
+                            ._outletIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ShiftEmployeesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ShiftEmployeesTable,
+      ShiftEmployee,
+      $$ShiftEmployeesTableFilterComposer,
+      $$ShiftEmployeesTableOrderingComposer,
+      $$ShiftEmployeesTableAnnotationComposer,
+      $$ShiftEmployeesTableCreateCompanionBuilder,
+      $$ShiftEmployeesTableUpdateCompanionBuilder,
+      (ShiftEmployee, $$ShiftEmployeesTableReferences),
+      ShiftEmployee,
+      PrefetchHooks Function({bool shiftId, bool outletId})
+    >;
+typedef $$EmployeeAuditEventsTableCreateCompanionBuilder =
+    EmployeeAuditEventsCompanion Function({
+      required String id,
+      required String employeeId,
+      required String outletId,
+      required String actorAccountId,
+      required String actorRole,
+      required String eventType,
+      Value<String?> details,
+      required DateTime occurredAt,
+      Value<int> rowid,
+    });
+typedef $$EmployeeAuditEventsTableUpdateCompanionBuilder =
+    EmployeeAuditEventsCompanion Function({
+      Value<String> id,
+      Value<String> employeeId,
+      Value<String> outletId,
+      Value<String> actorAccountId,
+      Value<String> actorRole,
+      Value<String> eventType,
+      Value<String?> details,
+      Value<DateTime> occurredAt,
+      Value<int> rowid,
+    });
+
+final class $$EmployeeAuditEventsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $EmployeeAuditEventsTable,
+          EmployeeAuditEvent
+        > {
+  $$EmployeeAuditEventsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $EmployeesTable _employeeIdTable(_$AppDatabase db) => db.employees
+      .createAlias('employee_audit_events__employee_id__employees__id');
+
+  $$EmployeesTableProcessedTableManager get employeeId {
+    final $_column = $_itemColumn<String>('employee_id')!;
+
+    final manager = $$EmployeesTableTableManager(
+      $_db,
+      $_db.employees,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_employeeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $OutletsTable _outletIdTable(_$AppDatabase db) =>
+      db.outlets.createAlias('employee_audit_events__outlet_id__outlets__id');
+
+  $$OutletsTableProcessedTableManager get outletId {
+    final $_column = $_itemColumn<String>('outlet_id')!;
+
+    final manager = $$OutletsTableTableManager(
+      $_db,
+      $_db.outlets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_outletIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$EmployeeAuditEventsTableFilterComposer
+    extends Composer<_$AppDatabase, $EmployeeAuditEventsTable> {
+  $$EmployeeAuditEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actorAccountId => $composableBuilder(
+    column: $table.actorAccountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actorRole => $composableBuilder(
+    column: $table.actorRole,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eventType => $composableBuilder(
+    column: $table.eventType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get details => $composableBuilder(
+    column: $table.details,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$EmployeesTableFilterComposer get employeeId {
+    final $$EmployeesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.employeeId,
+      referencedTable: $db.employees,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EmployeesTableFilterComposer(
+            $db: $db,
+            $table: $db.employees,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OutletsTableFilterComposer get outletId {
+    final $$OutletsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableFilterComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EmployeeAuditEventsTableOrderingComposer
+    extends Composer<_$AppDatabase, $EmployeeAuditEventsTable> {
+  $$EmployeeAuditEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actorAccountId => $composableBuilder(
+    column: $table.actorAccountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actorRole => $composableBuilder(
+    column: $table.actorRole,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get eventType => $composableBuilder(
+    column: $table.eventType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get details => $composableBuilder(
+    column: $table.details,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$EmployeesTableOrderingComposer get employeeId {
+    final $$EmployeesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.employeeId,
+      referencedTable: $db.employees,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EmployeesTableOrderingComposer(
+            $db: $db,
+            $table: $db.employees,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OutletsTableOrderingComposer get outletId {
+    final $$OutletsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableOrderingComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EmployeeAuditEventsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EmployeeAuditEventsTable> {
+  $$EmployeeAuditEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get actorAccountId => $composableBuilder(
+    column: $table.actorAccountId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get actorRole =>
+      $composableBuilder(column: $table.actorRole, builder: (column) => column);
+
+  GeneratedColumn<String> get eventType =>
+      $composableBuilder(column: $table.eventType, builder: (column) => column);
+
+  GeneratedColumn<String> get details =>
+      $composableBuilder(column: $table.details, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => column,
+  );
+
+  $$EmployeesTableAnnotationComposer get employeeId {
+    final $$EmployeesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.employeeId,
+      referencedTable: $db.employees,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EmployeesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.employees,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OutletsTableAnnotationComposer get outletId {
+    final $$OutletsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EmployeeAuditEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EmployeeAuditEventsTable,
+          EmployeeAuditEvent,
+          $$EmployeeAuditEventsTableFilterComposer,
+          $$EmployeeAuditEventsTableOrderingComposer,
+          $$EmployeeAuditEventsTableAnnotationComposer,
+          $$EmployeeAuditEventsTableCreateCompanionBuilder,
+          $$EmployeeAuditEventsTableUpdateCompanionBuilder,
+          (EmployeeAuditEvent, $$EmployeeAuditEventsTableReferences),
+          EmployeeAuditEvent,
+          PrefetchHooks Function({bool employeeId, bool outletId})
+        > {
+  $$EmployeeAuditEventsTableTableManager(
+    _$AppDatabase db,
+    $EmployeeAuditEventsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EmployeeAuditEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EmployeeAuditEventsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$EmployeeAuditEventsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> employeeId = const Value.absent(),
+                Value<String> outletId = const Value.absent(),
+                Value<String> actorAccountId = const Value.absent(),
+                Value<String> actorRole = const Value.absent(),
+                Value<String> eventType = const Value.absent(),
+                Value<String?> details = const Value.absent(),
+                Value<DateTime> occurredAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EmployeeAuditEventsCompanion(
+                id: id,
+                employeeId: employeeId,
+                outletId: outletId,
+                actorAccountId: actorAccountId,
+                actorRole: actorRole,
+                eventType: eventType,
+                details: details,
+                occurredAt: occurredAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String employeeId,
+                required String outletId,
+                required String actorAccountId,
+                required String actorRole,
+                required String eventType,
+                Value<String?> details = const Value.absent(),
+                required DateTime occurredAt,
+                Value<int> rowid = const Value.absent(),
+              }) => EmployeeAuditEventsCompanion.insert(
+                id: id,
+                employeeId: employeeId,
+                outletId: outletId,
+                actorAccountId: actorAccountId,
+                actorRole: actorRole,
+                eventType: eventType,
+                details: details,
+                occurredAt: occurredAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EmployeeAuditEventsTable, EmployeeAuditEvent>(
+                    table,
+                  ),
+                  $$EmployeeAuditEventsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({employeeId = false, outletId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (employeeId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.employeeId,
+                        referencedTable: $$EmployeeAuditEventsTableReferences
+                            ._employeeIdTable(db),
+                        referencedColumn: $$EmployeeAuditEventsTableReferences
+                            ._employeeIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (outletId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.outletId,
+                        referencedTable: $$EmployeeAuditEventsTableReferences
+                            ._outletIdTable(db),
+                        referencedColumn: $$EmployeeAuditEventsTableReferences
+                            ._outletIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$EmployeeAuditEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EmployeeAuditEventsTable,
+      EmployeeAuditEvent,
+      $$EmployeeAuditEventsTableFilterComposer,
+      $$EmployeeAuditEventsTableOrderingComposer,
+      $$EmployeeAuditEventsTableAnnotationComposer,
+      $$EmployeeAuditEventsTableCreateCompanionBuilder,
+      $$EmployeeAuditEventsTableUpdateCompanionBuilder,
+      (EmployeeAuditEvent, $$EmployeeAuditEventsTableReferences),
+      EmployeeAuditEvent,
+      PrefetchHooks Function({bool employeeId, bool outletId})
+    >;
+typedef $$PaymentHandoversTableCreateCompanionBuilder =
+    PaymentHandoversCompanion Function({
+      required String id,
+      required String shiftId,
+      required String outletId,
+      required String recordedByAccountId,
+      Value<String?> responsibleEmployeeId,
+      required int cashCollectedPaise,
+      required int upiPaise,
+      required int cardPaise,
+      required int otherNonCashPaise,
+      required int actualCashHandedOverPaise,
+      required int totalSalesPaise,
+      required int expectedCashPaise,
+      required int cashDifferencePaise,
+      Value<String?> explanation,
+      required DateTime recordedAt,
+      Value<int> rowid,
+    });
+typedef $$PaymentHandoversTableUpdateCompanionBuilder =
+    PaymentHandoversCompanion Function({
+      Value<String> id,
+      Value<String> shiftId,
+      Value<String> outletId,
+      Value<String> recordedByAccountId,
+      Value<String?> responsibleEmployeeId,
+      Value<int> cashCollectedPaise,
+      Value<int> upiPaise,
+      Value<int> cardPaise,
+      Value<int> otherNonCashPaise,
+      Value<int> actualCashHandedOverPaise,
+      Value<int> totalSalesPaise,
+      Value<int> expectedCashPaise,
+      Value<int> cashDifferencePaise,
+      Value<String?> explanation,
+      Value<DateTime> recordedAt,
+      Value<int> rowid,
+    });
+
+final class $$PaymentHandoversTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $PaymentHandoversTable, PaymentHandover> {
+  $$PaymentHandoversTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ShiftsTable _shiftIdTable(_$AppDatabase db) =>
+      db.shifts.createAlias('payment_handovers__shift_id__shifts__id');
+
+  $$ShiftsTableProcessedTableManager get shiftId {
+    final $_column = $_itemColumn<String>('shift_id')!;
+
+    final manager = $$ShiftsTableTableManager(
+      $_db,
+      $_db.shifts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_shiftIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $OutletsTable _outletIdTable(_$AppDatabase db) =>
+      db.outlets.createAlias('payment_handovers__outlet_id__outlets__id');
+
+  $$OutletsTableProcessedTableManager get outletId {
+    final $_column = $_itemColumn<String>('outlet_id')!;
+
+    final manager = $$OutletsTableTableManager(
+      $_db,
+      $_db.outlets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_outletIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $PaymentHandoverAuditEventsTable,
+    List<PaymentHandoverAuditEvent>
+  >
+  _paymentHandoverAuditEventsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.paymentHandoverAuditEvents,
+        aliasName:
+            'payment_handovers__id__payment_handover_audit_events__handover_id',
+      );
+
+  $$PaymentHandoverAuditEventsTableProcessedTableManager
+  get paymentHandoverAuditEventsRefs {
+    final manager = $$PaymentHandoverAuditEventsTableTableManager(
+      $_db,
+      $_db.paymentHandoverAuditEvents,
+    ).filter((f) => f.handoverId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _paymentHandoverAuditEventsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$PaymentHandoversTableFilterComposer
+    extends Composer<_$AppDatabase, $PaymentHandoversTable> {
+  $$PaymentHandoversTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recordedByAccountId => $composableBuilder(
+    column: $table.recordedByAccountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get responsibleEmployeeId => $composableBuilder(
+    column: $table.responsibleEmployeeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cashCollectedPaise => $composableBuilder(
+    column: $table.cashCollectedPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get upiPaise => $composableBuilder(
+    column: $table.upiPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cardPaise => $composableBuilder(
+    column: $table.cardPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get otherNonCashPaise => $composableBuilder(
+    column: $table.otherNonCashPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get actualCashHandedOverPaise => $composableBuilder(
+    column: $table.actualCashHandedOverPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalSalesPaise => $composableBuilder(
+    column: $table.totalSalesPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get expectedCashPaise => $composableBuilder(
+    column: $table.expectedCashPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cashDifferencePaise => $composableBuilder(
+    column: $table.cashDifferencePaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get explanation => $composableBuilder(
+    column: $table.explanation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ShiftsTableFilterComposer get shiftId {
+    final $$ShiftsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shiftId,
+      referencedTable: $db.shifts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShiftsTableFilterComposer(
+            $db: $db,
+            $table: $db.shifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OutletsTableFilterComposer get outletId {
+    final $$OutletsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableFilterComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> paymentHandoverAuditEventsRefs(
+    Expression<bool> Function($$PaymentHandoverAuditEventsTableFilterComposer f)
+    f,
+  ) {
+    final $$PaymentHandoverAuditEventsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.paymentHandoverAuditEvents,
+          getReferencedColumn: (t) => t.handoverId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PaymentHandoverAuditEventsTableFilterComposer(
+                $db: $db,
+                $table: $db.paymentHandoverAuditEvents,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$PaymentHandoversTableOrderingComposer
+    extends Composer<_$AppDatabase, $PaymentHandoversTable> {
+  $$PaymentHandoversTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recordedByAccountId => $composableBuilder(
+    column: $table.recordedByAccountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get responsibleEmployeeId => $composableBuilder(
+    column: $table.responsibleEmployeeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cashCollectedPaise => $composableBuilder(
+    column: $table.cashCollectedPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get upiPaise => $composableBuilder(
+    column: $table.upiPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cardPaise => $composableBuilder(
+    column: $table.cardPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get otherNonCashPaise => $composableBuilder(
+    column: $table.otherNonCashPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get actualCashHandedOverPaise => $composableBuilder(
+    column: $table.actualCashHandedOverPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalSalesPaise => $composableBuilder(
+    column: $table.totalSalesPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get expectedCashPaise => $composableBuilder(
+    column: $table.expectedCashPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cashDifferencePaise => $composableBuilder(
+    column: $table.cashDifferencePaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get explanation => $composableBuilder(
+    column: $table.explanation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ShiftsTableOrderingComposer get shiftId {
+    final $$ShiftsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shiftId,
+      referencedTable: $db.shifts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShiftsTableOrderingComposer(
+            $db: $db,
+            $table: $db.shifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OutletsTableOrderingComposer get outletId {
+    final $$OutletsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableOrderingComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PaymentHandoversTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PaymentHandoversTable> {
+  $$PaymentHandoversTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get recordedByAccountId => $composableBuilder(
+    column: $table.recordedByAccountId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get responsibleEmployeeId => $composableBuilder(
+    column: $table.responsibleEmployeeId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get cashCollectedPaise => $composableBuilder(
+    column: $table.cashCollectedPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get upiPaise =>
+      $composableBuilder(column: $table.upiPaise, builder: (column) => column);
+
+  GeneratedColumn<int> get cardPaise =>
+      $composableBuilder(column: $table.cardPaise, builder: (column) => column);
+
+  GeneratedColumn<int> get otherNonCashPaise => $composableBuilder(
+    column: $table.otherNonCashPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get actualCashHandedOverPaise => $composableBuilder(
+    column: $table.actualCashHandedOverPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get totalSalesPaise => $composableBuilder(
+    column: $table.totalSalesPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get expectedCashPaise => $composableBuilder(
+    column: $table.expectedCashPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get cashDifferencePaise => $composableBuilder(
+    column: $table.cashDifferencePaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get explanation => $composableBuilder(
+    column: $table.explanation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => column,
+  );
+
+  $$ShiftsTableAnnotationComposer get shiftId {
+    final $$ShiftsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shiftId,
+      referencedTable: $db.shifts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShiftsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.shifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OutletsTableAnnotationComposer get outletId {
+    final $$OutletsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> paymentHandoverAuditEventsRefs<T extends Object>(
+    Expression<T> Function(
+      $$PaymentHandoverAuditEventsTableAnnotationComposer a,
+    )
+    f,
+  ) {
+    final $$PaymentHandoverAuditEventsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.paymentHandoverAuditEvents,
+          getReferencedColumn: (t) => t.handoverId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PaymentHandoverAuditEventsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.paymentHandoverAuditEvents,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$PaymentHandoversTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PaymentHandoversTable,
+          PaymentHandover,
+          $$PaymentHandoversTableFilterComposer,
+          $$PaymentHandoversTableOrderingComposer,
+          $$PaymentHandoversTableAnnotationComposer,
+          $$PaymentHandoversTableCreateCompanionBuilder,
+          $$PaymentHandoversTableUpdateCompanionBuilder,
+          (PaymentHandover, $$PaymentHandoversTableReferences),
+          PaymentHandover,
+          PrefetchHooks Function({
+            bool shiftId,
+            bool outletId,
+            bool paymentHandoverAuditEventsRefs,
+          })
+        > {
+  $$PaymentHandoversTableTableManager(
+    _$AppDatabase db,
+    $PaymentHandoversTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PaymentHandoversTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PaymentHandoversTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PaymentHandoversTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> shiftId = const Value.absent(),
+                Value<String> outletId = const Value.absent(),
+                Value<String> recordedByAccountId = const Value.absent(),
+                Value<String?> responsibleEmployeeId = const Value.absent(),
+                Value<int> cashCollectedPaise = const Value.absent(),
+                Value<int> upiPaise = const Value.absent(),
+                Value<int> cardPaise = const Value.absent(),
+                Value<int> otherNonCashPaise = const Value.absent(),
+                Value<int> actualCashHandedOverPaise = const Value.absent(),
+                Value<int> totalSalesPaise = const Value.absent(),
+                Value<int> expectedCashPaise = const Value.absent(),
+                Value<int> cashDifferencePaise = const Value.absent(),
+                Value<String?> explanation = const Value.absent(),
+                Value<DateTime> recordedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PaymentHandoversCompanion(
+                id: id,
+                shiftId: shiftId,
+                outletId: outletId,
+                recordedByAccountId: recordedByAccountId,
+                responsibleEmployeeId: responsibleEmployeeId,
+                cashCollectedPaise: cashCollectedPaise,
+                upiPaise: upiPaise,
+                cardPaise: cardPaise,
+                otherNonCashPaise: otherNonCashPaise,
+                actualCashHandedOverPaise: actualCashHandedOverPaise,
+                totalSalesPaise: totalSalesPaise,
+                expectedCashPaise: expectedCashPaise,
+                cashDifferencePaise: cashDifferencePaise,
+                explanation: explanation,
+                recordedAt: recordedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String shiftId,
+                required String outletId,
+                required String recordedByAccountId,
+                Value<String?> responsibleEmployeeId = const Value.absent(),
+                required int cashCollectedPaise,
+                required int upiPaise,
+                required int cardPaise,
+                required int otherNonCashPaise,
+                required int actualCashHandedOverPaise,
+                required int totalSalesPaise,
+                required int expectedCashPaise,
+                required int cashDifferencePaise,
+                Value<String?> explanation = const Value.absent(),
+                required DateTime recordedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PaymentHandoversCompanion.insert(
+                id: id,
+                shiftId: shiftId,
+                outletId: outletId,
+                recordedByAccountId: recordedByAccountId,
+                responsibleEmployeeId: responsibleEmployeeId,
+                cashCollectedPaise: cashCollectedPaise,
+                upiPaise: upiPaise,
+                cardPaise: cardPaise,
+                otherNonCashPaise: otherNonCashPaise,
+                actualCashHandedOverPaise: actualCashHandedOverPaise,
+                totalSalesPaise: totalSalesPaise,
+                expectedCashPaise: expectedCashPaise,
+                cashDifferencePaise: cashDifferencePaise,
+                explanation: explanation,
+                recordedAt: recordedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PaymentHandoversTable, PaymentHandover>(table),
+                  $$PaymentHandoversTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                shiftId = false,
+                outletId = false,
+                paymentHandoverAuditEventsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (paymentHandoverAuditEventsRefs)
+                      db.paymentHandoverAuditEvents,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (shiftId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.shiftId,
+                            referencedTable: $$PaymentHandoversTableReferences
+                                ._shiftIdTable(db),
+                            referencedColumn: $$PaymentHandoversTableReferences
+                                ._shiftIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (outletId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.outletId,
+                            referencedTable: $$PaymentHandoversTableReferences
+                                ._outletIdTable(db),
+                            referencedColumn: $$PaymentHandoversTableReferences
+                                ._outletIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (paymentHandoverAuditEventsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PaymentHandover,
+                          $PaymentHandoversTable,
+                          PaymentHandoverAuditEvent,
+                          $PaymentHandoverAuditEventsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PaymentHandoversTableReferences
+                              ._paymentHandoverAuditEventsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PaymentHandoversTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).paymentHandoverAuditEventsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'handover_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$PaymentHandoversTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PaymentHandoversTable,
+      PaymentHandover,
+      $$PaymentHandoversTableFilterComposer,
+      $$PaymentHandoversTableOrderingComposer,
+      $$PaymentHandoversTableAnnotationComposer,
+      $$PaymentHandoversTableCreateCompanionBuilder,
+      $$PaymentHandoversTableUpdateCompanionBuilder,
+      (PaymentHandover, $$PaymentHandoversTableReferences),
+      PaymentHandover,
+      PrefetchHooks Function({
+        bool shiftId,
+        bool outletId,
+        bool paymentHandoverAuditEventsRefs,
+      })
+    >;
+typedef $$PaymentHandoverAuditEventsTableCreateCompanionBuilder =
+    PaymentHandoverAuditEventsCompanion Function({
+      required String id,
+      required String handoverId,
+      required String outletId,
+      required String actorAccountId,
+      required String actorRole,
+      required String eventType,
+      Value<String?> details,
+      required DateTime occurredAt,
+      Value<int> rowid,
+    });
+typedef $$PaymentHandoverAuditEventsTableUpdateCompanionBuilder =
+    PaymentHandoverAuditEventsCompanion Function({
+      Value<String> id,
+      Value<String> handoverId,
+      Value<String> outletId,
+      Value<String> actorAccountId,
+      Value<String> actorRole,
+      Value<String> eventType,
+      Value<String?> details,
+      Value<DateTime> occurredAt,
+      Value<int> rowid,
+    });
+
+final class $$PaymentHandoverAuditEventsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $PaymentHandoverAuditEventsTable,
+          PaymentHandoverAuditEvent
+        > {
+  $$PaymentHandoverAuditEventsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PaymentHandoversTable _handoverIdTable(_$AppDatabase db) =>
+      db.paymentHandovers.createAlias(
+        'payment_handover_audit_events__handover_id__payment_handovers__id',
+      );
+
+  $$PaymentHandoversTableProcessedTableManager get handoverId {
+    final $_column = $_itemColumn<String>('handover_id')!;
+
+    final manager = $$PaymentHandoversTableTableManager(
+      $_db,
+      $_db.paymentHandovers,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_handoverIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $OutletsTable _outletIdTable(_$AppDatabase db) => db.outlets
+      .createAlias('payment_handover_audit_events__outlet_id__outlets__id');
+
+  $$OutletsTableProcessedTableManager get outletId {
+    final $_column = $_itemColumn<String>('outlet_id')!;
+
+    final manager = $$OutletsTableTableManager(
+      $_db,
+      $_db.outlets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_outletIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PaymentHandoverAuditEventsTableFilterComposer
+    extends Composer<_$AppDatabase, $PaymentHandoverAuditEventsTable> {
+  $$PaymentHandoverAuditEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actorAccountId => $composableBuilder(
+    column: $table.actorAccountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actorRole => $composableBuilder(
+    column: $table.actorRole,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eventType => $composableBuilder(
+    column: $table.eventType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get details => $composableBuilder(
+    column: $table.details,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PaymentHandoversTableFilterComposer get handoverId {
+    final $$PaymentHandoversTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.handoverId,
+      referencedTable: $db.paymentHandovers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaymentHandoversTableFilterComposer(
+            $db: $db,
+            $table: $db.paymentHandovers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OutletsTableFilterComposer get outletId {
+    final $$OutletsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableFilterComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PaymentHandoverAuditEventsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PaymentHandoverAuditEventsTable> {
+  $$PaymentHandoverAuditEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actorAccountId => $composableBuilder(
+    column: $table.actorAccountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actorRole => $composableBuilder(
+    column: $table.actorRole,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get eventType => $composableBuilder(
+    column: $table.eventType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get details => $composableBuilder(
+    column: $table.details,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PaymentHandoversTableOrderingComposer get handoverId {
+    final $$PaymentHandoversTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.handoverId,
+      referencedTable: $db.paymentHandovers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaymentHandoversTableOrderingComposer(
+            $db: $db,
+            $table: $db.paymentHandovers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OutletsTableOrderingComposer get outletId {
+    final $$OutletsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableOrderingComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PaymentHandoverAuditEventsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PaymentHandoverAuditEventsTable> {
+  $$PaymentHandoverAuditEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get actorAccountId => $composableBuilder(
+    column: $table.actorAccountId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get actorRole =>
+      $composableBuilder(column: $table.actorRole, builder: (column) => column);
+
+  GeneratedColumn<String> get eventType =>
+      $composableBuilder(column: $table.eventType, builder: (column) => column);
+
+  GeneratedColumn<String> get details =>
+      $composableBuilder(column: $table.details, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => column,
+  );
+
+  $$PaymentHandoversTableAnnotationComposer get handoverId {
+    final $$PaymentHandoversTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.handoverId,
+      referencedTable: $db.paymentHandovers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaymentHandoversTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paymentHandovers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OutletsTableAnnotationComposer get outletId {
+    final $$OutletsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outletId,
+      referencedTable: $db.outlets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutletsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outlets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PaymentHandoverAuditEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PaymentHandoverAuditEventsTable,
+          PaymentHandoverAuditEvent,
+          $$PaymentHandoverAuditEventsTableFilterComposer,
+          $$PaymentHandoverAuditEventsTableOrderingComposer,
+          $$PaymentHandoverAuditEventsTableAnnotationComposer,
+          $$PaymentHandoverAuditEventsTableCreateCompanionBuilder,
+          $$PaymentHandoverAuditEventsTableUpdateCompanionBuilder,
+          (
+            PaymentHandoverAuditEvent,
+            $$PaymentHandoverAuditEventsTableReferences,
+          ),
+          PaymentHandoverAuditEvent,
+          PrefetchHooks Function({bool handoverId, bool outletId})
+        > {
+  $$PaymentHandoverAuditEventsTableTableManager(
+    _$AppDatabase db,
+    $PaymentHandoverAuditEventsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PaymentHandoverAuditEventsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$PaymentHandoverAuditEventsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$PaymentHandoverAuditEventsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> handoverId = const Value.absent(),
+                Value<String> outletId = const Value.absent(),
+                Value<String> actorAccountId = const Value.absent(),
+                Value<String> actorRole = const Value.absent(),
+                Value<String> eventType = const Value.absent(),
+                Value<String?> details = const Value.absent(),
+                Value<DateTime> occurredAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PaymentHandoverAuditEventsCompanion(
+                id: id,
+                handoverId: handoverId,
+                outletId: outletId,
+                actorAccountId: actorAccountId,
+                actorRole: actorRole,
+                eventType: eventType,
+                details: details,
+                occurredAt: occurredAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String handoverId,
+                required String outletId,
+                required String actorAccountId,
+                required String actorRole,
+                required String eventType,
+                Value<String?> details = const Value.absent(),
+                required DateTime occurredAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PaymentHandoverAuditEventsCompanion.insert(
+                id: id,
+                handoverId: handoverId,
+                outletId: outletId,
+                actorAccountId: actorAccountId,
+                actorRole: actorRole,
+                eventType: eventType,
+                details: details,
+                occurredAt: occurredAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $PaymentHandoverAuditEventsTable,
+                    PaymentHandoverAuditEvent
+                  >(table),
+                  $$PaymentHandoverAuditEventsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({handoverId = false, outletId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (handoverId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.handoverId,
+                        referencedTable:
+                            $$PaymentHandoverAuditEventsTableReferences
+                                ._handoverIdTable(db),
+                        referencedColumn:
+                            $$PaymentHandoverAuditEventsTableReferences
+                                ._handoverIdTable(db)
+                                .id,
+                      ) as T;
+                    }
+                    if (outletId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.outletId,
+                        referencedTable:
+                            $$PaymentHandoverAuditEventsTableReferences
+                                ._outletIdTable(db),
+                        referencedColumn:
+                            $$PaymentHandoverAuditEventsTableReferences
+                                ._outletIdTable(db)
+                                .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PaymentHandoverAuditEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PaymentHandoverAuditEventsTable,
+      PaymentHandoverAuditEvent,
+      $$PaymentHandoverAuditEventsTableFilterComposer,
+      $$PaymentHandoverAuditEventsTableOrderingComposer,
+      $$PaymentHandoverAuditEventsTableAnnotationComposer,
+      $$PaymentHandoverAuditEventsTableCreateCompanionBuilder,
+      $$PaymentHandoverAuditEventsTableUpdateCompanionBuilder,
+      (PaymentHandoverAuditEvent, $$PaymentHandoverAuditEventsTableReferences),
+      PaymentHandoverAuditEvent,
+      PrefetchHooks Function({bool handoverId, bool outletId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -26221,5 +32652,19 @@ class $AppDatabaseManager {
       $$ShiftOperatorMappingEventsTableTableManager(
         _db,
         _db.shiftOperatorMappingEvents,
+      );
+  $$EmployeesTableTableManager get employees =>
+      $$EmployeesTableTableManager(_db, _db.employees);
+  $$ShiftEmployeesTableTableManager get shiftEmployees =>
+      $$ShiftEmployeesTableTableManager(_db, _db.shiftEmployees);
+  $$EmployeeAuditEventsTableTableManager get employeeAuditEvents =>
+      $$EmployeeAuditEventsTableTableManager(_db, _db.employeeAuditEvents);
+  $$PaymentHandoversTableTableManager get paymentHandovers =>
+      $$PaymentHandoversTableTableManager(_db, _db.paymentHandovers);
+  $$PaymentHandoverAuditEventsTableTableManager
+  get paymentHandoverAuditEvents =>
+      $$PaymentHandoverAuditEventsTableTableManager(
+        _db,
+        _db.paymentHandoverAuditEvents,
       );
 }

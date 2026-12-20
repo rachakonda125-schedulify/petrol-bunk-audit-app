@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/app_database.dart';
 import '../data/authentication_repository.dart';
 import '../data/database_provider.dart';
+import '../data/employee_repository.dart';
 import '../data/outlet_repository.dart';
 import '../data/shift_repository.dart';
 import '../domain/app_role.dart';
@@ -25,14 +26,16 @@ class ShiftManagementScreen extends StatefulWidget {
 class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
   late final OutletRepository _outletRepository;
   late final ShiftRepository _shiftRepository;
-  late final Future<List<Account>> _operatorsFuture;
+  late final EmployeeRepository _employeeRepository;
+  late Future<List<Employee>> _employeesFuture;
   late Future<List<Nozzle>> _nozzlesFuture;
   late Future<List<Shift>> _openShiftsFuture;
 
   final Set<String> _selectedNozzleIds = {};
   bool _isSaving = false;
   String? _closingShiftId;
-  Account? _selectedOperator;
+  Employee? _selectedEmployee;
+  Employee? _selectedSecondEmployee;
 
   @override
   void initState() {
@@ -42,13 +45,13 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
       appDatabase,
       authentication: authenticationRepository,
     );
-    final role = widget.session?.role;
-    _operatorsFuture = role == AppRole.owner || role == AppRole.manager
-        ? authenticationRepository.getPumpOperators(
-            actor: widget.session,
-            activeOnly: true,
-          )
-        : Future.value(const <Account>[]);
+    _employeeRepository = EmployeeRepository(
+      appDatabase,
+      authenticationRepository,
+    );
+    _employeesFuture = widget.session == null
+        ? Future.value(const <Employee>[])
+        : _employeeRepository.getActiveEmployees(widget.outletId);
     _nozzlesFuture = _outletRepository.getActiveNozzlesForOutlet(
       widget.outletId,
     );
@@ -76,10 +79,18 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
     )) {
       return;
     }
-    final selectedOperator = _selectedOperator;
-    if (selectedOperator == null) {
-      _showMessage('Select an active Pump Operator account.');
+    final selectedEmployee = _selectedEmployee;
+    if (selectedEmployee == null) {
+      _showMessage('Select at least one employee.');
       return;
+    }
+    final selectedIdsForEmployees = <String>[selectedEmployee.id];
+    if (_selectedSecondEmployee != null) {
+      if (_selectedSecondEmployee!.id == selectedEmployee.id) {
+        _showMessage('Select two different employees.');
+        return;
+      }
+      selectedIdsForEmployees.add(_selectedSecondEmployee!.id);
     }
 
     if (_selectedNozzleIds.isEmpty) {
@@ -99,13 +110,14 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
         actor: widget.session,
         id: shiftId,
         outletId: widget.outletId,
-        operatorAccountId: selectedOperator.id,
+        employeeIds: selectedIdsForEmployees,
         nozzleIds: selectedIds,
       );
 
       if (!mounted) return;
 
-      _selectedOperator = null;
+      _selectedEmployee = null;
+      _selectedSecondEmployee = null;
       _selectedNozzleIds.clear();
       _refreshOpenShifts();
       _showMessage('Shift created and nozzles assigned successfully.');
@@ -166,6 +178,7 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
       await _shiftRepository.closeShift(
         shiftId: shift.id,
         endedAt: DateTime.now(),
+        actor: widget.session,
       );
 
       if (!mounted) return;
@@ -448,46 +461,73 @@ class _ShiftManagementScreenState extends State<ShiftManagementScreen> {
                   style: TextStyle(color: Colors.blueGrey),
                 ),
                 const SizedBox(height: 20),
-                FutureBuilder<List<Account>>(
-                  future: _operatorsFuture,
+                FutureBuilder<List<Employee>>(
+                  future: _employeesFuture,
                   builder: (context, snapshot) {
                     if (snapshot.hasError) {
+                      return const Text('Unable to load employees.');
+                    }
+                    final employees = snapshot.data ?? const <Employee>[];
+                    if (employees.isEmpty) {
                       return const Text(
-                        'Unable to load Pump Operator accounts.',
+                        'Create at least one employee before assigning a shift. A login account is optional.',
                       );
                     }
-                    final operators = snapshot.data ?? const <Account>[];
-                    if (operators.isEmpty) {
-                      return const Text(
-                        'Create an active Pump Operator account before assigning a shift.',
-                      );
-                    }
-                    return DropdownButtonFormField<Account>(
-                      initialValue:
-                          operators.any(
-                            (account) => account.id == _selectedOperator?.id,
+                    return Column(
+                      children: [
+                        DropdownButtonFormField<Employee>(
+                          initialValue: employees.any(
+                            (employee) => employee.id == _selectedEmployee?.id,
                           )
-                          ? _selectedOperator
-                          : null,
-                      decoration: const InputDecoration(
-                        labelText: 'Pump Operator *',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.person_outline),
-                      ),
-                      items: operators
-                          .map(
-                            (account) => DropdownMenuItem(
-                              value: account,
-                              child: Text(
-                                '${account.displayName} (${account.mobileNumber})',
-                              ),
-                            ),
+                              ? _selectedEmployee
+                              : null,
+                          decoration: const InputDecoration(
+                            labelText: 'Employee 1 *',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.person_outline),
+                          ),
+                          items: employees
+                              .map(
+                                (employee) => DropdownMenuItem(
+                                  value: employee,
+                                  child: Text(employee.displayName),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: _isSaving
+                              ? null
+                              : (employee) => setState(
+                                  () => _selectedEmployee = employee,
+                                ),
+                        ),
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<Employee>(
+                          initialValue: employees.any(
+                            (employee) =>
+                                employee.id == _selectedSecondEmployee?.id,
                           )
-                          .toList(),
-                      onChanged: _isSaving
-                          ? null
-                          : (account) =>
-                                setState(() => _selectedOperator = account),
+                              ? _selectedSecondEmployee
+                              : null,
+                          decoration: const InputDecoration(
+                            labelText: 'Employee 2 (optional)',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.person_outline),
+                          ),
+                          items: employees
+                              .map(
+                                (employee) => DropdownMenuItem(
+                                  value: employee,
+                                  child: Text(employee.displayName),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: _isSaving
+                              ? null
+                              : (employee) => setState(
+                                  () => _selectedSecondEmployee = employee,
+                                ),
+                        ),
+                      ],
                     );
                   },
                 ),

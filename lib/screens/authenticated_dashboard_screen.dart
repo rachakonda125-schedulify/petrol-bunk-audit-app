@@ -4,6 +4,7 @@ import '../data/database_provider.dart';
 import '../data/authentication_repository.dart';
 import '../data/outlet_repository.dart';
 import '../domain/app_role.dart';
+import 'dispenser_configuration_screen.dart';
 import 'owner_dashboard_screen.dart';
 
 class AuthenticatedDashboardScreen extends StatelessWidget {
@@ -20,6 +21,18 @@ class AuthenticatedDashboardScreen extends StatelessWidget {
     final outlet = await repository.getOutlet(session.outletId);
     if (outlet == null) throw StateError('Outlet not found.');
     final pumps = await repository.getPumps(session.outletId);
+    final configured = await repository.isDispenserConfigurationComplete(
+      session.outletId,
+    );
+    if (!configured) {
+      return DispenserConfigurationScreen(
+        outletId: session.outletId,
+        repository: repository,
+        session: session,
+        expectedMsNozzles: 4,
+        expectedHsdNozzles: 4,
+      );
+    }
     var msCount = 0;
     var hsdCount = 0;
     for (final pump in pumps) {
@@ -38,6 +51,7 @@ class AuthenticatedDashboardScreen extends StatelessWidget {
       msNozzleCount: msCount,
       hsdNozzleCount: hsdCount,
       session: session,
+      database: appDatabase,
     );
   }
 

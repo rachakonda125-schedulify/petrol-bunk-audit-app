@@ -738,7 +738,7 @@ void main() {
     },
   );
 
-  test('Accountant cannot record nozzle sales', () async {
+  test('Accountant can record authorized operational nozzle sales', () async {
     await NozzleProductMappingRepository(
       db,
       ownerAuth,
@@ -747,6 +747,12 @@ void main() {
       actor: owner,
       nozzleId: 'nozzle-ms',
       productId: 'product_regular_petrol',
+    );
+    await ProductPriceRepository(db, ownerAuth, clock: () => start).createPrice(
+      actor: owner,
+      productId: 'product_regular_petrol',
+      pricePaisePerLitre: 10000,
+      effectiveAt: start,
     );
     await ShiftRepository(db, authentication: ownerAuth).createShiftWithNozzles(
       actor: owner,
@@ -773,9 +779,13 @@ void main() {
         densityTestingReturnedMilliLitres: 0,
         recordedAt: start,
       ),
-      throwsStateError,
+      completes,
     );
-    expect(await db.select(db.nozzleReadings).get(), isEmpty);
+    expect(await db.select(db.nozzleReadings).get(), hasLength(1));
+    expect(
+      (await db.select(db.nozzleReadings).getSingle()).recordedByAccountId,
+      accountant.accountId,
+    );
   });
 
   test('Owner and Manager cannot record nozzle sales', () async {
