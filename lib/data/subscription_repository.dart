@@ -217,6 +217,114 @@ class SubscriptionRepository {
     )..where((o) => o.id.equals(id))).getSingle();
   }
 
+  Future<PaymentOrder> recordServerOrder({
+    required AuthenticatedSession actor,
+    required String planId,
+    required String serverOrderId,
+    required String idempotencyKey,
+  }) async {
+    if (actor.role != AppRole.owner) {
+      throw StateError('Only the Owner can purchase a subscription.');
+    }
+    final existing = await (database.select(
+      database.paymentOrders,
+    )..where((o) => o.idempotencyKey.equals(idempotencyKey))).getSingleOrNull();
+    if (existing != null) {
+      if (existing.outletId != actor.outletId) {
+        throw StateError('Payment order does not belong to this outlet.');
+      }
+      return existing;
+    }
+    final plan = await (database.select(
+      database.subscriptionPlans,
+    )..where((p) => p.id.equals(planId))).getSingle();
+    await database
+        .into(database.paymentOrders)
+        .insert(
+          PaymentOrdersCompanion.insert(
+            id: serverOrderId,
+            outletId: actor.outletId,
+            planId: plan.id,
+            amountPaise: plan.pricePaise,
+            status: 'CREATED',
+            razorpayOrderId: Value(serverOrderId),
+            idempotencyKey: idempotencyKey,
+            createdAt: _clock(),
+          ),
+        );
+    return (database.select(
+      database.paymentOrders,
+    )..where((o) => o.id.equals(serverOrderId))).getSingle();
+  }
+
+  Future<Invoice> applyServerActivation({
+    required AuthenticatedSession actor,
+    required String orderId,
+    required String paymentId,
+  }) async {
+    if (actor.role != AppRole.owner) {
+      throw StateError('Only the Owner can activate a subscription.');
+    }
+    return database.transaction(() async {
+      final order = await (database.select(
+        database.paymentOrders,
+      )..where((o) => o.id.equals(orderId))).getSingle();
+      if (order.outletId != actor.outletId) {
+        throw StateError('Payment order does not belong to this outlet.');
+      }
+      if (order.status == 'PAID') {
+        final existing = await (database.select(
+          database.invoices,
+        )..where((i) => i.paymentOrderId.equals(order.id))).getSingleOrNull();
+        if (existing != null) return existing;
+      }
+      if (order.status != 'CREATED' && order.status != 'PAID') {
+        throw StateError('This order cannot be activated from its current status.');
+      }
+      final replay = await (database.select(
+        database.paymentTransactions,
+      )..where((t) => t.razorpayPaymentId.equals(paymentId))).getSingleOrNull();
+      if (replay != null && replay.orderId != order.id) {
+        throw StateError('This payment has already been processed.');
+      }
+      if (replay == null) {
+        await database
+            .into(database.paymentTransactions)
+            .insert(
+              PaymentTransactionsCompanion.insert(
+                id: _createId(),
+                orderId: order.id,
+                outletId: order.outletId,
+                razorpayPaymentId: paymentId,
+                razorpaySignature: 'server-verified',
+                status: 'VERIFIED',
+                verifiedAt: _clock(),
+              ),
+            );
+      }
+      await (database.update(
+        database.paymentOrders,
+      )..where((o) => o.id.equals(order.id))).write(
+        const PaymentOrdersCompanion(status: Value('PAID')),
+      );
+      final plan = await (database.select(
+        database.subscriptionPlans,
+      )..where((p) => p.id.equals(order.planId))).getSingle();
+      final now = _clock();
+      await (database.update(
+        database.outletSubscriptions,
+      )..where((s) => s.outletId.equals(actor.outletId))).write(
+        OutletSubscriptionsCompanion(
+          status: const Value('ACTIVE'),
+          planId: Value(plan.id),
+          currentPeriodEndsAt: Value(now.add(Duration(days: plan.durationDays))),
+          updatedAt: Value(now),
+        ),
+      );
+      return _issueInvoice(order: order, plan: plan, paymentId: paymentId);
+    });
+  }
+
   Future<Invoice> verifyAndActivate({
     required AuthenticatedSession actor,
     required String orderId,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/database_provider.dart';
+import '../saas/payment_api_client.dart';
 import 'authenticated_dashboard_screen.dart';
 import 'manager_login_screen.dart';
 import 'owner_registration_screen.dart';
@@ -43,6 +44,17 @@ class _OwnerLoginScreenState extends State<OwnerLoginScreen> {
         mobileNumber: _mobileController.text,
         password: _passwordController.text,
       );
+      try {
+        await paymentApiClient.ensureOwnerSession(
+          mobileNumber: _mobileController.text,
+          password: _passwordController.text,
+          outletId: session.outletId,
+          accountId: session.accountId,
+          displayName: session.displayName,
+        );
+      } catch (_) {
+        paymentApiClient.session = null;
+      }
       if (!mounted) return;
       Navigator.pushReplacement(
         context,

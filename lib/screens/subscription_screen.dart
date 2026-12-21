@@ -7,7 +7,7 @@ import '../data/database_provider.dart';
 import '../data/subscription_repository.dart';
 import '../domain/app_role.dart';
 import '../saas/commercial_catalog.dart';
-import '../saas/razorpay_security.dart';
+import '../saas/payment_api_client.dart';
 import '../widgets/authenticated_session_guard.dart';
 import '../widgets/report_download.dart';
 
@@ -25,6 +25,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   late Future<SubscriptionSnapshot> _snapshot;
   late Future<List<SubscriptionPlan>> _plans;
   late Future<List<Invoice>> _invoices;
+  bool _busy = false;
 
   @override
   void initState() {
@@ -39,20 +40,153 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     _invoices = _repository.invoiceHistory(widget.session.outletId);
   }
 
+  Future<void> _ensurePaymentSession() async {
+    final current = paymentApiClient.session;
+    if (current != null && current.outletId == widget.session.outletId) {
+      return;
+    }
+    final password = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Payment authentication'),
+        content: TextField(
+          controller: password,
+          obscureText: true,
+          decoration: const InputDecoration(
+            labelText: 'Owner password',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) {
+      throw PaymentApiException('Payment authentication was cancelled.');
+    }
+    await paymentApiClient.ensureOwnerSession(
+      mobileNumber: widget.session.mobileNumber,
+      password: password.text,
+      outletId: widget.session.outletId,
+      accountId: widget.session.accountId,
+      displayName: widget.session.displayName,
+    );
+    if (paymentApiClient.session?.outletId != widget.session.outletId) {
+      paymentApiClient.session = null;
+      throw PaymentApiException(
+        'The payment session does not belong to this outlet.',
+      );
+    }
+  }
+
   Future<void> _purchase(SubscriptionPlan plan) async {
+    if (_busy) return;
+    setState(() => _busy = true);
     try {
-      final order = await _repository.createOrder(
+      await _ensurePaymentSession();
+      final idempotencyKey = 'order_${widget.session.outletId}_${plan.id}';
+      final apiOrder = await paymentApiClient.createOrder(
+        planId: plan.id,
+        idempotencyKey: idempotencyKey,
+      );
+      await _repository.recordServerOrder(
         actor: widget.session,
         planId: plan.id,
-        idempotencyKey: 'order_${widget.session.outletId}_${plan.id}',
+        serverOrderId: apiOrder.orderId,
+        idempotencyKey: idempotencyKey,
+      );
+      final current = await paymentApiClient.orderStatus(apiOrder.orderId);
+      if (current.status == 'PAID' && current.paymentId != null) {
+        await _repository.applyServerActivation(
+          actor: widget.session,
+          orderId: current.orderId,
+          paymentId: current.paymentId!,
+        );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Recovered a verified payment. Subscription is active.'),
+          ),
+        );
+        setState(_reload);
+        return;
+      }
+      if (!mounted) return;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Sandbox checkout'),
+          content: Text(
+            'Order ${apiOrder.orderId} for ${formatPlanPrice(plan.pricePaise)}. '
+            'This is a sandbox payment. Live Razorpay checkout is not active. '
+            'The subscription is activated only after the server confirms payment.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Complete sandbox payment'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) {
+        final recovered = await paymentApiClient.orderStatus(apiOrder.orderId);
+        if (recovered.status == 'PAID' && recovered.paymentId != null) {
+          await _repository.applyServerActivation(
+            actor: widget.session,
+            orderId: recovered.orderId,
+            paymentId: recovered.paymentId!,
+          );
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Recovered a verified payment. Subscription is active.',
+                ),
+              ),
+            );
+            setState(_reload);
+          }
+          return;
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Checkout was interrupted. The order remains unpaid and can be retried.',
+              ),
+            ),
+          );
+        }
+        return;
+      }
+      final result = await paymentApiClient.completeSandbox(apiOrder.orderId);
+      if (result['verified'] != true || result['activateSubscription'] != true) {
+        throw PaymentApiException(
+          'The server did not verify this payment. The subscription was not activated.',
+        );
+      }
+      await _repository.applyServerActivation(
+        actor: widget.session,
+        orderId: apiOrder.orderId,
+        paymentId: '${result['paymentId']}',
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Sandbox order ${order.razorpayOrderId} created for ${formatPlanPrice(plan.pricePaise)}. Complete payment on the server; client success is not trusted.',
-          ),
-        ),
+        const SnackBar(content: Text('Sandbox payment verified. Subscription is active.')),
       );
       setState(_reload);
     } catch (error) {
@@ -60,6 +194,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('$error')));
       }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -107,8 +243,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         (plan) => ListTile(
                           title: Text(plan.displayName),
                           subtitle: Text(formatPlanPrice(plan.pricePaise)),
-                          trailing: const Text('Pay'),
-                          onTap: () => _purchase(plan),
+                          trailing: Text(_busy ? 'Please wait' : 'Pay'),
+                          onTap: _busy ? null : () => _purchase(plan),
                         ),
                       )
                       .toList(),
@@ -156,10 +292,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               },
             ),
             const SizedBox(height: 12),
-            Text(
-              RazorpayConfig.fromEnvironment().isConfigured
-                  ? 'Razorpay sandbox credentials are loaded from the environment.'
-                  : 'Razorpay sandbox credentials are not configured. Live keys are never stored in the app.',
+            const Text(
+              'Razorpay secrets stay on the payment server. Live checkout is not active.',
             ),
           ],
         ),

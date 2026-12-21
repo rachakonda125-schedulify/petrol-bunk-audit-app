@@ -93,13 +93,17 @@ void main() {
   });
 
   test('seven-day trial expires into read-only mode without deleting data', () async {
+    final trial = await (db.select(
+      db.outletSubscriptions,
+    )..where((s) => s.outletId.equals('outlet-1'))).getSingle();
+    now = trial.trialStartedAt;
     final repo = SubscriptionRepository(db, clock: () => now, razorpay: razorpay);
     final start = await repo.snapshot('outlet-1');
     expect(start.status, 'TRIAL');
     expect(start.writable, isTrue);
     now = now.add(const Duration(days: 4));
     expect((await repo.snapshot('outlet-1')).reminderDue, 5);
-    now = DateTime.utc(2026, 12, 29, 8);
+    now = trial.trialStartedAt.add(const Duration(days: 8));
     final expired = await repo.snapshot('outlet-1');
     expect(expired.status, 'READ_ONLY');
     expect(expired.writable, isFalse);
@@ -249,6 +253,45 @@ void main() {
     );
     expect(log.status, 'VERIFIED');
     expect(log.checksum, isNotEmpty);
+  });
+
+  test('server activation stays outlet-bound and rejects payment replay', () async {
+    final repo = SubscriptionRepository(db, clock: () => now, razorpay: razorpay);
+    final order = await repo.recordServerOrder(
+      actor: owner,
+      planId: 'plan_monthly',
+      serverOrderId: 'order_sandbox_server_1',
+      idempotencyKey: 'server-1',
+    );
+    await expectLater(
+      repo.applyServerActivation(
+        actor: otherOwner,
+        orderId: order.id,
+        paymentId: 'pay_server_cross',
+      ),
+      throwsStateError,
+    );
+    final invoice = await repo.applyServerActivation(
+      actor: owner,
+      orderId: order.id,
+      paymentId: 'pay_server_1',
+    );
+    expect(invoice.paymentReference, 'pay_server_1');
+    expect((await repo.snapshot('outlet-1')).status, 'ACTIVE');
+    final replayOrder = await repo.recordServerOrder(
+      actor: owner,
+      planId: 'plan_yearly',
+      serverOrderId: 'order_sandbox_server_2',
+      idempotencyKey: 'server-2',
+    );
+    await expectLater(
+      repo.applyServerActivation(
+        actor: owner,
+        orderId: replayOrder.id,
+        paymentId: 'pay_server_1',
+      ),
+      throwsStateError,
+    );
   });
 
   test('GST remains pending until CA confirmation', () {
