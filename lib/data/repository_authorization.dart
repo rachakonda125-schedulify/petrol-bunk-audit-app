@@ -1,6 +1,7 @@
 import '../domain/app_role.dart';
 import 'app_database.dart';
 import 'authentication_repository.dart';
+import 'subscription_repository.dart';
 
 Future<void> requireActorPermission(
   AuthenticationRepository authentication,
@@ -8,6 +9,9 @@ Future<void> requireActorPermission(
   AppPermission permission,
 ) async {
   await authentication.requirePermission(actor, permission);
+  await SubscriptionRepository(
+    authentication.database,
+  ).requireWritablePermission(actor!, permission);
 }
 
 Future<void> verifyActorInTransaction(

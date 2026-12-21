@@ -19,6 +19,8 @@ import 'pump_operator_accounts_screen.dart';
 import 'reports_screen.dart';
 import 'salary_history_screen.dart';
 import 'tank_management_screen.dart';
+import 'subscription_screen.dart';
+import '../data/subscription_repository.dart';
 import '../widgets/authenticated_session_guard.dart';
 
 class OwnerDashboardScreen extends StatelessWidget {
@@ -85,6 +87,26 @@ class OwnerDashboardScreen extends StatelessWidget {
                 outletName,
                 style: const TextStyle(fontSize: 15, color: Colors.blueGrey),
               ),
+              if (outletId != null) ...[
+                const SizedBox(height: 12),
+                FutureBuilder<SubscriptionSnapshot>(
+                  future: SubscriptionRepository(
+                    database ?? appDatabase,
+                  ).snapshot(outletId!),
+                  builder: (context, snapshot) {
+                    final data = snapshot.data;
+                    if (data == null) return const SizedBox.shrink();
+                    return Card(
+                      child: ListTile(
+                        title: Text(data.message),
+                        subtitle: data.reminderDue == null
+                            ? null
+                            : Text('Trial reminder: day ${data.reminderDue}'),
+                      ),
+                    );
+                  },
+                ),
+              ],
               const SizedBox(height: 25),
               const Text(
                 'Business Overview',
@@ -382,6 +404,18 @@ class OwnerDashboardScreen extends StatelessWidget {
                     context,
                     MaterialPageRoute(
                       builder: (_) => AnalyticsScreen(session: session!),
+                    ),
+                  ),
+                ),
+              if (session?.role == AppRole.owner)
+                _buildOperationTile(
+                  icon: Icons.workspace_premium_outlined,
+                  title: 'Subscription',
+                  subtitle: 'Trial, plans, invoices and payment status',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => SubscriptionScreen(session: session!),
                     ),
                   ),
                 ),

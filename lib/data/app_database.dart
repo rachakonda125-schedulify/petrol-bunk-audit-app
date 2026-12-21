@@ -884,6 +884,195 @@ class StockReconciliations extends Table {
   ];
 }
 
+class SubscriptionPlans extends Table {
+  TextColumn get id => text()();
+  TextColumn get code => text()();
+  TextColumn get displayName => text()();
+  IntColumn get durationDays => integer()();
+  IntColumn get pricePaise =>
+      integer().customConstraint('NOT NULL CHECK (price_paise > 0)')();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {code},
+  ];
+}
+
+class OutletSubscriptions extends Table {
+  TextColumn get outletId => text().references(Outlets, #id)();
+  TextColumn get status => text().customConstraint(
+    "NOT NULL CHECK (status IN ('TRIAL', 'ACTIVE', 'READ_ONLY', 'SUSPENDED'))",
+  )();
+  TextColumn get planId => text().nullable().references(SubscriptionPlans, #id)();
+  DateTimeColumn get trialStartedAt => dateTime()();
+  DateTimeColumn get trialEndsAt => dateTime()();
+  DateTimeColumn get currentPeriodEndsAt => dateTime().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {outletId};
+}
+
+class SubscriptionReminderEvents extends Table {
+  TextColumn get id => text()();
+  TextColumn get outletId => text().references(Outlets, #id)();
+  IntColumn get trialDay => integer()();
+  DateTimeColumn get sentAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {outletId, trialDay},
+  ];
+}
+
+class GstConfigurations extends Table {
+  TextColumn get id => text()();
+  IntColumn get rateBasisPoints => integer().nullable()();
+  TextColumn get classification => text().nullable()();
+  TextColumn get confirmationStatus => text().customConstraint(
+    "NOT NULL CHECK (confirmation_status IN ('PENDING_CA', 'CONFIRMED'))",
+  )();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class PaymentOrders extends Table {
+  TextColumn get id => text()();
+  TextColumn get outletId => text().references(Outlets, #id)();
+  TextColumn get planId => text().references(SubscriptionPlans, #id)();
+  IntColumn get amountPaise => integer()();
+  TextColumn get currency => text().withDefault(const Constant('INR'))();
+  TextColumn get status => text().customConstraint(
+    "NOT NULL CHECK (status IN ('CREATED', 'PAID', 'FAILED', 'RECONCILED'))",
+  )();
+  TextColumn get razorpayOrderId => text().nullable()();
+  TextColumn get idempotencyKey => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {idempotencyKey},
+  ];
+}
+
+class PaymentTransactions extends Table {
+  TextColumn get id => text()();
+  TextColumn get orderId => text().references(PaymentOrders, #id)();
+  TextColumn get outletId => text().references(Outlets, #id)();
+  TextColumn get razorpayPaymentId => text()();
+  TextColumn get razorpaySignature => text()();
+  TextColumn get status => text().customConstraint(
+    "NOT NULL CHECK (status IN ('VERIFIED', 'FAILED', 'REPLAY_REJECTED'))",
+  )();
+  DateTimeColumn get verifiedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {razorpayPaymentId},
+  ];
+}
+
+class Invoices extends Table {
+  TextColumn get id => text()();
+  TextColumn get invoiceNumber => text()();
+  TextColumn get outletId => text().references(Outlets, #id)();
+  TextColumn get paymentOrderId => text().references(PaymentOrders, #id)();
+  TextColumn get planId => text().references(SubscriptionPlans, #id)();
+  IntColumn get taxablePaise => integer()();
+  IntColumn get gstPaise => integer()();
+  IntColumn get totalPaise => integer()();
+  TextColumn get gstStatus => text()();
+  TextColumn get paymentReference => text()();
+  TextColumn get pdfContents => text()();
+  DateTimeColumn get issuedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {invoiceNumber},
+    {paymentOrderId},
+  ];
+}
+
+class AdminAccounts extends Table {
+  TextColumn get id => text()();
+  TextColumn get displayName => text()();
+  TextColumn get email => text()();
+  TextColumn get credentialHash => text()();
+  TextColumn get credentialSalt => text()();
+  TextColumn get role => text().customConstraint(
+    "NOT NULL CHECK (role IN ('SUPER_ADMIN', 'ADMIN'))",
+  )();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {email},
+  ];
+}
+
+class AdminAuditEvents extends Table {
+  TextColumn get id => text()();
+  TextColumn get adminId => text().references(AdminAccounts, #id)();
+  TextColumn get targetOutletId => text().nullable()();
+  TextColumn get action => text()();
+  TextColumn get reason =>
+      text().customConstraint('NOT NULL CHECK (length(trim(reason)) > 0)')();
+  TextColumn get previousState => text().nullable()();
+  TextColumn get newState => text().nullable()();
+  DateTimeColumn get occurredAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class OutletControls extends Table {
+  TextColumn get outletId => text().references(Outlets, #id)();
+  TextColumn get operationalStatus => text().customConstraint(
+    "NOT NULL CHECK (operational_status IN ('ACTIVE', 'SUSPENDED', 'FROZEN'))",
+  )();
+  TextColumn get reason => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {outletId};
+}
+
+class BackupLogs extends Table {
+  TextColumn get id => text()();
+  TextColumn get backupType => text()();
+  TextColumn get status => text()();
+  TextColumn get checksum => text().nullable()();
+  TextColumn get details => text().nullable()();
+  DateTimeColumn get startedAt => dateTime()();
+  DateTimeColumn get finishedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 class CalibrationEditAuditEvents extends Table {
   TextColumn get id => text()();
   TextColumn get tankId => text()();
@@ -948,6 +1137,17 @@ class CalibrationEditAuditEvents extends Table {
     TankReceipts,
     StockAdjustments,
     StockReconciliations,
+    SubscriptionPlans,
+    OutletSubscriptions,
+    SubscriptionReminderEvents,
+    GstConfigurations,
+    PaymentOrders,
+    PaymentTransactions,
+    Invoices,
+    AdminAccounts,
+    AdminAuditEvents,
+    OutletControls,
+    BackupLogs,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -964,7 +1164,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -976,6 +1176,8 @@ class AppDatabase extends _$AppDatabase {
       await _installOperatorIdentityTriggers(m.database);
       await _installPhase3Triggers(m.database);
       await _installPhase4Triggers(m.database);
+      await _installPhase5Triggers(m.database);
+      await _seedSaasCatalog(m.database);
     },
     onUpgrade: (m, from, to) async => m.database.transaction(() async {
       if (from < 2) {
@@ -1254,6 +1456,30 @@ class AppDatabase extends _$AppDatabase {
         if (violations.isNotEmpty) {
           throw StateError(
             'Foreign key check failed after schema v8 migration.',
+          );
+        }
+      }
+
+      if (from < 9) {
+        await m.createTable(subscriptionPlans);
+        await m.createTable(outletSubscriptions);
+        await m.createTable(subscriptionReminderEvents);
+        await m.createTable(gstConfigurations);
+        await m.createTable(paymentOrders);
+        await m.createTable(paymentTransactions);
+        await m.createTable(invoices);
+        await m.createTable(adminAccounts);
+        await m.createTable(adminAuditEvents);
+        await m.createTable(outletControls);
+        await m.createTable(backupLogs);
+        await _installPhase5Triggers(m.database);
+        await _seedSaasCatalog(m.database);
+        final violations = await m.database
+            .customSelect('PRAGMA foreign_key_check')
+            .get();
+        if (violations.isNotEmpty) {
+          throw StateError(
+            'Foreign key check failed after schema v9 migration.',
           );
         }
       }
@@ -1546,6 +1772,46 @@ class AppDatabase extends _$AppDatabase {
       )
       BEGIN SELECT RAISE(ABORT, 'Payment handover actor is not authorized for this shift'); END
     ''');
+  }
+
+  Future<void> _seedSaasCatalog(GeneratedDatabase database) async {
+    final now = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
+    await database.customStatement(
+      "INSERT OR IGNORE INTO subscription_plans (id, code, display_name, duration_days, price_paise, is_active, updated_at) VALUES ('plan_monthly', 'MONTHLY', 'Monthly', 30, 50000, 1, $now)",
+    );
+    await database.customStatement(
+      "INSERT OR IGNORE INTO subscription_plans (id, code, display_name, duration_days, price_paise, is_active, updated_at) VALUES ('plan_quarterly', 'QUARTERLY', 'Quarterly', 90, 142500, 1, $now)",
+    );
+    await database.customStatement(
+      "INSERT OR IGNORE INTO subscription_plans (id, code, display_name, duration_days, price_paise, is_active, updated_at) VALUES ('plan_half_yearly', 'HALF_YEARLY', 'Half-yearly', 182, 270000, 1, $now)",
+    );
+    await database.customStatement(
+      "INSERT OR IGNORE INTO subscription_plans (id, code, display_name, duration_days, price_paise, is_active, updated_at) VALUES ('plan_yearly', 'YEARLY', 'Yearly', 365, 500000, 1, $now)",
+    );
+    await database.customStatement(
+      "INSERT OR IGNORE INTO gst_configurations (id, rate_basis_points, classification, confirmation_status, updated_at) VALUES ('gst_default', NULL, NULL, 'PENDING_CA', $now)",
+    );
+  }
+
+  Future<void> _installPhase5Triggers(GeneratedDatabase database) async {
+    for (final table in [
+      'subscription_reminder_events',
+      'payment_transactions',
+      'invoices',
+      'admin_audit_events',
+      'backup_logs',
+    ]) {
+      await database.customStatement('''
+        CREATE TRIGGER IF NOT EXISTS ${table}_immutable_update
+        BEFORE UPDATE ON $table
+        BEGIN SELECT RAISE(ABORT, 'Audit history is immutable'); END
+      ''');
+      await database.customStatement('''
+        CREATE TRIGGER IF NOT EXISTS ${table}_immutable_delete
+        BEFORE DELETE ON $table
+        BEGIN SELECT RAISE(ABORT, 'Audit history is immutable'); END
+      ''');
+    }
   }
 
   Future<void> _installPhase4Triggers(GeneratedDatabase database) async {

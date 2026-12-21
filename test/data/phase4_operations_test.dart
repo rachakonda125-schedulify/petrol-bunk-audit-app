@@ -143,8 +143,8 @@ void main() {
 
   tearDown(() async => db.close());
 
-  test('schema version is 8 and preserves outlet identity', () async {
-    expect(db.schemaVersion, 8);
+  test('schema version is 9 and preserves outlet identity', () async {
+    expect(db.schemaVersion, 9);
     expect((await db.select(db.outlets).getSingle()).id, 'outlet-1');
     expect(await db.select(db.paymentHandoverCorrections).get(), isEmpty);
   });

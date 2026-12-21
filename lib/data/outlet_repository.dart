@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import 'app_database.dart';
 import 'authentication_repository.dart';
+import 'subscription_repository.dart';
 
 class OutletRepository {
   final AppDatabase database;
@@ -93,6 +94,7 @@ class OutletRepository {
             );
       }
     });
+    await SubscriptionRepository(database).ensureTrial(id);
   }
 
   Future<void> setPumpInstallationLabel({

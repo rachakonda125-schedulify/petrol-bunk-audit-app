@@ -49,12 +49,17 @@ app.*.map.json
 
 # Local databases, backups and secrets
 *.sqlite
+*.sqlite3
 *.sqlite-wal
 *.sqlite-shm
 *.db
 *.db-wal
 *.db-shm
 *.bak
+*.pem
+*.p12
 .env
 .env.*
 CODE_RED_*.sqlite
+backend/.dart_tool/
+backend/schedulify_backend.sqlite
